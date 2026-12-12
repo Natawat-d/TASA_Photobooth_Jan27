@@ -97,3 +97,13 @@ export function countdown(untilIso: string, nowMs: number): { over: boolean; lab
   }
   return { over: false, label: `${Math.floor(seconds / 60)}:${pad(seconds % 60)}` };
 }
+
+/**
+ * A clock that follows the server's time but is read with the device's own clock.
+ * Counting timer ticks instead goes wrong on phones: timers stop while the page is in the
+ * background (for example while the student is in their banking app).
+ */
+export function serverClock(serverNowIso: string, deviceNowMs: number): (deviceNowMs: number) => number {
+  const offset = parseIsoMs(serverNowIso) - deviceNowMs;
+  return (device) => device + (Number.isFinite(offset) ? offset : 0);
+}

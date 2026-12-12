@@ -60,3 +60,28 @@ describe("time", () => {
     expect(slotStartMs("2027-01-20", "08:30")).toBe(Date.UTC(2027, 0, 20, 1, 30, 0));
   });
 });
+
+describe("serverClock", () => {
+  const SERVER = "2027-01-10T10:00:00+07:00";
+  const serverMs = Date.parse(SERVER);
+
+  it("follows real time on the device, however long the page was asleep", async () => {
+    const { serverClock } = await import("@/lib/time");
+    const deviceAtLoad = 1_000_000; // a phone whose own clock is wrong
+    const clock = serverClock(SERVER, deviceAtLoad);
+    expect(clock(deviceAtLoad)).toBe(serverMs);
+    // twelve minutes in the banking app: no timer ran, the device clock moved on
+    expect(clock(deviceAtLoad + 12 * 60_000)).toBe(serverMs + 12 * 60_000);
+  });
+
+  it("makes a 15-minute hold show 3:00 after 12 minutes away", async () => {
+    const { serverClock, countdown } = await import("@/lib/time");
+    const clock = serverClock(SERVER, 5_000);
+    expect(countdown("2027-01-10T10:15:00+07:00", clock(5_000 + 12 * 60_000)).label).toBe("3:00");
+  });
+
+  it("falls back to the device clock when the server time is unreadable", async () => {
+    const { serverClock } = await import("@/lib/time");
+    expect(serverClock("", 5_000)(9_000)).toBe(9_000);
+  });
+});

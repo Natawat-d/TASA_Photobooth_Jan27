@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildConfirmEmail, buildPhotoDraft, buildRejectEmail, recipientOf, sendMail } from "@/lib/email";
+import { buildConfirmEmail, buildPhotoDraft, buildRejectEmail, parseRecipients, recipientsOf, sendMail } from "@/lib/email";
 import { parseSettings } from "@/lib/settings";
 import { makeClaim, makeCustomer } from "./factories";
 
@@ -10,19 +10,48 @@ const BASE = "https://booth.example";
 
 afterEach(() => vi.unstubAllEnvs());
 
-describe("recipientOf", () => {
-  it("prefers the email the customer asked for photos to go to", () => {
-    expect(recipientOf(customer)).toBe("ann@personal.example");
+describe("recipientsOf", () => {
+  it("sends to the photo email and to the sign-in email, so one mistyped address is not the only copy", () => {
+    expect(recipientsOf(customer)).toEqual(["ann@personal.example", "ann@ait.example"]);
   });
-  it("falls back to the sign-in email", () => {
-    expect(recipientOf(makeCustomer({ photo_email: "", email: "x@example.com" }))).toBe("x@example.com");
+  it("lists an address once when both are the same", () => {
+    expect(recipientsOf(makeCustomer({ photo_email: "X@Example.com ", email: "x@example.com" }))).toEqual(["x@example.com"]);
+  });
+  it("uses the sign-in email alone when no photo email was given", () => {
+    expect(recipientsOf(makeCustomer({ photo_email: "", email: "x@example.com" }))).toEqual(["x@example.com"]);
+  });
+  it("uses the photo email alone for a walk-in with no account", () => {
+    expect(recipientsOf(makeCustomer({ photo_email: "walk@in.example", email: "" }))).toEqual(["walk@in.example"]);
+  });
+  it("leaves out something that is not an email address", () => {
+    expect(recipientsOf(makeCustomer({ photo_email: "not an email", email: "x@example.com" }))).toEqual(["x@example.com"]);
+  });
+});
+
+describe("parseRecipients", () => {
+  it("reads addresses separated by commas, semicolons or spaces", () => {
+    expect(parseRecipients(" a@example.com, B@example.com;c@example.com  d@example.com ")).toEqual([
+      "a@example.com",
+      "b@example.com",
+      "c@example.com",
+      "d@example.com",
+    ]);
+  });
+  it("refuses a list with something that is not an email address in it", () => {
+    expect(() => parseRecipients("a@example.com, nope")).toThrow(/"nope" is not an email address/);
+  });
+  it("refuses an empty list", () => {
+    expect(() => parseRecipients("  ,  ")).toThrow(/email address/i);
+  });
+  it("refuses more than five addresses", () => {
+    expect(() => parseRecipients("a@x.co b@x.co c@x.co d@x.co e@x.co f@x.co")).toThrow(/at most 5/);
   });
 });
 
 describe("buildConfirmEmail", () => {
   it("gives the day, the time and the pass link", () => {
     const mail = buildConfirmEmail(settings, customer, claim, BASE);
-    expect(mail.to).toBe("ann@personal.example");
+    expect(mail.to).toBe("ann@personal.example, ann@ait.example");
     expect(mail.subject).toBe("Your TASA Snap Studio slot is confirmed - Wed 20 Jan 1:15 PM");
     expect(mail.text).toContain("Dear Ann Lee,");
     expect(mail.text).toContain("Wed 20 Jan at 1:15 PM");
@@ -35,6 +64,7 @@ describe("buildConfirmEmail", () => {
 describe("buildRejectEmail", () => {
   it("gives the reason and where to upload again", () => {
     const mail = buildRejectEmail(settings, customer, claim, "The amount is 50 ฿, not 100 ฿", BASE);
+    expect(mail.to).toBe("ann@personal.example, ann@ait.example");
     expect(mail.subject).toBe("Please upload your TASA Snap Studio payment slip again");
     expect(mail.text).toContain("Reason: The amount is 50 ฿, not 100 ฿");
     expect(mail.text).toContain("held for you for 24 hours");
@@ -46,7 +76,7 @@ describe("buildRejectEmail", () => {
 describe("buildPhotoDraft", () => {
   it("drafts last time's email with the customer's name in it", () => {
     const draft = buildPhotoDraft(settings, customer, null);
-    expect(draft.to).toBe("ann@personal.example");
+    expect(draft.to).toBe("ann@personal.example, ann@ait.example");
     expect(draft.subject).toBe("TASA-Snap-Studio - Ann Lee");
     expect(draft.body).toContain("Dear Ann Lee,");
     expect(draft.body).toContain("[GG drive link]"); // left for staff to fill in
@@ -67,6 +97,15 @@ describe("sendMail", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const result = await sendMail({ to: "a@example.com", subject: "Hi", text: "Body" });
     expect(result).toEqual({ sent: false, dryRun: true });
+    log.mockRestore();
+  });
+
+  it("accepts two addresses", async () => {
+    vi.stubEnv("EMAIL_DRY_RUN", "1");
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const result = await sendMail({ to: "a@example.com, b@example.com", subject: "Hi", text: "Body" });
+    expect(result).toEqual({ sent: false, dryRun: true });
+    expect(log.mock.calls[0][0]).toContain("to a@example.com, b@example.com");
     log.mockRestore();
   });
 

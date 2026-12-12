@@ -18,7 +18,7 @@ type Draft = {
 /** The photo-link email: drafted automatically, reviewed by staff, then sent. */
 export function EmailComposer({ customer: c, onClose }: { customer: StaffCustomer; onClose: () => void }) {
   const { putCustomer, refresh } = useStaff();
-  const [to, setTo] = useState(c.photo_email || c.email);
+  const [to, setTo] = useState([c.photo_email, c.email].filter(Boolean).join(", "));
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [detect, setDetect] = useState<{ state: "loading" | "found" | "none" | "problem"; text: string }>({ state: "loading", text: "" });
@@ -103,7 +103,8 @@ export function EmailComposer({ customer: c, onClose }: { customer: StaffCustome
       <label htmlFor={`${c.id}-to`} className="text-sm font-semibold text-[var(--tasa-navy)]">
         To
       </label>
-      <input id={`${c.id}-to`} type="email" value={to} onChange={(e) => setTo(e.target.value)} className={`${inputClass} mt-1`} />
+      <input id={`${c.id}-to`} type="email" multiple value={to} onChange={(e) => setTo(e.target.value)} className={`${inputClass} mt-1`} />
+      <p className="mt-1 text-[11px] text-[var(--tasa-muted)]">Goes to the photo email and the sign-in email. Separate addresses with a comma.</p>
       <label htmlFor={`${c.id}-subject`} className="mt-3 block text-sm font-semibold text-[var(--tasa-navy)]">
         Subject
       </label>

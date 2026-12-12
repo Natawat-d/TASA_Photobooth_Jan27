@@ -2,33 +2,32 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 import { Card, Eyebrow, Notice, SlotPanel, btn } from "@/components/ui";
 import { ApiError, api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { dataUrlBytes, shrinkToJpeg } from "@/lib/shrink";
 import { countdown } from "@/lib/time";
 import type { MyView } from "@/lib/view";
+import { useServerNow } from "../useServerNow";
 import { Steps } from "./Steps";
+
+/** The page stops offering the upload this long before the hold really ends, so a slip sent at the last second still arrives in time. */
+const SAFETY_MS = 15_000;
 
 export function PayForm({ view }: { view: MyView }) {
   const router = useRouter();
   const b = view.booking!;
   const s = view.settings;
-  const [now, setNow] = useState(() => Date.parse(view.now));
+  const now = useServerNow(view.now);
   const [image, setImage] = useState("");
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [lost, setLost] = useState(false);
 
-  useEffect(() => {
-    const tick = setInterval(() => setNow((n) => n + 1000), 1000);
-    return () => clearInterval(tick);
-  }, []);
-
   const held = b.status === "held";
-  const left = countdown(b.hold_until, now);
+  const left = countdown(b.hold_until, now + SAFETY_MS);
   const expired = lost || (held && left.over);
 
   const choose = async (event: ChangeEvent<HTMLInputElement>) => {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isEmail } from "./email";
+import { isEmail, parseRecipients } from "./email";
 import { normalizeDate, normalizeTime } from "./time";
 
 const text = (max: number) => z.string().trim().max(max, `Please keep this under ${max} characters.`);
@@ -82,9 +82,19 @@ export const claimDecisionInput = z.discriminatedUnion("action", [
 
 export const reserveInput = slotInput.and(z.object({ customer_id: z.string().min(1), confirm: z.boolean() }));
 
+/** One address or several, returned as a tidy comma-separated list. */
+const recipients = z.string().transform((value, ctx) => {
+  try {
+    return parseRecipients(value).join(", ");
+  } catch (error) {
+    ctx.addIssue({ code: "custom", message: error instanceof Error ? error.message : "Please enter an email address." });
+    return z.NEVER;
+  }
+});
+
 export const emailInput = z.object({
   customer_id: z.string().min(1),
-  to: email,
+  to: recipients,
   subject: text(200).min(1, "Please enter a subject."),
   body: z.string().min(1, "The email is empty.").max(10_000),
 });

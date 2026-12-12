@@ -7,6 +7,7 @@ import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { countdown } from "@/lib/time";
 import type { MyView } from "@/lib/view";
+import { useServerNow } from "../useServerNow";
 import { Steps } from "./Steps";
 
 const POLL_MS = 15_000;
@@ -14,7 +15,7 @@ const WATCHED = new Set(["slot_held", "slip_submitted", "slip_rejected", "confir
 
 export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   const [view, setView] = useState(initial);
-  const [now, setNow] = useState(() => Date.parse(initial.now));
+  const now = useServerNow(view.now);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
@@ -23,7 +24,6 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
     try {
       const next = await api<MyView>("/api/me");
       setView(next);
-      setNow(Date.parse(next.now));
     } catch {
       // keep showing what we have; the next poll will try again
     }
@@ -39,11 +39,6 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   }, [status, refresh]);
 
   const holdUntil = view.booking?.status === "held" ? view.booking.hold_until : "";
-  useEffect(() => {
-    if (!holdUntil) return;
-    const tick = setInterval(() => setNow((n) => n + 1000), 1000);
-    return () => clearInterval(tick);
-  }, [holdUntil]);
 
   const left = countdown(holdUntil, now);
   useEffect(() => {
