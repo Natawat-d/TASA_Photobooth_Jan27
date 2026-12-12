@@ -3,8 +3,8 @@
 One website for the whole photo booth: students register, pick a time slot, pay the deposit
 and get a QR pass; staff check slips, run the queue on the day and send the photo links.
 
-- Live site: https://tasa-photobooth-jan27.vercel.app
-- Staff console: https://tasa-photobooth-jan27.vercel.app/staff
+- Live site: https://tasa-photobooth.vercel.app
+- Staff console: https://tasa-photobooth.vercel.app/staff
 - Database: one Google Sheet. There is no other database.
 
 It replaces the two Google Forms, the queue page and the dashboard used in May 2026.
@@ -253,9 +253,9 @@ variables. Never commit them: this repository is public.
 **Google sign-in client.** In Google Cloud Console → APIs & Services → Credentials, create
 an *OAuth client ID* of type *Web application* with:
 
-- Authorised JavaScript origins: `https://tasa-photobooth-jan27.vercel.app` and
+- Authorised JavaScript origins: `https://tasa-photobooth.vercel.app` and
   `http://localhost:3000`
-- Authorised redirect URIs: `https://tasa-photobooth-jan27.vercel.app/api/auth/callback/google`
+- Authorised redirect URIs: `https://tasa-photobooth.vercel.app/api/auth/callback/google`
   and `http://localhost:3000/api/auth/callback/google`
 
 Set the consent screen to *External* and publish it (*In production*), otherwise only the
