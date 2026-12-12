@@ -30,10 +30,11 @@ export function tabRange(tab: string, a1?: string): string {
   return a1 ? `${quoted}!${a1}` : quoted;
 }
 
-export type SheetMeta = { sheetId: number; title: string };
+/** One tab. `protections` are the descriptions of its protected ranges ("" for one without). */
+export type SheetMeta = { sheetId: number; title: string; protections: string[] };
 
 export type RestSheets = SheetsApi & {
-  /** The tabs of the spreadsheet. Used only by the setup script. */
+  /** The tabs of the spreadsheet and their protections. Used only by the scripts. */
   meta(): Promise<SheetMeta[]>;
   /** Structural changes (add a tab, format cells). Used only by the setup script. */
   batchUpdate(requests: unknown[]): Promise<void>;
@@ -72,10 +73,18 @@ export function createRestSheets(request: Requester, spreadsheetId: string): Res
     },
 
     async meta() {
-      const data = (await request(`${base}?fields=sheets(properties(sheetId,title))`)) as {
-        sheets?: { properties: SheetMeta }[];
+      const fields = "sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description))";
+      const data = (await request(`${base}?fields=${fields}`)) as {
+        sheets?: {
+          properties: { sheetId: number; title: string };
+          protectedRanges?: { protectedRangeId?: number; description?: string }[];
+        }[];
       };
-      return (data.sheets ?? []).map((s) => s.properties);
+      return (data.sheets ?? []).map((s) => ({
+        sheetId: s.properties.sheetId,
+        title: s.properties.title,
+        protections: (s.protectedRanges ?? []).map((p) => p.description ?? ""),
+      }));
     },
 
     async batchUpdate(requests) {

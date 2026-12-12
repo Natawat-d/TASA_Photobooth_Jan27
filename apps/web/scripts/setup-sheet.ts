@@ -1,11 +1,13 @@
-// Creates and seeds the tabs the app needs. Safe to run again: it adds what is missing and
-// never overwrites a value someone has changed.
+// Creates and seeds the tabs the app needs, and makes the sheet warn before a person edits
+// the parts the site depends on. Safe to run again: it adds what is missing and never
+// overwrites a value someone has changed.
 //
 //   npm run setup-sheet                      → the tabs named with SHEETS_TAB_PREFIX from .env.local
 //   SHEETS_TAB_PREFIX= npm run setup-sheet   → the real tabs
 
 import { requireEnv, tabPrefix } from "@/lib/env";
 import { googleFetch } from "@/lib/google";
+import { protectionRequests } from "@/lib/protect";
 import { TABS, TAB_COLS, tabTitle, type TabKey } from "@/lib/schema";
 import { SETTING_DEFS } from "@/lib/settings";
 import { createRestSheets, tabRange } from "@/lib/sheets";
@@ -45,7 +47,8 @@ async function main() {
   );
   if (missing.length) console.log(`  created: ${missing.map(tabTitle).join(", ")}`);
   meta = await api.meta();
-  const sheetId = (k: TabKey) => meta.find((m) => m.title === tabTitle(k))!.sheetId;
+  const tab = (k: TabKey) => meta.find((m) => m.title === tabTitle(k))!;
+  const sheetId = (k: TabKey) => tab(k).sheetId;
 
   // 2. Headers: write them on an empty tab, add any column a later version needs.
   const headers = await api.batchGet(keys.map((k) => tabRange(tabTitle(k), "1:1")));
@@ -95,7 +98,20 @@ async function main() {
     ]),
   );
 
-  // 4. Seed rows.
+  // 4. A warning before anyone edits what the site depends on: the whole of the tabs the site
+  //    writes, and the header row of the tabs the team edits. People can still continue, and
+  //    the site's own writes are not affected. A tab that already has our protection is skipped.
+  const protect = protectionRequests(keys.map((k) => ({ key: k, sheetId: sheetId(k), protections: tab(k).protections })));
+  await api.batchUpdate(protect);
+  if (protect.length) {
+    const names = protect.map(({ addProtectedRange: { protectedRange: p } }) => {
+      const key = keys.find((k) => sheetId(k) === p.range.sheetId)!;
+      return p.range.endRowIndex === 1 ? `${tabTitle(key)} (row 1)` : tabTitle(key);
+    });
+    console.log(`  warning before editing added to: ${names.join(", ")}`);
+  }
+
+  // 5. Seed rows.
   const [settings, slots, staff] = await api.batchGet([
     tabRange(tabTitle("settings")),
     tabRange(tabTitle("slots")),

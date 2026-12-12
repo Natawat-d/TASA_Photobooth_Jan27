@@ -68,4 +68,33 @@ describe("REST calls", () => {
     await createRestSheets(request, "SHEET").updateCells("T", 2, []);
     expect(calls.length).toBe(0);
   });
+
+  it("lists the tabs with the descriptions of their protected ranges", async () => {
+    const { calls, request } = recorder({
+      sheets: [
+        {
+          properties: { sheetId: 0, title: "Customers" },
+          protectedRanges: [{ protectedRangeId: 7, description: "TASA site: written by the booking site." }, { protectedRangeId: 8 }],
+        },
+        { properties: { sheetId: 42, title: "Slots" } },
+      ],
+    });
+    const meta = await createRestSheets(request, "SHEET").meta();
+    expect(meta).toEqual([
+      // A protection saved without a description comes back from Google with no description at all.
+      { sheetId: 0, title: "Customers", protections: ["TASA site: written by the booking site.", ""] },
+      { sheetId: 42, title: "Slots", protections: [] },
+    ]);
+    expect(calls.length).toBe(1);
+    expect(calls[0].method).toBe("GET");
+    expect(calls[0].url).toBe(
+      "https://sheets.googleapis.com/v4/spreadsheets/SHEET" +
+        "?fields=sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description))",
+    );
+  });
+
+  it("lists no tabs when the reply has none", async () => {
+    const { request } = recorder({});
+    expect(await createRestSheets(request, "SHEET").meta()).toEqual([]);
+  });
 });

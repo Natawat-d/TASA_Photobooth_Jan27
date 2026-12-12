@@ -3,15 +3,10 @@ import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 import { BrandHeader, Card, Eyebrow, Notice, Shell, btn, inputClass } from "@/components/ui";
 import { devLoginEnabled, googleSignInConfigured } from "@/lib/env";
+import { safeNext } from "@/lib/safeNext";
 import { getViewer } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-
-/** Only paths on this site may be used as the place to go after signing in. */
-function safeNext(value: string | undefined): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return "/me";
-  return value;
-}
 
 const ERRORS: Record<string, string> = {
   AccessDenied: "That Google account could not be used. Please try another one.",

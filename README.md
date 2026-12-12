@@ -34,11 +34,12 @@ Everything the team needs to change is in the sheet. No code changes are needed.
 | **Settings** | Prices, event name, PromptPay details, email texts, open/closed | The team |
 | **Slots** | One row per time slot: `date`, `time`, `open` | The team |
 | **Staff** | Google accounts allowed into the staff console | The team |
-| **Customers** | One row per person | The site (fix typos here if needed) |
+| **Customers** | One row per person | The site only (change a person's details in the staff console) |
 | **Bookings** | One row per slot claim, with its status | The site only |
 | **Slips** | Payment slip images stored as text | The site only |
 
-Changes in the sheet show on the site within a few seconds.
+Changes in the sheet show on the site within a few seconds. Before you change anything,
+read the [rules for editing the sheet](#rules-for-editing-the-sheet).
 
 ### Settings tab
 
@@ -60,16 +61,42 @@ before opening registration:
 | `drive_parent_folder_id` | The Google Drive folder that holds one folder of photos per customer. |
 | `email_…` | The texts of the three emails. Words in `{braces}` are filled in by the site. |
 
-**PromptPay QR.** Put the picture somewhere it can be opened by a link and paste that link
-into `promptpay_qr_image`. A picture added to `apps/web/public/` (for example
-`promptpay.jpg`, used as `/promptpay.jpg`) also works, but this repository is public, so the
-picture would be public too.
+**Typing the values.**
+
+- Prices and other numbers are plain digits with no commas: `1299`, not `1,299`, `฿1299`
+  or `1299 baht`. If the site cannot read a number it uses its built-in value instead (299
+  for the package price, for example) and shows no warning, so look at the prices on the
+  site after you change them.
+- `early_bird_cutoff` is a full date and time that ends with `+07:00` (Bangkok time), for
+  example `2027-01-10T23:59:59+07:00`. Without the `+07:00` at the end the site does not
+  read it as Bangkok time.
+
+**PromptPay QR.** `promptpay_qr_image` must be the address of the picture file itself. A
+Google Drive *sharing* link (the one the Share button gives you) opens a Drive page, not
+the picture, so it does not work. Use one of these:
+
+- **Put the picture in the site.** Save it in `apps/web/public/` (create the folder if it
+  is not there), for example as `promptpay.jpg`. The setting is then `/promptpay.jpg`.
+  The site must be deployed again, so this needs the person who maintains the code. This
+  repository is public, so the picture becomes public too — that is fine for a PromptPay
+  QR, which is shown to every customer anyway.
+- **A direct address of an image file:** one that shows only the picture when you open it
+  in a browser.
+- **A file on Google Drive.** Share the file as *Anyone with the link*, then use
+  `https://lh3.googleusercontent.com/d/FILE_ID`, where `FILE_ID` is the long code in the
+  file's sharing link.
+
+Afterwards open the pay page once (make a test booking up to the payment step) and check
+that the picture shows. If the setting is blank, students see no QR and are told to ask
+TASA for it.
 
 ### Slots tab
 
-One row per slot. `date` is written `2027-01-20`, `time` is written `08:30` (24-hour), and
-`open` is `yes` or `no`.
+One row per slot: `date`, `time`, and `open` (`yes` or `no`).
 
+- Type the date exactly like `2027-01-20` and the time like `08:30` (24-hour).
+- A row the site cannot read is skipped without any warning. After you edit slots, open
+  **Schedule** in the staff console and check that every slot is there.
 - Add a row to add a slot. Delete a row only if nobody has booked it.
 - Set `open` to `no` to hide a slot from students. Staff can still put someone in it.
 
@@ -81,10 +108,29 @@ when they leave the team.
 
 ### Rules for editing the sheet
 
-- Keep row 1 (the headers) as it is. Sorting rows, filtering and adding your own columns
-  at the end are all fine.
-- Do not change `id`, `claim_id`, `slip_id`, `pass_code` or `status` by hand.
-- Do not type in the **Slips** tab.
+The site writes to **Customers**, **Bookings** and **Slips** while people are booking. It
+looks up a person's row and then writes to that row. If the rows move in that instant, the
+write lands on the wrong row: a sort at the wrong moment can put one person's booking on
+another person's row. So, in these three tabs:
+
+- **Never sort, insert or delete rows, and never move columns, while the site is in use.**
+- To look at the data sorted or filtered, use **Data → Filter views → Create new filter
+  view**. A filter view changes only what you see, not the sheet. The ordinary sort and
+  filter change the sheet itself, for everyone: do not use them here.
+- Do not change what the site has written, above all `id`, `claim_id`, `slip_id`,
+  `pass_code` and `status`. To fix a customer's details, use the staff console:
+  **Customers** → open the person → **Edit details**.
+- To free a slot, cancel the booking in the staff console (see
+  [Freeing a slot](#the-staff-console) below). Never delete the row.
+- You may add your own columns, but only to the **right** of the existing ones, never to
+  the left or in between.
+
+In every tab:
+
+- Keep row 1 (the headers) as it is.
+- The sheet shows a warning when someone tries to change Customers, Bookings or Slips, or
+  row 1 of the other tabs. The warning is there on purpose. If you did not mean to change
+  anything, cancel.
 - Keep the sheet's sharing set to **Restricted**. It holds names, phone numbers and payment
   slips. Share it only with the team and with the service account (as Editor).
 
@@ -105,18 +151,52 @@ the customer's name. On a customer's card, **Photo email** finds their folder, d
 email with the link, and sends it when staff press Send. An email cannot be sent while it
 still contains the placeholder `[GG drive link]`.
 
+**Freeing a slot.** In **Customers**, open the person and press **Change slot**, then
+**Cancel this booking**, then **Yes, cancel booking**. The slot becomes free for others. A
+deposit that was already paid is not refunded by this. If the person is not coming at all,
+press **Withdraw** and then **Yes, withdraw** instead: their slot becomes free and their
+record stays in the sheet. Never free a slot by deleting a row in the sheet.
+
 **Limits.** One account can upload at most 10 slips and book at most 40 times. After that
 the student is told to contact staff, who can still put them in a slot.
 
+## Busy days: Google's limit
+
+Google lets this app read the sheet about 60 times a minute. One student's whole journey
+(register, pick a slot, pay) takes only a handful of reads, so a few hundred students
+spread over an hour is fine. A hundred students in the same few minutes is not: some of
+them will see "The system is busy right now" (or "Something went wrong" when a page cannot
+load) and have to try again.
+
+- Do not announce registration to everyone at the same instant. Open it in waves, for
+  example one programme at a time.
+- Before a big opening, ask Google for a higher limit: Google Cloud Console → APIs &
+  Services → Google Sheets API → Quotas → "Read requests per minute per user" → edit. Up to
+  300 is normally granted at once. This is done in the Google Cloud project of the service
+  account, by the person who maintains the code.
+
 ## Before the event: checklist
 
-1. Slots tab: the real dates and times.
+1. Slots tab: the real dates and times. Check them on the **Schedule** page.
 2. Settings tab: prices, package description, PromptPay name and QR, contact.
 3. Staff tab: every staff member's Google account.
 4. Sheet sharing is **Restricted**.
-5. Make one test booking from start to finish with your own account, then cancel it from
-   the staff console.
-6. Set `registration_open` to `yes` and share the link.
+5. Make one test booking from start to finish with your own account. Check that the QR
+   picture shows on the pay page, then cancel the booking from the staff console.
+6. Expecting a rush? Read [Busy days](#busy-days-googles-limit) first.
+7. Set `registration_open` to `yes` and share the link.
+
+## After the event
+
+The sheet holds personal details and payment slips, so do not keep them longer than
+needed. When the photos have been sent, the accounts are settled and nobody uses the site
+any more:
+
+1. If the association needs a record, download a copy of the sheet (**File → Download**)
+   and keep it somewhere private.
+2. Delete the rows of the **Slips** tab (keep row 1), or delete the whole sheet. If the
+   sheet shows its warning, continue this time.
+3. Remove everyone from the **Staff** tab.
 
 ---
 
@@ -139,7 +219,9 @@ npm run dev                  # http://localhost:3000
 
 With `SHEETS_TAB_PREFIX=test_` every tab is named `test_…`, so rehearsals never touch real
 data. With `DEV_LOGIN=1`, `npm run dev` lets you sign in by typing any email. That option
-does not exist in the deployed site.
+does not exist in the deployed site: it needs a development build, and it is switched off
+whenever `VERCEL` is set. If the typed-email form is missing on your computer, check that
+your `.env.local` has no `VERCEL=` line (`vercel env pull` can add one).
 
 ### Environment variables
 
@@ -152,8 +234,8 @@ does not exist in the deployed site.
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | The Google sign-in client. |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | The Gmail account that sends the emails, with an app password. |
 | `EMAIL_DRY_RUN` | `1` prints emails to the log instead of sending. **Not set** in production. |
-| `PUBLIC_BASE_URL` | The site's address, used for links in emails and QR codes. |
-| `DEV_LOGIN` | `1` allows typed-email sign-in in `npm run dev` only. |
+| `PUBLIC_BASE_URL` | The site's public address, used for links in emails and QR codes. Leave it empty on your own computer. |
+| `DEV_LOGIN` | `1` allows typed-email sign-in in `npm run dev` only, and never on Vercel. |
 
 Secrets live in `.env.local` on your computer and in the Vercel project's environment
 variables. Never commit them: this repository is public.
@@ -179,11 +261,17 @@ Google Cloud project.
 | --- | --- |
 | `npm test` | Runs the tests. |
 | `npm run typecheck` | Checks the types. |
-| `npm run setup-sheet` | Creates missing tabs, headers and settings. Never overwrites a value. Safe to run again. |
+| `npm run setup-sheet` | Creates missing tabs, headers and settings, and adds the warnings people see before editing (see below). Never overwrites a value. Safe to run again. |
 | `npm run live-check` | Checks the real sheet behaves as the app expects, including six people booking one slot at once. Uses the prefixed tabs only. |
 | `npm run drop-test-tabs` | Lists the rehearsal tabs. Add `-- --yes` to delete them. Refuses without a prefix. |
 
 To set up the real tabs: `SHEETS_TAB_PREFIX= npm run setup-sheet`.
+
+The warnings are Google Sheets *protected ranges* set to "show a warning": the whole of
+Customers, Bookings and Slips, and row 1 of Settings, Slots and Staff. They stop nobody,
+and the site's own writes are not affected. Their descriptions start with `TASA site:`,
+which is how the script knows not to add them twice. A sheet set up with an older version
+has none: run the command once more to add them.
 
 ### Deploy
 
@@ -200,8 +288,11 @@ After changing an environment variable in Vercel, deploy again for it to take ef
 
 - Every write is plain text, so the sheet never turns `0812345678` into a number or runs a
   formula a student typed.
-- Columns are found by their header name and rows by their ID, read fresh before each write.
-  That is why sorting the sheet or adding a column does not break anything.
+- Columns are found by their header name and rows by their ID, read fresh just before each
+  write. The write itself goes to a row number, and Google Sheets cannot "write only if
+  nothing moved". A sort, or a row inserted or deleted, between the read and the write puts
+  the write on another record. The code alone cannot rule that out: the rules for editing
+  the sheet and the warnings are there to stop it happening by accident.
 - A booking is a new row in **Bookings**. If two people claim one slot, the row higher in
   the sheet wins and the other is marked `lost`.
 - Holds run out by time. Nothing has to run in the background.
@@ -215,7 +306,9 @@ After changing an environment variable in Vercel, deploy again for it to take ef
 | What you see | What to do |
 | --- | --- |
 | "The … tab is missing the column …" | Someone changed a header. Restore row 1, or run `npm run setup-sheet`. |
-| "The system is busy right now" | Google's read limit was reached. It clears within a minute. |
+| "The system is busy right now" | Google's read limit was reached. It clears within a minute. If it happens often, see *Busy days: Google's limit*. |
+| The QR picture on the pay page is broken | `promptpay_qr_image` is not the address of a picture file. See *PromptPay QR*. |
+| A slot is missing from the site | Check its row in the Slots tab: the date typed like `2027-01-20`, the time like `08:30`, and `open` set to `yes`. |
 | A staff member sees "This area is for TASA staff" | Add the email of the Google account they signed in with to the Staff tab. |
 | Approving works but "Email not sent" | Check `GMAIL_USER` and `GMAIL_APP_PASSWORD`. The booking is still confirmed; tell the student. |
 | "No photos folder is set yet" | Fill in `drive_parent_folder_id` and share that folder with the service account. |
