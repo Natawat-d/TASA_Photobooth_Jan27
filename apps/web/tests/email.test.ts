@@ -116,7 +116,7 @@ describe("sendMail", () => {
 });
 
 describe("isEmail", () => {
-  it.each(["ann@example.com", "o'brien+photos@mail.example.co.th", "st126001@ait.asia"])("accepts %s", async (address) => {
+  it.each(["ann@example.com", "o'brien+photos@mail.example.co.th", "st000000@ait.example"])("accepts %s", async (address) => {
     const { isEmail } = await import("@/lib/email");
     expect(isEmail(address)).toBe(true);
   });
