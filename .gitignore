@@ -1,0 +1,17 @@
+# secrets and local materials — this repository is public
+.env
+.env.*
+!.env.example
+input/*
+!input/README.md
+*.pem
+client_secret*.json
+*service-account*.json
+
+node_modules/
+.next/
+.vercel/
+.superpowers/
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
