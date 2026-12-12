@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { SignOutButton } from "@/components/SignOutButton";
+import { BrandHeader, Card, Eyebrow, Notice, Shell, btn } from "@/components/ui";
+import { baht } from "@/lib/labels";
+import { getViewer } from "@/lib/session";
+import { loadSnapshot } from "@/lib/store";
+import { publicSettings } from "@/lib/view";
+
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const viewer = await getViewer();
+  const s = publicSettings((await loadSnapshot()).settings);
+  const steps = [
+    ["Sign in and register", "Use your Google account, then tell us where to send your photos."],
+    ["Pick a time slot", "Choose any free time on the booth days."],
+    [`Pay the ${baht(s.deposit_amount)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes.`],
+    ["Show your pass", "We confirm by email. Show your QR pass at the booth and pay the rest there."],
+  ];
+  return (
+    <>
+      <BrandHeader>{viewer && <SignOutButton />}</BrandHeader>
+      <Shell>
+        <div className="text-center">
+          <Eyebrow>Graduation photo booth</Eyebrow>
+          <h1 className="mt-2 text-4xl font-extrabold tracking-tight text-[var(--tasa-navy)] sm:text-5xl">
+            TASA{" "}
+            <span className="text-5xl text-[var(--tasa-red)] sm:text-6xl" style={{ fontFamily: "var(--font-script)" }}>
+              Snap
+            </span>{" "}
+            Studio
+          </h1>
+          <p className="mx-auto mt-3 max-w-md text-[15px] text-[var(--tasa-muted)]">
+            Book your slot, pay a small deposit, and walk in at your time. No queueing.
+          </p>
+        </div>
+
+        {!s.registration_open && (
+          <Notice tone="warn" className="mt-6">
+            Registration is closed right now. If you already registered, you can still sign in to see your booking.
+          </Notice>
+        )}
+
+        <Card className="mt-6">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <Eyebrow>Base package</Eyebrow>
+              <p className="mt-1 text-sm text-[var(--tasa-ink)]">{s.package_description}</p>
+            </div>
+            <p className="whitespace-nowrap text-4xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(s.package_price)}</p>
+          </div>
+          <ul className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--tasa-cream-deep)] pt-4 text-center text-xs text-[var(--tasa-muted)]">
+            <li>
+              <span className="block text-base font-bold text-[var(--tasa-navy)]">{baht(s.price_minimal_frame)}</span>Minimal frame
+            </li>
+            <li>
+              <span className="block text-base font-bold text-[var(--tasa-navy)]">{baht(s.price_luxury_frame)}</span>Luxury frame
+            </li>
+            <li>
+              <span className="block text-base font-bold text-[var(--tasa-navy)]">{baht(s.price_extra_print)}</span>Extra print
+            </li>
+          </ul>
+          <Link href={viewer ? "/me" : "/signin"} className={`${btn.primary} mt-5 w-full`}>
+            {viewer ? "Go to my booking" : s.registration_open ? "Sign in to register" : "Sign in"}
+          </Link>
+        </Card>
+
+        <Card className="mt-4">
+          <Eyebrow>How it works</Eyebrow>
+          <ol className="mt-3 space-y-3">
+            {steps.map(([title, text], i) => (
+              <li key={title} className="flex gap-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--tasa-navy)] text-sm font-bold text-[var(--tasa-gold)]">
+                  {i + 1}
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-[var(--tasa-navy)]">{title}</p>
+                  <p className="text-sm text-[var(--tasa-muted)]">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 border-t border-[var(--tasa-cream-deep)] pt-3 text-xs text-[var(--tasa-muted)]">
+            The deposit counts toward the package price. If you arrive more than {s.late_minutes} minutes late, your slot may be given to
+            someone else.
+          </p>
+        </Card>
+
+        <p className="mt-6 text-center text-xs text-[var(--tasa-muted)]">
+          {s.contact && <>Questions? {s.contact} · </>}
+          <Link href="/staff" className="underline">
+            Staff
+          </Link>
+        </p>
+      </Shell>
+    </>
+  );
+}

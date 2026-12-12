@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* TASA Snap Studio palette — pulled from the event poster */
+:root {
+  --tasa-navy: #1B2D5B;
+  --tasa-navy-soft: #2A3E72;
+  --tasa-red: #C8102E;
+  --tasa-red-soft: #E03A52;
+  --tasa-gold: #F4D35E;
+  --tasa-gold-soft: #FCE9A4;
+  --tasa-cream: #FAF5E6;
+  --tasa-cream-deep: #F2E9CF;
+  --tasa-ink: #1B2235;
+  --tasa-muted: #6B6452;
+}
+
+@theme inline {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-script: var(--font-sacramento), cursive;
+}
+
+html,
+body {
+  background: var(--tasa-cream);
+  color: var(--tasa-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* subtle paper texture, like the poster background */
+body {
+  background-image:
+    radial-gradient(at 20% 0%, rgba(244, 211, 94, 0.10) 0px, transparent 40%),
+    radial-gradient(at 80% 100%, rgba(200, 16, 46, 0.06) 0px, transparent 45%);
+  background-attachment: fixed;
+}
+
+button:not(:disabled),
+summary,
+label[for] {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--tasa-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

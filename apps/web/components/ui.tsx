@@ -1,0 +1,132 @@
+import type { ReactNode } from "react";
+import { STATUS_LABEL, type Tone } from "@/lib/labels";
+import type { Status } from "@/lib/types";
+
+export function BrandHeader({ children, wide = false }: { children?: ReactNode; wide?: boolean }) {
+  return (
+    <header className="border-b-4 border-[var(--tasa-gold)] bg-[var(--tasa-navy)] text-white shadow-md">
+      <div className={`mx-auto flex ${wide ? "max-w-5xl" : "max-w-2xl"} items-center justify-between gap-3 px-4 py-3`}>
+        <a href="/" className="flex items-baseline gap-2 leading-none">
+          <span className="text-xl font-extrabold tracking-tight sm:text-2xl">TASA</span>
+          <span className="text-3xl text-[var(--tasa-red-soft)] sm:text-4xl" style={{ fontFamily: "var(--font-script)" }}>
+            Snap
+          </span>
+          <span className="hidden text-[10px] font-semibold uppercase tracking-[0.3em] text-white/70 sm:inline">Studio</span>
+        </a>
+        <div className="flex items-center gap-2">{children}</div>
+      </div>
+    </header>
+  );
+}
+
+export function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  return <main className={`mx-auto ${wide ? "max-w-5xl" : "max-w-2xl"} px-4 pb-16 pt-6`}>{children}</main>;
+}
+
+export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <section className={`rounded-2xl border-2 border-[var(--tasa-cream-deep)] bg-white p-5 shadow-sm ${className}`}>{children}</section>
+  );
+}
+
+export function Eyebrow({ children, className = "" }: { children: ReactNode; className?: string }) {
+  return (
+    <p className={`text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--tasa-muted)] ${className}`}>{children}</p>
+  );
+}
+
+/** Class names for buttons and links that look like buttons. */
+export const btn = {
+  primary:
+    "inline-flex items-center justify-center rounded-lg bg-[var(--tasa-red)] px-4 py-2.5 text-sm font-semibold uppercase tracking-wider text-white transition enabled:hover:bg-[var(--tasa-red-soft)] disabled:cursor-not-allowed disabled:opacity-50",
+  navy: "inline-flex items-center justify-center rounded-lg bg-[var(--tasa-navy)] px-4 py-2.5 text-sm font-semibold uppercase tracking-wider text-white transition enabled:hover:bg-[var(--tasa-navy-soft)] disabled:cursor-not-allowed disabled:opacity-50",
+  ghost:
+    "inline-flex items-center justify-center rounded-lg border border-[var(--tasa-navy)]/25 bg-white px-4 py-2.5 text-sm font-medium text-[var(--tasa-navy)] transition enabled:hover:border-[var(--tasa-navy)] disabled:cursor-not-allowed disabled:opacity-50",
+  small:
+    "inline-flex items-center justify-center rounded border border-[var(--tasa-navy)]/20 bg-white px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--tasa-navy)] transition enabled:hover:border-[var(--tasa-navy)] enabled:hover:bg-[var(--tasa-navy)] enabled:hover:text-white disabled:opacity-50",
+  header:
+    "rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/80 transition hover:bg-white/20",
+};
+
+export const inputClass =
+  "w-full rounded-lg border-2 border-[var(--tasa-cream-deep)] bg-white px-3 py-2 text-[15px] text-[var(--tasa-ink)] outline-none transition placeholder:text-[var(--tasa-muted)]/60 focus:border-[var(--tasa-navy)]";
+
+const NOTICE: Record<"info" | "warn" | "error" | "ok", string> = {
+  info: "border-[var(--tasa-navy)] bg-white text-[var(--tasa-ink)]",
+  warn: "border-[var(--tasa-red)] bg-[var(--tasa-gold-soft)]/60 text-[var(--tasa-ink)]",
+  error: "border-[var(--tasa-red)] bg-red-50 text-[var(--tasa-red)]",
+  ok: "border-emerald-600 bg-emerald-50 text-emerald-800",
+};
+
+export function Notice({ tone = "info", children, className = "" }: { tone?: keyof typeof NOTICE; children: ReactNode; className?: string }) {
+  return (
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-lg border-l-4 px-3 py-2 text-sm ${NOTICE[tone]} ${className}`}>
+      {children}
+    </div>
+  );
+}
+
+const TONE: Record<Tone, string> = {
+  muted: "bg-[var(--tasa-cream-deep)] text-[var(--tasa-muted)]",
+  gold: "bg-[var(--tasa-gold)] text-[var(--tasa-navy)] ring-1 ring-[var(--tasa-navy)]/10",
+  navy: "bg-[var(--tasa-navy)] text-white",
+  red: "bg-[var(--tasa-red)] text-white",
+  green: "bg-emerald-600 text-white",
+};
+
+export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] shadow-sm ${TONE[tone]}`}>
+      {children}
+    </span>
+  );
+}
+
+export function StatusPill({ status }: { status: Status }) {
+  const { label, tone } = STATUS_LABEL[status];
+  return <Pill tone={tone}>{label}</Pill>;
+}
+
+export function EarlyBirdBadge() {
+  return (
+    <Pill tone="gold">
+      <span aria-hidden>★</span> Early Bird
+    </Pill>
+  );
+}
+
+export function TimeslotBadge({ day, slot }: { day: string; slot: string }) {
+  return (
+    <Pill tone="navy">
+      <span aria-hidden>◷</span> {day} · {slot}
+    </Pill>
+  );
+}
+
+export function DepositedBadge() {
+  return (
+    <Pill tone="green">
+      <span aria-hidden>✓</span> Deposited
+    </Pill>
+  );
+}
+
+/** The navy panel that shows a time slot, as on last time's staff cards. */
+export function SlotPanel({ eyebrow, time, right, children }: { eyebrow: ReactNode; time: string; right?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="overflow-hidden rounded-xl bg-[var(--tasa-navy)] text-white shadow-sm">
+      <div className="flex items-center justify-between gap-3 px-4 py-3">
+        <div>
+          <p className="flex flex-wrap items-center gap-2 text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--tasa-gold)]">{eyebrow}</p>
+          <p className="mt-0.5 text-2xl font-bold tabular-nums">{time}</p>
+        </div>
+        {right ?? (
+          <span className="text-3xl text-[var(--tasa-gold)]/80" aria-hidden>
+            ◷
+          </span>
+        )}
+      </div>
+      {children && <div className="border-t border-white/15 bg-white/5 px-4 py-2 text-sm text-white/90">{children}</div>}
+    </div>
+  );
+}

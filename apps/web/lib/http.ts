@@ -1,0 +1,61 @@
+import { ZodError } from "zod";
+import { GoogleApiError } from "./google";
+import { SchemaError } from "./schema";
+import { ServiceError } from "./service";
+import { SlipError } from "./slips";
+import { NotFoundError } from "./store";
+
+/** A refusal with the status and message the caller should see. */
+export class HttpError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = "HttpError";
+  }
+}
+
+const json = (status: number, code: string, error: string) => Response.json({ error, code }, { status });
+
+/** Turns anything thrown in a route into a reply a person can read. */
+export function errorResponse(error: unknown): Response {
+  if (error instanceof HttpError) return json(error.status, error.code, error.message);
+  if (error instanceof ServiceError) return json(error.status, error.code, error.message);
+  if (error instanceof SlipError) return json(error.code === "too_large" ? 413 : 400, error.code, error.message);
+  if (error instanceof NotFoundError) return json(404, "not_found", error.message);
+  if (error instanceof ZodError) {
+    return json(400, "invalid", error.issues[0]?.message ?? "Some of the information is not valid.");
+  }
+  if (error instanceof SchemaError) {
+    console.error(error);
+    return json(500, "sheet_changed", error.message);
+  }
+  if (error instanceof GoogleApiError && error.status === 429) {
+    console.error(error);
+    return json(503, "busy", "The system is busy right now. Please try again in a few seconds.");
+  }
+  console.error(error);
+  return json(500, "error", "Something went wrong on our side. Please try again.");
+}
+
+/** Wraps a route handler so every failure becomes a JSON reply. */
+export function route<A extends unknown[]>(handler: (...args: A) => Promise<Response>) {
+  return async (...args: A): Promise<Response> => {
+    try {
+      return await handler(...args);
+    } catch (error) {
+      return errorResponse(error);
+    }
+  };
+}
+
+/** Reads a JSON body, or refuses with 400. */
+export async function readJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    throw new HttpError(400, "invalid", "The request could not be read.");
+  }
+}
