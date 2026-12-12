@@ -133,3 +133,15 @@ export function headerIndex(key: TabKey, header: string[] | undefined): Map<stri
   }
   return index;
 }
+
+/**
+ * The rehearsal tabs that may be deleted: only this app's own tabs, and only when they carry
+ * a prefix. With no prefix the names are the real tabs, so it refuses.
+ */
+export function testTabsToDrop(titles: string[], prefix: string): string[] {
+  if (!prefix.trim()) {
+    throw new SchemaError("No tab prefix is set, so these would be the real tabs. Nothing was deleted.");
+  }
+  const mine = new Set<string>(Object.values(TABS).map((name) => prefix + name));
+  return titles.filter((title) => mine.has(title));
+}

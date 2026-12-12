@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "setup-sheet": "tsx --env-file=.env.local scripts/setup-sheet.ts",
-    "live-check": "tsx --env-file=.env.local scripts/live-check.ts"
+    "live-check": "tsx --env-file=.env.local scripts/live-check.ts",
+    "drop-test-tabs": "tsx --env-file=.env.local scripts/drop-test-tabs.ts"
   },
   "dependencies": {
     "google-auth-library": "^11.4.0",
