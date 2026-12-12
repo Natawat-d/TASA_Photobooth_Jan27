@@ -19,7 +19,7 @@ export function StaffPasswordForm() {
         <label htmlFor="staff-username" className="block text-sm font-medium text-[var(--tasa-navy)]">
           Username
         </label>
-        <input id="staff-username" name="username" type="text" required autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} mt-1`} />
+        <input id="staff-username" name="username" type="text" required defaultValue={state?.username ?? ""} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} mt-1`} />
       </div>
       <div>
         <label htmlFor="staff-password" className="block text-sm font-medium text-[var(--tasa-navy)]">
