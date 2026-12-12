@@ -2,9 +2,15 @@
   "framework": "nextjs",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/",
       "has": [{ "type": "host", "value": "tasa-photobooth-jan27.vercel.app" }],
-      "destination": "https://tasa-photobooth.vercel.app/:path*",
+      "destination": "https://tasa-photobooth.vercel.app/",
+      "permanent": false
+    },
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "tasa-photobooth-jan27.vercel.app" }],
+      "destination": "https://tasa-photobooth.vercel.app/:path",
       "permanent": false
     }
   ]
