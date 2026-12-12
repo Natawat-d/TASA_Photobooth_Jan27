@@ -114,3 +114,19 @@ describe("sendMail", () => {
     await expect(sendMail({ to: "not-an-email", subject: "Hi", text: "Body" })).rejects.toThrow(/email address/i);
   });
 });
+
+describe("isEmail", () => {
+  it.each(["ann@example.com", "o'brien+photos@mail.example.co.th", "st126001@ait.asia"])("accepts %s", async (address) => {
+    const { isEmail } = await import("@/lib/email");
+    expect(isEmail(address)).toBe(true);
+  });
+
+  // Characters that mean something special to mail software (quoting, comments, groups, routes).
+  it.each(['"a b"@example.com', "ann(comment)@example.com", "ann@example.com(x)", "a:b@example.com", "[ann]@example.com", "ann\\@example.com", "ann@exa mple.com", "ann@example", "@example.com", "ann@"])(
+    "refuses %s",
+    async (address) => {
+      const { isEmail } = await import("@/lib/email");
+      expect(isEmail(address)).toBe(false);
+    },
+  );
+});

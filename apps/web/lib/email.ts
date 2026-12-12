@@ -7,7 +7,10 @@ import type { Claim, Customer, Settings } from "./types";
 /** `to` is one address, or several separated by commas. */
 export type Mail = { to: string; subject: string; text: string };
 
-const EMAIL_RE = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/;
+// A plain address only. Quotes, brackets, colons and backslashes are refused: they are legal
+// in rare addresses but they also carry special meaning (comments, groups, routes) to mail
+// software, and nobody's real address here needs them.
+const EMAIL_RE = /^[^\s@,;<>()[\]:\\"]+@[^\s@,;<>()[\]:\\"]+\.[^\s@,;<>()[\]:\\"]+$/;
 export const isEmail = (value: string): boolean => EMAIL_RE.test(value.trim());
 
 export const MAX_RECIPIENTS = 5;
@@ -80,15 +83,7 @@ export function buildRejectEmail(
   };
 }
 
-/**
- * Which email a booking calls for as it stands: the confirmation once it is confirmed, the
- * rejection while it is held after a rejected slip, and none in any other state.
- */
-export function noticeKind(claim: Pick<Claim, "status" | "reject_reason">): "confirm" | "reject" | null {
-  if (claim.status === "confirmed") return "confirm";
-  if (claim.status === "held" && claim.reject_reason.trim()) return "reject";
-  return null;
-}
+export { noticeKind } from "./booking";
 
 export const DRIVE_LINK_PLACEHOLDER = "[GG drive link]";
 

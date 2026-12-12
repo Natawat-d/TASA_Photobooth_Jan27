@@ -145,6 +145,13 @@ Sign in at `/staff` with a Google account listed in the Staff tab.
 - **Booth day** — the day's queue: who is still to come, waiting, shooting and done, with
   one-tap buttons. Scanning a student's QR pass with a phone camera opens that customer.
 
+**Emails to customers.** Approving or rejecting a slip emails the customer, at both the
+photo email they gave and the Google account they signed in with. If an email cannot be
+sent, the decision still stands: the Slips page shows it in red under **Just decided**, and
+the customer's card keeps a red notice with a **Send the email again** button until it goes
+through. Tell the customer yourself in the meantime. The Bookings tab records what happened
+in the `email_status` and `email_at` columns.
+
 **Photo emails.** Share the Drive folder of photos with the service account as *Viewer* and
 put its ID in `drive_parent_folder_id`. Inside it, make one folder per customer, named with
 the customer's name. On a customer's card, **Photo email** finds their folder, drafts the
@@ -170,10 +177,13 @@ load) and have to try again.
 
 - Do not announce registration to everyone at the same instant. Open it in waves, for
   example one programme at a time.
-- Before a big opening, ask Google for a higher limit: Google Cloud Console → APIs &
-  Services → Google Sheets API → Quotas → "Read requests per minute per user" → edit. Up to
-  300 is normally granted at once. This is done in the Google Cloud project of the service
-  account, by the person who maintains the code.
+- Before a big opening, ask Google for a higher limit: Google Cloud Console → IAM & Admin →
+  Quotas & System Limits → search for "Google Sheets API" → "Read requests per minute per
+  user" → edit, and ask for 300 (the limit for the whole project). Google does not promise
+  to approve it and it can take days, so ask at least a week ahead. This is done in the
+  Google Cloud project of the service account, by the person who maintains the code.
+- When the limit is reached the site waits and tries again by itself for up to about 13
+  seconds before it tells someone it is busy, so a short rush only makes pages slower.
 
 ## Before the event: checklist
 

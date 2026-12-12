@@ -1,8 +1,7 @@
 // Shapes the sheet's records for the pages. Pure: no reading or writing here.
 // The student shapes are deliberately narrow, so nothing about other people can leak.
 
-import { deriveStatus, liveClaimOf, slotStates } from "./booking";
-import { noticeKind } from "./email";
+import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, parseIsoMs, slotStartMs } from "./time";

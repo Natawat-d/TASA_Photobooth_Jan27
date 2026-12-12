@@ -55,3 +55,13 @@ export function deriveStatus(customer: Customer, claim: Claim | null, _nowMs: nu
   if (claim.status === "submitted") return "slip_submitted";
   return claim.reject_reason ? "slip_rejected" : "slot_held";
 }
+
+/**
+ * Which email a booking calls for as it stands: the confirmation once it is confirmed, the
+ * rejection while it is held after a rejected slip, and none in any other state.
+ */
+export function noticeKind(claim: Pick<Claim, "status" | "reject_reason">): "confirm" | "reject" | null {
+  if (claim.status === "confirmed") return "confirm";
+  if (claim.status === "held" && claim.reject_reason.trim()) return "reject";
+  return null;
+}

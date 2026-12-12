@@ -2,7 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { isLive, liveClaimOf, winnerFor } from "./booking";
-import { noticeKind } from "./email";
+import { noticeKind } from "./booking";
 import { computeBalance } from "./pricing";
 import { parseSlipUpload } from "./slips";
 import {
