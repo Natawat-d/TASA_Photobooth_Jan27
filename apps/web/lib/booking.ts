@@ -23,13 +23,16 @@ export function winnerFor(claims: Claim[], date: string, time: string, nowMs: nu
   return winner;
 }
 
-/** The slot a customer really has: their earliest live claim that is also the winner of its slot. */
+/**
+ * The slot a customer really has: their most recent live claim that is also the winner of
+ * its slot. Most recent, so that changing slot replaces the old booking.
+ */
 export function liveClaimOf(claims: Claim[], customerId: string, nowMs: number): Claim | null {
   let mine: Claim | null = null;
   for (const c of claims) {
     if (c.customer_id !== customerId || !isLive(c, nowMs)) continue;
     if (winnerFor(claims, c.date, c.time, nowMs)?.claim_id !== c.claim_id) continue;
-    if (!mine || c.row < mine.row) mine = c;
+    if (!mine || c.row > mine.row) mine = c;
   }
   return mine;
 }

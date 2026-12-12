@@ -60,6 +60,16 @@ describe("liveClaimOf", () => {
   });
 });
 
+describe("liveClaimOf: a customer with more than one live booking", () => {
+  it("counts the most recent one, so a change of slot replaces the old one", () => {
+    const claims = [
+      makeClaim({ row: 2, claim_id: "old", customer_id: "c1", time: "08:30", status: "held", hold_until: FUTURE }),
+      makeClaim({ row: 3, claim_id: "new", customer_id: "c1", time: "08:45", status: "held", hold_until: FUTURE }),
+    ];
+    expect(liveClaimOf(claims, "c1", NOW)?.claim_id).toBe("new");
+  });
+});
+
 describe("slotStates", () => {
   it("reports each slot as free or by the state of its winner", () => {
     const slots = [
