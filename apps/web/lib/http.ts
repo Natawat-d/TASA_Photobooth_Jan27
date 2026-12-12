@@ -32,7 +32,8 @@ export function errorResponse(error: unknown): Response {
     console.error(error);
     return json(500, "sheet_changed", error.message);
   }
-  if (error instanceof GoogleApiError && error.status === 429) {
+  // 429: Google is rate-limiting, even after the retries. 504: Google did not answer in time.
+  if (error instanceof GoogleApiError && (error.status === 429 || error.status === 504)) {
     console.error(error);
     return json(503, "busy", "The system is busy right now. Please try again in a few seconds.");
   }

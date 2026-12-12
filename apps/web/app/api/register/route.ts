@@ -10,5 +10,5 @@ export const POST = route(async (request: Request) => {
   const viewer = await apiViewer();
   const details = detailsInput.parse(await readJson(request));
   await register(viewer.email, details);
-  return Response.json(myView(await loadSnapshot({ fresh: true }), viewer.email, Date.now()));
+  return Response.json(myView(await loadSnapshot(), viewer.email, Date.now()));
 });

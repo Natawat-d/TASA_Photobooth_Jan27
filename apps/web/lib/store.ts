@@ -27,7 +27,12 @@ export type Snapshot = {
   claims: Claim[];
   customerCols: Cols;
   claimCols: Cols;
+  /** Customer id → how many slips they have uploaded. Optional only for snapshots built by hand. */
+  slipCounts?: Map<string, number>;
 };
+
+/** A snapshot that came from the sheet: the slip counts are always there. */
+export type SheetSnapshot = Snapshot & { slipCounts: Map<string, number> };
 
 export class NotFoundError extends Error {
   constructor(message: string) {
@@ -38,12 +43,18 @@ export class NotFoundError extends Error {
 
 const CACHE_MS = 5_000;
 /** A snapshot this recent may be used to find the row for a write. */
-const WRITE_FRESH_MS = 4_000;
+const WRITE_FRESH_MS = 1_500;
+
+/** The Slips tab is read by position: this is the column that holds the customer id. */
+const SLIP_OWNER_COL = colLetter(SLIP_META_COLS.indexOf("customer_id"));
 
 let api: SheetsApi | null = null;
-let cache: Snapshot | null = null;
-let inflight: Promise<Snapshot> | null = null;
+let cache: SheetSnapshot | null = null;
+let inflight: Promise<SheetSnapshot> | null = null;
+/** Goes up with every write, so a read that started before a write never becomes the cache. */
 let generation = 0;
+/** Goes up each time a read becomes the cache. */
+let cachedReads = 0;
 
 /** Replaces the spreadsheet connection. Used by tests. */
 export function setSheetsApi(next: SheetsApi): void {
@@ -64,17 +75,21 @@ export function invalidate(): void {
 
 /**
  * Reads the sheet. Without `fresh`, a copy up to 5 seconds old is reused, which keeps
- * page views and status polling inside Google's read quota. Anything that decides who
- * holds a slot, or finds a row to write to, must pass `fresh: true`.
+ * page views and status polling inside Google's read quota. This server's own writes are
+ * already in that copy (see `written`), so showing the result of a write needs no `fresh`.
+ * Anything that decides who holds a slot, or finds a row to write to, must pass `fresh: true`.
  */
-export async function loadSnapshot(opts: { fresh?: boolean } = {}): Promise<Snapshot> {
+export async function loadSnapshot(opts: { fresh?: boolean } = {}): Promise<SheetSnapshot> {
   if (!opts.fresh) {
     if (cache && Date.now() - cache.fetchedAt < CACHE_MS) return cache;
     if (inflight) return inflight;
   }
   const startedIn = generation;
   const reading = readAll().then((snap) => {
-    if (generation === startedIn) cache = snap;
+    if (generation === startedIn) {
+      cache = snap;
+      cachedReads++;
+    }
     return snap;
   });
   if (!opts.fresh) {
@@ -87,13 +102,14 @@ export async function loadSnapshot(opts: { fresh?: boolean } = {}): Promise<Snap
   return reading;
 }
 
-async function readAll(): Promise<Snapshot> {
-  const [settingsRows, slotRows, staffRows, customerRows, claimRows] = await sheets().batchGet([
+async function readAll(): Promise<SheetSnapshot> {
+  const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows] = await sheets().batchGet([
     tabRange(tabTitle("settings")),
     tabRange(tabTitle("slots")),
     tabRange(tabTitle("staff")),
     tabRange(tabTitle("customers")),
     tabRange(tabTitle("bookings")),
+    tabRange(tabTitle("slips"), `${SLIP_OWNER_COL}:${SLIP_OWNER_COL}`),
   ]);
 
   const settingCols = headerIndex("settings", settingsRows[0]);
@@ -144,7 +160,13 @@ async function readAll(): Promise<Snapshot> {
     if (c) claims.push(c);
   });
 
-  return { fetchedAt: Date.now(), settings, slots, staff, customers, claims, customerCols, claimCols };
+  const slipCounts = new Map<string, number>();
+  slipOwnerRows.slice(1).forEach((r) => {
+    const owner = r[0] ?? "";
+    if (owner) slipCounts.set(owner, (slipCounts.get(owner) ?? 0) + 1);
+  });
+
+  return { fetchedAt: Date.now(), settings, slots, staff, customers, claims, customerCols, claimCols, slipCounts };
 }
 
 function rowToCustomer(cells: string[], cols: Cols, row: number): Customer | null {
@@ -188,10 +210,60 @@ async function forWrite(snap?: Snapshot): Promise<Snapshot> {
   return loadSnapshot({ fresh: true });
 }
 
+/**
+ * Runs one write. When it has been saved, the snapshot in memory is brought up to date with
+ * `apply` instead of being thrown away, so that showing the result costs no read of the sheet.
+ *
+ * `apply` returns a new snapshot (it must not change the one it is given, which other code
+ * may hold), or null when it cannot tell what the sheet now holds: then the next read goes
+ * to the sheet. `fetchedAt` is kept, so a write never makes old data look newer. If the
+ * write fails, the sheet may or may not have changed, so the snapshot is dropped.
+ */
+async function written<T>(
+  write: () => Promise<T>,
+  apply: (cached: SheetSnapshot, result: T) => SheetSnapshot | null,
+): Promise<T> {
+  let result: T;
+  try {
+    result = await write();
+  } catch (error) {
+    invalidate();
+    throw error;
+  }
+  // A read that began before this write may hold older data: it must not become the cache,
+  // and nobody new may wait for it.
+  generation++;
+  inflight = null;
+  if (cache) cache = apply(cache, result);
+  return result;
+}
+
+const byRow = (a: { row: number }, b: { row: number }) => a.row - b.row;
+
+/** The snapshot with one more customer, kept or left out by the rules `readAll` follows. */
+function withCustomer(cached: SheetSnapshot, added: Customer | null): SheetSnapshot | null {
+  if (!added) return null; // the row it landed on is not known
+  if (cached.customers.some((c) => c.id === added.id)) return cached; // a read has brought it in already
+  const sameAccount = added.email ? cached.customers.find((c) => c.email === added.email) : undefined;
+  if (sameAccount && sameAccount.row < added.row) return cached; // a second registration is ignored
+  const others = sameAccount ? cached.customers.filter((c) => c !== sameAccount) : cached.customers;
+  return { ...cached, customers: [...others, added].sort(byRow) };
+}
+
+function withClaim(cached: SheetSnapshot, added: Claim | null): SheetSnapshot | null {
+  if (!added) return null;
+  if (cached.claims.some((c) => c.claim_id === added.claim_id)) return cached;
+  return { ...cached, claims: [...cached.claims, added].sort(byRow) };
+}
+
 export async function insertCustomer(fields: Omit<Customer, "row">, snap?: Snapshot): Promise<void> {
   const s = await forWrite(snap);
-  await sheets().append(tabTitle("customers"), [toRow(fields, CUSTOMER_COLS, s.customerCols)]);
-  invalidate();
+  const cells = toRow(fields, CUSTOMER_COLS, s.customerCols);
+  await written(
+    () => sheets().append(tabTitle("customers"), [cells]),
+    // The record is taken from the cells that were written, as a read would take it.
+    (cached, row) => withCustomer(cached, row > 0 ? rowToCustomer(cells, s.customerCols, row) : null),
+  );
 }
 
 export async function patchCustomer(
@@ -204,15 +276,27 @@ export async function patchCustomer(
   if (!current) throw new NotFoundError(`Customer ${id} not found`);
   const changes = { ...patch, updated_at: nowIso() };
   const cells = Object.entries(changes).map(([key, value]) => ({ col: s.customerCols.get(key)!, value: toCell(value) }));
-  await sheets().updateCells(tabTitle("customers"), current.row, cells);
-  invalidate();
+  await written(
+    () => sheets().updateCells(tabTitle("customers"), current.row, cells),
+    (cached) => {
+      // Only these cells were written, so they are laid over the record the snapshot has:
+      // a change another request saved to the same record a moment ago stays.
+      const known = cached.customers.find((c) => c.id === id);
+      const updated = known && rowToCustomer(toRow({ ...known, ...changes }, CUSTOMER_COLS, s.customerCols), s.customerCols, known.row);
+      if (!updated) return null; // the snapshot has never seen this record
+      return { ...cached, customers: cached.customers.map((c) => (c === known ? updated : c)) };
+    },
+  );
   return { ...current, ...changes };
 }
 
 export async function insertClaim(fields: Omit<Claim, "row">, snap?: Snapshot): Promise<void> {
   const s = await forWrite(snap);
-  await sheets().append(tabTitle("bookings"), [toRow(fields, CLAIM_COLS, s.claimCols)]);
-  invalidate();
+  const cells = toRow(fields, CLAIM_COLS, s.claimCols);
+  await written(
+    () => sheets().append(tabTitle("bookings"), [cells]),
+    (cached, row) => withClaim(cached, row > 0 ? rowToClaim(cells, s.claimCols, row) : null),
+  );
 }
 
 export async function patchClaim(
@@ -225,8 +309,15 @@ export async function patchClaim(
   if (!current) throw new NotFoundError(`Booking ${claimId} not found`);
   const changes = { ...patch, updated_at: nowIso() };
   const cells = Object.entries(changes).map(([key, value]) => ({ col: s.claimCols.get(key)!, value: toCell(value) }));
-  await sheets().updateCells(tabTitle("bookings"), current.row, cells);
-  invalidate();
+  await written(
+    () => sheets().updateCells(tabTitle("bookings"), current.row, cells),
+    (cached) => {
+      const known = cached.claims.find((c) => c.claim_id === claimId);
+      const updated = known && rowToClaim(toRow({ ...known, ...changes }, CLAIM_COLS, s.claimCols), s.claimCols, known.row);
+      if (!updated) return null;
+      return { ...cached, claims: cached.claims.map((c) => (c === known ? updated : c)) };
+    },
+  );
   return { ...current, ...changes };
 }
 
@@ -247,13 +338,18 @@ export async function insertSlip(slip: {
     String(chunks.length),
     ...chunks,
   ];
-  await sheets().append(tabTitle("slips"), [row]);
-}
-
-/** How many slips a customer has uploaded so far. */
-export async function countSlips(customerId: string): Promise<number> {
-  const [ids] = await sheets().batchGet([tabRange(tabTitle("slips"), "B:B")]);
-  return ids.filter((r, i) => i > 0 && (r[0] ?? "") === customerId).length;
+  const readsBefore = cachedReads;
+  await written(
+    () => sheets().append(tabTitle("slips"), [row]),
+    (cached) => {
+      // A read that became the cache while the slip was being saved may or may not have
+      // counted it already, and a count cannot tell: read again rather than guess.
+      if (cachedReads !== readsBefore) return null;
+      const slipCounts = new Map(cached.slipCounts);
+      slipCounts.set(slip.customer_id, (slipCounts.get(slip.customer_id) ?? 0) + 1);
+      return { ...cached, slipCounts };
+    },
+  );
 }
 
 /** The image bytes of a slip, or null if there is no such slip. */

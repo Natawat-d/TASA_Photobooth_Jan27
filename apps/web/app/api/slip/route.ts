@@ -12,5 +12,5 @@ export const POST = route(async (request: Request) => {
   const customer = findByEmail(await loadSnapshot(), viewer.email);
   if (!customer) throw new HttpError(409, "not_registered", "Please register before paying.");
   await submitSlip(customer.id, body.image);
-  return Response.json(myView(await loadSnapshot({ fresh: true }), viewer.email, Date.now()));
+  return Response.json(myView(await loadSnapshot(), viewer.email, Date.now()));
 });

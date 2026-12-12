@@ -27,7 +27,7 @@ export const POST = route(async (request: Request) => {
   }
   if (result.sent) await markPhotoEmailSent(input.customer_id, viewer.email);
 
-  const snap = await loadSnapshot({ fresh: true });
+  const snap = await loadSnapshot();
   const customer = snap.customers.find((c) => c.id === input.customer_id)!;
   return Response.json({ sent: result.sent, dry_run: result.dryRun, customer: staffCustomer(snap, customer, Date.now()) });
 });
