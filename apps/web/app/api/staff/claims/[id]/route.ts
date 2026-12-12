@@ -1,8 +1,7 @@
 import { buildConfirmEmail, buildRejectEmail, sendMail, type Mail } from "@/lib/email";
 import { readJson, route } from "@/lib/http";
-import { approveClaim, cancelClaim, rejectClaim } from "@/lib/service";
+import { approveClaim, cancelClaim, noticeFor, recordEmailOutcome, rejectClaim } from "@/lib/service";
 import { apiStaff, baseUrl } from "@/lib/session";
-import { loadSnapshot } from "@/lib/store";
 import { claimDecisionInput } from "@/lib/validate";
 
 type EmailOutcome = { sent: boolean; dry_run: boolean; to: string; error: string };
@@ -18,7 +17,22 @@ async function notify(mail: Mail): Promise<EmailOutcome> {
   }
 }
 
-/** Approves or rejects a payment slip, or cancels a booking. */
+/**
+ * Sends the email and notes on the booking's row how it went, so a failure is still in front
+ * of staff after this reply has left the screen. If the note cannot be written, the reply goes
+ * out all the same: the decision and what happened to the email matter more than the note.
+ */
+async function notifyAndRecord(claimId: string, mail: Mail): Promise<EmailOutcome> {
+  const email = await notify(mail);
+  try {
+    await recordEmailOutcome(claimId, email.sent ? "sent" : email.dry_run ? "test" : "failed");
+  } catch (error) {
+    console.error("email outcome not recorded", error);
+  }
+  return email;
+}
+
+/** Approves or rejects a payment slip, cancels a booking, or sends the email about a booking again. */
 export const POST = route(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   const viewer = await apiStaff();
   const { id } = await params;
@@ -26,14 +40,20 @@ export const POST = route(async (request: Request, { params }: { params: Promise
   const origin = baseUrl(request);
 
   if (decision.action === "approve") {
-    const { claim, customer } = await approveClaim(id, viewer.email);
-    const { settings } = await loadSnapshot();
-    return Response.json({ ok: true, email: await notify(buildConfirmEmail(settings, customer, claim, origin)) });
+    const { claim, customer, settings } = await approveClaim(id, viewer.email);
+    return Response.json({ ok: true, email: await notifyAndRecord(id, buildConfirmEmail(settings, customer, claim, origin)) });
   }
   if (decision.action === "reject") {
-    const { claim, customer } = await rejectClaim(id, decision.reason, viewer.email);
-    const { settings } = await loadSnapshot();
-    return Response.json({ ok: true, email: await notify(buildRejectEmail(settings, customer, claim, decision.reason, origin)) });
+    const { claim, customer, settings } = await rejectClaim(id, decision.reason, viewer.email);
+    return Response.json({ ok: true, email: await notifyAndRecord(id, buildRejectEmail(settings, customer, claim, decision.reason, origin)) });
+  }
+  if (decision.action === "notify") {
+    const { kind, claim, customer, settings } = await noticeFor(id);
+    const mail =
+      kind === "confirm"
+        ? buildConfirmEmail(settings, customer, claim, origin)
+        : buildRejectEmail(settings, customer, claim, claim.reject_reason, origin);
+    return Response.json({ ok: true, email: await notifyAndRecord(id, mail) });
   }
   await cancelClaim(id, viewer.email);
   return Response.json({ ok: true, email: null });

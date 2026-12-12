@@ -13,6 +13,12 @@ export type Status =
   | "no_show"
   | "cancelled";
 
+/**
+ * How the email about a staff decision went: "sent", "failed", or "test" when the site is in
+ * email test mode and nothing was sent. Empty when no email has been tried for the decision.
+ */
+export type EmailStatus = "" | "sent" | "failed" | "test";
+
 /** One row of the Bookings tab: one attempt to hold one slot. */
 export type Claim = {
   row: number; // 1-based row in the sheet at the time it was read
@@ -31,6 +37,10 @@ export type Claim = {
   decided_at: string;
   created_by: string;
   updated_at: string;
+  // The next two are missing only on a booking that has just been made and not yet read back.
+  // A row read from the sheet always has both, empty until an email is tried.
+  email_status?: EmailStatus;
+  email_at?: string; // when that email was tried, Bangkok time
 };
 
 /** One row of the Customers tab. */

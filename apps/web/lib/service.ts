@@ -2,6 +2,7 @@
 
 import { randomBytes } from "node:crypto";
 import { isLive, liveClaimOf, winnerFor } from "./booking";
+import { noticeKind } from "./email";
 import { computeBalance } from "./pricing";
 import { parseSlipUpload } from "./slips";
 import {
@@ -279,25 +280,25 @@ function requireStanding(snap: Snapshot, claim: Claim): void {
   }
 }
 
-export async function approveClaim(claimId: string, actor: string): Promise<{ claim: Claim; customer: Customer }> {
+/** A booking with its customer and the settings read with it: what the email about it is built from. */
+export type ClaimForEmail = { claim: Claim; customer: Customer; settings: Snapshot["settings"] };
+
+export async function approveClaim(claimId: string, actor: string): Promise<ClaimForEmail> {
   const snap = await loadSnapshot({ fresh: true });
   const claim = findClaim(snap, claimId);
   requireStanding(snap, claim);
   const customer = findCustomer(snap, claim.customer_id);
   const updated = await patchClaim(
     claimId,
-    { status: "confirmed", decided_by: actor, decided_at: nowIso(), reject_reason: "", hold_until: "" },
+    // The email outcome is cleared with the decision, so an old one never shows against a new decision.
+    { status: "confirmed", decided_by: actor, decided_at: nowIso(), reject_reason: "", hold_until: "", email_status: "", email_at: "" },
     snap,
   );
-  return { claim: updated, customer };
+  return { claim: updated, customer, settings: snap.settings };
 }
 
 /** Rejects a slip but keeps the slot held, so the student can upload a new one. */
-export async function rejectClaim(
-  claimId: string,
-  reason: string,
-  actor: string,
-): Promise<{ claim: Claim; customer: Customer }> {
+export async function rejectClaim(claimId: string, reason: string, actor: string): Promise<ClaimForEmail> {
   const snap = await loadSnapshot({ fresh: true });
   const claim = findClaim(snap, claimId);
   if (claim.status !== "submitted") {
@@ -313,16 +314,39 @@ export async function rejectClaim(
       reject_reason: reason.trim() || "The slip could not be accepted.",
       decided_by: actor,
       decided_at: now,
+      email_status: "",
+      email_at: "",
     },
     snap,
   );
-  return { claim: updated, customer };
+  return { claim: updated, customer, settings: snap.settings };
 }
 
 export async function cancelClaim(claimId: string, actor: string): Promise<Claim> {
   const snap = await loadSnapshot({ fresh: true });
   findClaim(snap, claimId);
   return patchClaim(claimId, { status: "cancelled", decided_by: actor, decided_at: nowIso() }, snap);
+}
+
+/**
+ * Notes on the booking's row how the email about a decision went, so a failure stays in front
+ * of staff. The row is found with a fresh read (patchClaim reads the sheet again when it is
+ * not handed a snapshot), and a new outcome replaces the one noted before.
+ */
+export async function recordEmailOutcome(claimId: string, outcome: "sent" | "failed" | "test"): Promise<Claim> {
+  return patchClaim(claimId, { email_status: outcome, email_at: nowIso() });
+}
+
+/**
+ * For "send the email again": the booking as the sheet has it now, and the email it calls for.
+ * A hold that has run out gets none, because the rejection email promises a slot that is held.
+ */
+export async function noticeFor(claimId: string): Promise<ClaimForEmail & { kind: "confirm" | "reject" }> {
+  const snap = await loadSnapshot({ fresh: true });
+  const claim = findClaim(snap, claimId);
+  const kind = isLive(claim, Date.now()) ? noticeKind(claim) : null;
+  if (!kind) throw new ServiceError("no_email", "There is no email to send for this booking.", 409);
+  return { kind, claim, customer: findCustomer(snap, claim.customer_id), settings: snap.settings };
 }
 
 // ── the day itself ──────────────────────────────────────────────────────────

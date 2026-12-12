@@ -78,6 +78,7 @@ export const claimDecisionInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve") }),
   z.object({ action: z.literal("reject"), reason: text(300).min(1, "Please say why the slip is rejected.") }),
   z.object({ action: z.literal("cancel") }),
+  z.object({ action: z.literal("notify") }), // send the email about this booking again
 ]);
 
 export const reserveInput = slotInput.and(z.object({ customer_id: z.string().min(1), confirm: z.boolean() }));
