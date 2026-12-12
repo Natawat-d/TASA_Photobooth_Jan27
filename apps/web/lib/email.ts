@@ -80,6 +80,16 @@ export function buildRejectEmail(
   };
 }
 
+/**
+ * Which email a booking calls for as it stands: the confirmation once it is confirmed, the
+ * rejection while it is held after a rejected slip, and none in any other state.
+ */
+export function noticeKind(claim: Pick<Claim, "status" | "reject_reason">): "confirm" | "reject" | null {
+  if (claim.status === "confirmed") return "confirm";
+  if (claim.status === "held" && claim.reject_reason.trim()) return "reject";
+  return null;
+}
+
 export const DRIVE_LINK_PLACEHOLDER = "[GG drive link]";
 
 /** The photo-link email staff review and send after the shoot. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
+import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, Pill, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { countdown, formatDateTime } from "@/lib/time";
@@ -11,7 +11,7 @@ import { DetailsForm } from "./DetailsForm";
 import { EmailComposer } from "./EmailComposer";
 import { OrderForm } from "./OrderForm";
 import { ProgressButtons } from "./ProgressButtons";
-import { SlipDecision, SlipImage } from "./SlipDecision";
+import { SlipDecision, SlipImage, mailLine, type ClaimReply, type DecisionOutcome } from "./SlipDecision";
 import { SlotAssign } from "./SlotAssign";
 import { useStaff } from "./StaffData";
 
@@ -80,9 +80,36 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
   const [panel, setPanel] = useState<Panel>("");
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
+  const [decided, setDecided] = useState<DecisionOutcome | null>(null);
+  const [resending, setResending] = useState(false);
+  const [resent, setResent] = useState<{ claimId: string; tone: "ok" | "warn" | "error"; text: string } | null>(null);
   const b = c.booking;
   const deposited = b?.status === "confirmed";
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? "" : p));
+
+  // How the email about this booking went. The sheet's own note comes first. If that note could
+  // not be written, what the server answered to the decision made on this card stands in for it,
+  // for as long as the booking is still the way that decision left it.
+  const answered = decided && b && decided.claimId === b.claim_id && b.status === (decided.action === "approve" ? "confirmed" : "held") ? decided.email : null;
+  const emailStatus = b?.email_status || (answered ? (answered.sent ? "sent" : answered.dry_run ? "test" : "failed") : "");
+  const emailName = deposited ? "confirmation email" : "email about the rejected slip";
+  const resentHere = resent && resent.claimId === b?.claim_id ? resent : null;
+
+  const sendAgain = async (claimId: string) => {
+    setResending(true);
+    setResent(null);
+    try {
+      const out = await api<ClaimReply>(`/api/staff/claims/${encodeURIComponent(claimId)}`, { method: "POST", body: { action: "notify" } });
+      const mail = mailLine(out.email);
+      setResent({ claimId, tone: mail.tone, text: mail.tone === "error" ? "Tried again just now: the email still could not be sent." : mail.text });
+      await refresh(true);
+    } catch (e) {
+      setResent({ claimId, tone: "error", text: messageOf(e) });
+      void refresh(true);
+    } finally {
+      setResending(false);
+    }
+  };
 
   const setCancelled = async (cancelled: boolean) => {
     setAsking(false);
@@ -106,6 +133,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             {c.early_bird && <EarlyBirdBadge />}
             {deposited && <DepositedBadge />}
             {b && <TimeslotBadge day={b.day_label} slot={b.time_label} />}
+            {emailStatus === "failed" && <Pill tone="red">Email not sent</Pill>}
           </div>
           <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.program, c.student_id, c.source === "walk-in" ? "Walk-in" : ""].filter(Boolean).join(" • ")}</p>
         </div>
@@ -145,6 +173,33 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             <div className="rounded-xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-3 text-center text-sm text-[var(--tasa-muted)]">No time slot.</div>
           )}
 
+          {b && emailStatus === "failed" && (
+            <Notice tone="error" className="mt-3">
+              <p>
+                <strong>The {emailName} could not be sent</strong>
+                {b.email_at ? ` (${formatDateTime(b.email_at)})` : ""}.{" "}
+                {deposited
+                  ? `${c.name || "The customer"} has had no email saying the slot is confirmed.`
+                  : `${c.name || "The customer"} has had no email asking for a new slip, and the slot is only held until ${formatDateTime(b.hold_until)}.`}{" "}
+                Please tell them yourself{c.whatsapp ? ` — WhatsApp ${c.whatsapp}` : ""}.
+              </p>
+              <button type="button" onClick={() => void sendAgain(b.claim_id)} disabled={resending} className={`${btn.ghost} mt-2`}>
+                {resending ? "Sending…" : "Send the email again"}
+              </button>
+            </Notice>
+          )}
+          {b && emailStatus === "test" && !resentHere && <p className="mt-2 text-xs text-[var(--tasa-muted)]">Email not sent: the site is in email test mode.</p>}
+          {b && emailStatus === "sent" && !resentHere && (
+            <p className="mt-2 text-xs text-[var(--tasa-muted)]">
+              The {emailName} was sent{b.email_at ? ` on ${formatDateTime(b.email_at)}` : ""}.
+            </p>
+          )}
+          {resentHere && (
+            <Notice tone={resentHere.tone} className="mt-2">
+              {resentHere.text}
+            </Notice>
+          )}
+
           <div className="mt-3">
             <ProgressButtons customer={c} />
           </div>
@@ -155,7 +210,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               <SlipImage slipId={b.slip_id} className="mt-2 max-h-96" />
               {b.status === "submitted" && (
                 <div className="mt-2">
-                  <SlipDecision claimId={b.claim_id} />
+                  <SlipDecision claimId={b.claim_id} onDecided={setDecided} />
                 </div>
               )}
             </div>

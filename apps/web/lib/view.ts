@@ -2,10 +2,11 @@
 // The student shapes are deliberately narrow, so nothing about other people can leak.
 
 import { deriveStatus, liveClaimOf, slotStates } from "./booking";
+import { noticeKind } from "./email";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, parseIsoMs, slotStartMs } from "./time";
-import type { Claim, ClaimStatus, Customer, Order, Settings, Status } from "./types";
+import type { Claim, ClaimStatus, Customer, EmailStatus, Order, Settings, Status } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -43,10 +44,24 @@ export type Booking = {
   hold_until: string;
   reject_reason: string;
   slip_id: string;
+  /** How the email about the decision this booking shows went. Empty when there is none. */
+  email_status: EmailStatus;
+  email_at: string;
 };
+
+const EMAIL_STATUSES: readonly string[] = ["sent", "failed", "test"];
+
+/** People type into the sheet: anything but the three known words counts as no outcome. */
+function emailStatusOf(raw: string | undefined): EmailStatus {
+  const value = (raw ?? "").trim().toLowerCase();
+  return EMAIL_STATUSES.includes(value) ? (value as EmailStatus) : "";
+}
 
 function toBooking(claim: Claim | null): Booking | null {
   if (!claim) return null;
+  // The outcome belongs to the decision the booking still shows. Once a new slip is waiting
+  // there is no email to speak of, so what happened to an earlier one is not passed on.
+  const email_status = noticeKind(claim) ? emailStatusOf(claim.email_status) : "";
   return {
     claim_id: claim.claim_id,
     date: claim.date,
@@ -57,6 +72,8 @@ function toBooking(claim: Claim | null): Booking | null {
     hold_until: claim.hold_until,
     reject_reason: claim.reject_reason,
     slip_id: claim.slip_id,
+    email_status,
+    email_at: email_status ? (claim.email_at ?? "") : "",
   };
 }
 

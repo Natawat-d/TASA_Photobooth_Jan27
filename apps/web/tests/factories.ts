@@ -18,6 +18,8 @@ export function makeClaim(over: Partial<Claim> = {}): Claim {
     decided_at: "",
     created_by: "student@example.com",
     updated_at: "2027-01-10T09:55:00+07:00",
+    email_status: "",
+    email_at: "",
     ...over,
   };
 }

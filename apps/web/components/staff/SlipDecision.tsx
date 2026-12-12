@@ -5,37 +5,63 @@ import { Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { useStaff } from "./StaffData";
 
-type Outcome = { ok: boolean; email: { sent: boolean; dry_run: boolean; to: string; error: string } | null };
+/** What the server says happened to the customer's email. */
+export type MailResult = { sent: boolean; dry_run: boolean; to: string; error: string };
+export type ClaimReply = { ok: boolean; email: MailResult | null };
+
+/** A decision on a slip that has been saved, and how the email about it went. */
+export type DecisionOutcome = { claimId: string; action: "approve" | "reject"; email: MailResult | null };
+
+export const DECISION_LINE = {
+  approve: "Confirmed.",
+  reject: "Rejected. The slot stays held so they can upload again.",
+} as const;
+
+/** How the email went, in words, and the colour to say it in: red when the customer was not told. */
+export function mailLine(mail: MailResult | null): { tone: "ok" | "warn" | "error"; text: string } {
+  if (!mail) return { tone: "ok", text: "" };
+  if (mail.sent) return { tone: "ok", text: `Email sent to ${mail.to}.` };
+  if (mail.dry_run) {
+    return { tone: "warn", text: `Email not sent: the site is in email test mode.${mail.to ? ` It would have gone to ${mail.to}.` : ""}` };
+  }
+  return { tone: "error", text: mail.error || "The email could not be sent. Please tell the customer yourself." };
+}
 
 const REASONS = ["The amount is not the deposit amount.", "The slip cannot be read.", "This is not a payment slip.", "The payment went to a different account."];
 
-/** Approve or reject the slip on one booking. */
-export function SlipDecision({ claimId, onDone }: { claimId: string; onDone?: () => void }) {
+/**
+ * Approve or reject the slip on one booking. `onDecided` is told what happened as soon as the
+ * server answers: after the refresh the booking no longer has a slip waiting, so this component
+ * and the result it shows are usually gone from the screen.
+ */
+export function SlipDecision({
+  claimId,
+  onDone,
+  onDecided,
+}: {
+  claimId: string;
+  onDone?: () => void;
+  onDecided?: (outcome: DecisionOutcome) => void;
+}) {
   const { refresh } = useStaff();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [result, setResult] = useState("");
+  const [result, setResult] = useState<{ tone: "ok" | "warn" | "error"; text: string } | null>(null);
 
   const decide = async (action: "approve" | "reject") => {
     setBusy(action);
     setError("");
     try {
-      const out = await api<Outcome>(`/api/staff/claims/${encodeURIComponent(claimId)}`, {
+      const out = await api<ClaimReply>(`/api/staff/claims/${encodeURIComponent(claimId)}`, {
         method: "POST",
         body: action === "approve" ? { action } : { action, reason },
       });
-      const mail = out.email;
-      const mailLine = !mail
-        ? ""
-        : mail.sent
-          ? ` Email sent to ${mail.to}.`
-          : mail.dry_run
-            ? ` Email not sent (test mode) — it would go to ${mail.to}.`
-            : ` ${mail.error}`;
-      setResult(`${action === "approve" ? "Confirmed." : "Rejected. The slot stays held so they can upload again."}${mailLine}`);
+      const mail = mailLine(out.email);
+      setResult({ tone: mail.tone, text: `${DECISION_LINE[action]} ${mail.text}`.trim() });
       setRejecting(false);
+      onDecided?.({ claimId, action, email: out.email });
       await refresh(true);
       onDone?.();
     } catch (e) {
@@ -46,7 +72,7 @@ export function SlipDecision({ claimId, onDone }: { claimId: string; onDone?: ()
     }
   };
 
-  if (result) return <Notice tone="ok">{result}</Notice>;
+  if (result) return <Notice tone={result.tone}>{result.text}</Notice>;
 
   return (
     <div>

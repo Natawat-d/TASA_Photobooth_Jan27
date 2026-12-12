@@ -1,19 +1,84 @@
 "use client";
 
 import Link from "next/link";
-import { Eyebrow, TimeslotBadge } from "@/components/ui";
+import { useState } from "react";
+import { Eyebrow, Notice, TimeslotBadge, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
-import { SlipDecision, SlipImage } from "./SlipDecision";
+import type { StaffCustomer } from "@/lib/view";
+import { DECISION_LINE, SlipDecision, SlipImage, mailLine, type DecisionOutcome } from "./SlipDecision";
 import { useStaff } from "./StaffData";
+
+/** A decision made on this page. Its slip leaves the list below at once, so what happened is kept here. */
+export type Decided = { key: number; customerId: string; name: string; day: string; slot: string; whatsapp: string; outcome: DecisionOutcome };
+
+// A decision whose email could not be sent is never cleared in bulk: someone has to read it.
+const emailFailed = (d: Decided) => mailLine(d.outcome.email).tone === "error";
+
+/** The decisions made since this page was opened, newest first. A failed email is shown as an error. */
+export function JustDecided({ entries, onDismiss, onDismissRest }: { entries: Decided[]; onDismiss: (key: number) => void; onDismissRest: () => void }) {
+  if (entries.length === 0) return null;
+  const failures = entries.filter(emailFailed).length;
+  return (
+    <section className="mt-4" aria-label="Just decided">
+      <div className="flex items-center justify-between gap-3">
+        <Eyebrow>Just decided</Eyebrow>
+        {entries.length - failures > 1 && (
+          <button type="button" onClick={onDismissRest} className={btn.small}>
+            {failures > 0 ? "Dismiss all but failed emails" : "Dismiss all"}
+          </button>
+        )}
+      </div>
+      <ul className="mt-2 space-y-2">
+        {entries.map((d) => {
+          const mail = mailLine(d.outcome.email);
+          return (
+            <li key={d.key}>
+              <Notice tone={mail.tone}>
+                <div className="flex items-start justify-between gap-3">
+                  <p className="min-w-0">
+                    <strong>{d.name || "(no name)"}</strong>
+                    {d.day ? ` · ${d.day} · ${d.slot}` : ""}
+                  </p>
+                  <button type="button" onClick={() => onDismiss(d.key)} className={`${btn.small} shrink-0`}>
+                    Dismiss
+                  </button>
+                </div>
+                <p className="mt-1">
+                  {DECISION_LINE[d.outcome.action]} {mail.text}
+                </p>
+                {mail.tone === "error" && (
+                  <p className="mt-1 font-semibold">
+                    {d.whatsapp ? `Their WhatsApp number: ${d.whatsapp}.` : "They gave no WhatsApp number."} You can send the email again from their card.
+                  </p>
+                )}
+                <Link href={`/staff?find=${encodeURIComponent(d.customerId)}`} className="mt-1 inline-block text-xs font-semibold text-[var(--tasa-navy)] underline">
+                  Open customer
+                </Link>
+              </Notice>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 /** Every slip waiting to be checked, oldest slot first. */
 export function Slips() {
   const { data } = useStaff();
+  // Lives as long as this page is open: it is not part of the data that is read again.
+  const [decided, setDecided] = useState<Decided[]>([]);
   if (!data) return <p className="py-10 text-center text-sm text-[var(--tasa-muted)]">Loading…</p>;
 
   const waiting = data.customers
     .filter((c) => c.status === "slip_submitted" && c.booking)
     .sort((a, b) => `${a.booking!.date} ${a.booking!.time}`.localeCompare(`${b.booking!.date} ${b.booking!.time}`));
+
+  const keep = (c: StaffCustomer, outcome: DecisionOutcome) =>
+    setDecided((list) => [
+      { key: (list[0]?.key ?? 0) + 1, customerId: c.id, name: c.name, day: c.booking?.day_label ?? "", slot: c.booking?.time_label ?? "", whatsapp: c.whatsapp, outcome },
+      ...list,
+    ]);
 
   return (
     <>
@@ -28,6 +93,12 @@ export function Slips() {
         ) : null}
         . Approving confirms the slot and emails the customer.
       </p>
+
+      <JustDecided
+        entries={decided}
+        onDismiss={(key) => setDecided((list) => list.filter((d) => d.key !== key))}
+        onDismissRest={() => setDecided((list) => list.filter(emailFailed))}
+      />
 
       {waiting.length === 0 ? (
         <div className="mt-4 rounded-2xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-10 text-center text-sm text-[var(--tasa-muted)]">
@@ -45,7 +116,7 @@ export function Slips() {
               <Eyebrow className="mt-3">Payment slip</Eyebrow>
               <SlipImage slipId={c.booking!.slip_id} className="mt-2 max-h-[28rem]" />
               <div className="mt-3">
-                <SlipDecision claimId={c.booking!.claim_id} />
+                <SlipDecision claimId={c.booking!.claim_id} onDecided={(outcome) => keep(c, outcome)} />
               </div>
               <Link href={`/staff?find=${encodeURIComponent(c.id)}`} className="mt-3 inline-block text-xs font-semibold text-[var(--tasa-navy)] underline">
                 Open customer
