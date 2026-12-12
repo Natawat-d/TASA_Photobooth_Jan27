@@ -250,6 +250,12 @@ export async function insertSlip(slip: {
   await sheets().append(tabTitle("slips"), [row]);
 }
 
+/** How many slips a customer has uploaded so far. */
+export async function countSlips(customerId: string): Promise<number> {
+  const [ids] = await sheets().batchGet([tabRange(tabTitle("slips"), "B:B")]);
+  return ids.filter((r, i) => i > 0 && (r[0] ?? "") === customerId).length;
+}
+
 /** The image bytes of a slip, or null if there is no such slip. */
 export async function readSlip(slipId: string): Promise<Buffer | null> {
   const tab = tabTitle("slips");

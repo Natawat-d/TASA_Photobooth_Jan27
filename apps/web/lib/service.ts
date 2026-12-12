@@ -5,6 +5,7 @@ import { isLive, liveClaimOf, winnerFor } from "./booking";
 import { computeBalance } from "./pricing";
 import { parseSlipUpload } from "./slips";
 import {
+  countSlips,
   insertClaim,
   insertCustomer,
   insertSlip,
@@ -42,6 +43,13 @@ export type Details = {
 export type BookResult =
   | { ok: true; claim: Claim }
   | { ok: false; reason: "taken" | "closed" | "locked" | "superseded" };
+
+/** One account cannot fill the sheet: after these, the student is sent to TASA staff. */
+export const MAX_SLIPS_PER_CUSTOMER = 10;
+export const MAX_BOOKINGS_PER_CUSTOMER = 40;
+
+const tooMany = (what: string) =>
+  new ServiceError("too_many", `You have ${what} too many times. Please contact TASA staff.`, 429);
 
 const newId = (prefix: string) => `${prefix}-${randomBytes(5).toString("hex")}`;
 const newPassCode = () => randomBytes(18).toString("base64url");
@@ -167,6 +175,9 @@ export async function bookSlot(
 
   const holder = winnerFor(snap.claims, date, time, nowMs);
   if (holder) return { ok: false, reason: "taken" };
+  if (!opts.staff && snap.claims.filter((c) => c.customer_id === customerId).length >= MAX_BOOKINGS_PER_CUSTOMER) {
+    throw tooMany("changed your slot");
+  }
 
   // A change of slot keeps what the customer has already done: a submitted slip, or a confirmation.
   let status: ClaimStatus = "held";
@@ -247,6 +258,7 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
   if (claim.status === "confirmed") {
     throw new ServiceError("locked", "Your booking is already confirmed.", 409);
   }
+  if ((await countSlips(customerId)) >= MAX_SLIPS_PER_CUSTOMER) throw tooMany("uploaded a slip");
 
   const slipId = newId("S");
   await insertSlip({ slip_id: slipId, customer_id: customer.id, claim_id: claim.claim_id, created_at: nowIso(), bytes });

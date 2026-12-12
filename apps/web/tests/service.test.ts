@@ -334,3 +334,44 @@ describe("the day itself", () => {
     expect(unpaid.o_note).toBe("pays later");
   });
 });
+
+describe("limits that stop one account filling the sheet", () => {
+  it("refuses an 11th slip from the same customer, before writing anything", async () => {
+    const mya = await signUp("Mya");
+    await bookSlot(mya.id, DAY, "08:30", mya.email);
+    for (let i = 0; i < 10; i++) await submitSlip(mya.id, jpeg(2_000));
+
+    const writes = sheet.writes;
+    expect(await codeOf(submitSlip(mya.id, jpeg(2_000)))).toBe("too_many");
+    expect(sheet.writes).toBe(writes);
+    expect((await state(mya.id)).status).toBe("slip_submitted");
+  });
+
+  it("does not count another customer's slips", async () => {
+    const mya = await signUp("Mya");
+    const htet = await signUp("Htet");
+    await bookSlot(mya.id, DAY, "08:30", mya.email);
+    await bookSlot(htet.id, DAY, "08:45", htet.email);
+    for (let i = 0; i < 10; i++) await submitSlip(mya.id, jpeg(2_000));
+
+    await submitSlip(htet.id, jpeg(2_000));
+    expect((await state(htet.id)).status).toBe("slip_submitted");
+  });
+
+  it("refuses a student's 41st slot change, and still lets staff place them", async () => {
+    const mya = await signUp("Mya");
+    for (let i = 0; i < 40; i++) {
+      const r = await bookSlot(mya.id, DAY, i % 2 ? "08:45" : "08:30", mya.email);
+      expect(r.ok).toBe(true);
+    }
+
+    const writes = sheet.writes;
+    expect(await codeOf(bookSlot(mya.id, DAY, "09:00", mya.email))).toBe("too_many");
+    expect(sheet.writes).toBe(writes);
+    expect((await state(mya.id)).claim?.time).toBe("08:45");
+
+    const placed = await staffReserve(mya.id, DAY, "09:00", STAFF, false);
+    expect(placed.ok).toBe(true);
+    expect((await state(mya.id)).claim?.time).toBe("09:00");
+  });
+});

@@ -1,0 +1,255 @@
+"use client";
+
+import { useState } from "react";
+import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
+import { api, messageOf } from "@/lib/api";
+import { baht } from "@/lib/labels";
+import { countdown, formatDateTime } from "@/lib/time";
+import type { Settings } from "@/lib/types";
+import type { StaffCustomer } from "@/lib/view";
+import { DetailsForm } from "./DetailsForm";
+import { EmailComposer } from "./EmailComposer";
+import { OrderForm } from "./OrderForm";
+import { ProgressButtons } from "./ProgressButtons";
+import { SlipDecision, SlipImage } from "./SlipDecision";
+import { SlotAssign } from "./SlotAssign";
+import { useStaff } from "./StaffData";
+
+function Field({ label, value, copyable }: { label: string; value: string; copyable?: boolean }) {
+  const [copied, setCopied] = useState(false);
+  if (!value) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // clipboard not available: the text can still be selected by hand
+    }
+  };
+  return (
+    <div className="min-w-0">
+      <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--tasa-muted)]">{label}</dt>
+      <dd className="mt-0.5 flex items-center gap-2 text-[var(--tasa-ink)]">
+        <span className="truncate">{value}</span>
+        {copyable && (
+          <button type="button" onClick={() => void copy()} className={btn.small}>
+            {copied ? "Copied" : "Copy"}
+          </button>
+        )}
+      </dd>
+    </div>
+  );
+}
+
+function OrderSummary({ c }: { c: StaffCustomer }) {
+  const rows = [
+    { label: "Minimal frames", qty: c.minimal_frames },
+    { label: "Luxury frames", qty: c.luxury_frames },
+    { label: "Extra prints", qty: c.extra_prints },
+  ].filter((r) => r.qty > 0);
+  if (rows.length === 0) {
+    return <div className="mt-4 rounded-xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-3 text-center text-sm text-[var(--tasa-muted)]">No add-on items asked for.</div>;
+  }
+  return (
+    <div className="mt-4 overflow-hidden rounded-xl border-2 border-[var(--tasa-navy)]/15 bg-white">
+      <div className="bg-[var(--tasa-navy)] px-4 py-1.5">
+        <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--tasa-gold)]">Asked for when registering</p>
+      </div>
+      <ul className="divide-y divide-[var(--tasa-cream-deep)] px-4">
+        {rows.map((r) => (
+          <li key={r.label} className="flex items-center justify-between py-2.5">
+            <span className="text-sm font-medium">{r.label}</span>
+            <span className="flex items-baseline gap-0.5 font-bold tabular-nums text-[var(--tasa-red)]">
+              <span className="text-sm text-[var(--tasa-muted)]">×</span>
+              <span className="text-2xl">{r.qty}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const isJunkNote = (note: string) => ["", "na", "n/a", "no", "none", "nothing", "nil", "-"].includes(note.trim().toLowerCase());
+
+type Panel = "" | "order" | "slot" | "email" | "details";
+
+export function CustomerCard({ customer: c, settings, expanded, onToggle }: { customer: StaffCustomer; settings: Settings; expanded: boolean; onToggle: () => void }) {
+  const { now, putCustomer, refresh } = useStaff();
+  const [panel, setPanel] = useState<Panel>("");
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState("");
+  const b = c.booking;
+  const deposited = b?.status === "confirmed";
+  const toggle = (p: Panel) => setPanel((cur) => (cur === p ? "" : p));
+
+  const setCancelled = async (cancelled: boolean) => {
+    setAsking(false);
+    setError("");
+    try {
+      const out = await api<{ customer: StaffCustomer }>(`/api/staff/customers/${encodeURIComponent(c.id)}`, { method: "PATCH", body: { cancelled } });
+      putCustomer(out.customer);
+      void refresh(true);
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  };
+
+  return (
+    <li id={`customer-${c.id}`} className="overflow-hidden rounded-2xl border-2 border-[var(--tasa-cream-deep)] bg-white shadow-sm transition hover:border-[var(--tasa-navy)]/30">
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[var(--tasa-cream)]/60">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">{c.name || "(no name)"}</h2>
+            <StatusPill status={c.status} />
+            {c.early_bird && <EarlyBirdBadge />}
+            {deposited && <DepositedBadge />}
+            {b && <TimeslotBadge day={b.day_label} slot={b.time_label} />}
+          </div>
+          <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.program, c.student_id, c.source === "walk-in" ? "Walk-in" : ""].filter(Boolean).join(" • ")}</p>
+        </div>
+        <span className="mt-1 text-xs text-[var(--tasa-navy)]/40" aria-hidden>
+          {expanded ? "▾" : "▸"}
+        </span>
+      </button>
+
+      {expanded && (
+        <div className="border-t border-[var(--tasa-cream-deep)] bg-[var(--tasa-cream)]/40 px-4 py-4">
+          {error && (
+            <Notice tone="error" className="mb-3">
+              {error}
+            </Notice>
+          )}
+
+          {b ? (
+            <SlotPanel
+              eyebrow={
+                <>
+                  {b.day_label} time slot
+                  {deposited ? (
+                    <span className="rounded-full bg-emerald-500/90 px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-white">✓ Deposited</span>
+                  ) : (
+                    <span className="rounded-full bg-[var(--tasa-red)]/90 px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-white">No deposit</span>
+                  )}
+                </>
+              }
+              time={b.time_label}
+            >
+              {b.status === "held" && `Held until ${formatDateTime(b.hold_until)} (${countdown(b.hold_until, now).label} left). `}
+              {b.status === "held" && b.reject_reason && `Last slip rejected: ${b.reject_reason}`}
+              {b.status === "submitted" && "A slip is waiting to be checked."}
+              {deposited && "Deposit received. The slot is theirs."}
+            </SlotPanel>
+          ) : (
+            <div className="rounded-xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-3 text-center text-sm text-[var(--tasa-muted)]">No time slot.</div>
+          )}
+
+          <div className="mt-3">
+            <ProgressButtons customer={c} />
+          </div>
+
+          {b?.slip_id && (
+            <div className="mt-4">
+              <Eyebrow>Payment slip</Eyebrow>
+              <SlipImage slipId={b.slip_id} className="mt-2 max-h-96" />
+              {b.status === "submitted" && (
+                <div className="mt-2">
+                  <SlipDecision claimId={b.claim_id} />
+                </div>
+              )}
+            </div>
+          )}
+
+          <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            <Field label="Google account" value={c.email} />
+            <Field label="Email for photos" value={c.photo_email} copyable />
+            <Field label="WhatsApp" value={c.whatsapp} copyable />
+            <Field label="Student ID" value={c.student_id} />
+          </dl>
+
+          <OrderSummary c={c} />
+
+          {!isJunkNote(c.notes) && (
+            <div className="mt-4 rounded-lg border-l-4 border-[var(--tasa-red)] bg-[var(--tasa-gold-soft)]/60 px-3 py-2 text-sm">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[var(--tasa-red)]">Note ·</span> {c.notes}
+            </div>
+          )}
+
+          <div className="mt-4 rounded-xl border-2 border-[var(--tasa-navy)]/15 bg-white px-4 py-3 text-sm">
+            <div className="flex items-baseline justify-between">
+              <Eyebrow>{c.order_saved_at ? "Order saved at the booth" : "Expected at the booth"}</Eyebrow>
+              <span className="text-xl font-bold tabular-nums text-[var(--tasa-red)]">{baht(c.balance.due)}</span>
+            </div>
+            <p className="mt-1 text-xs text-[var(--tasa-muted)]">
+              {c.balance.lines.map((l) => `${l.label}${l.qty > 1 ? ` × ${l.qty}` : ""} ${baht(l.amount)}`).join(" + ")}
+              {c.balance.deposit > 0 ? ` − deposit ${baht(c.balance.deposit)}` : ""}
+            </p>
+            {c.order_saved_at && (
+              <p className={`mt-1 text-xs font-semibold ${c.balance_paid >= c.balance.due ? "text-emerald-700" : "text-[var(--tasa-red)]"}`}>
+                Paid at the booth: {baht(c.balance_paid)}
+                {c.paid_at ? ` · ${formatDateTime(c.paid_at)}` : ""}
+                {c.o_note ? ` · ${c.o_note}` : ""}
+              </p>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(
+              [
+                ["order", "Order & payment"],
+                ["slot", b ? "Change slot" : "Give a slot"],
+                ["email", c.photo_email_sent_at ? "Photo email ✓" : "Photo email"],
+                ["details", "Edit details"],
+              ] as [Panel, string][]
+            ).map(([key, label]) => (
+              <button key={key} type="button" onClick={() => toggle(key)} aria-expanded={panel === key} className={`${panel === key ? btn.navy : btn.ghost} !px-2 !text-xs`}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {panel === "order" && <OrderForm customer={c} settings={settings} onClose={() => setPanel("")} />}
+          {panel === "slot" && <SlotAssign customer={c} onClose={() => setPanel("")} />}
+          {panel === "email" && <EmailComposer customer={c} onClose={() => setPanel("")} />}
+          {panel === "details" && <DetailsForm customer={c} onClose={() => setPanel("")} />}
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-[var(--tasa-muted)]/80">
+            <span>
+              Registered: {formatDateTime(c.created_at)}
+              {c.photo_email_sent_at ? ` · Photos emailed: ${formatDateTime(c.photo_email_sent_at)}` : ""}
+            </span>
+            <span className="flex items-center gap-3 normal-case tracking-normal">
+              <a href={`/pass/${c.pass_code}`} target="_blank" rel="noreferrer" className="font-semibold text-[var(--tasa-navy)] underline">
+                Open pass
+              </a>
+              {c.status === "cancelled" ? (
+                <button type="button" onClick={() => void setCancelled(false)} className="font-semibold text-[var(--tasa-navy)] underline">
+                  Bring back
+                </button>
+              ) : (
+                <button type="button" onClick={() => setAsking(true)} className="font-semibold text-[var(--tasa-red)] underline">
+                  Withdraw
+                </button>
+              )}
+            </span>
+          </div>
+
+          {asking && (
+            <Notice tone="warn" className="mt-2">
+              <p>Withdraw {c.name} from the photo booth? Their slot, if any, becomes free. Their record stays in the sheet and can be brought back.</p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={() => void setCancelled(true)} className={`${btn.primary} flex-1`}>
+                  Yes, withdraw
+                </button>
+                <button type="button" onClick={() => setAsking(false)} className={btn.ghost}>
+                  Keep
+                </button>
+              </div>
+            </Notice>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
