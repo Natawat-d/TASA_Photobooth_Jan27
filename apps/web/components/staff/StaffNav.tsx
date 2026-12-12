@@ -28,7 +28,8 @@ export function StaffNav() {
 
   return (
     <div className="border-b border-[var(--tasa-cream-deep)] bg-white/80 backdrop-blur">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 min-[430px]:px-4">
+        {/* Four tabs and the refresh button must fit a 360 px phone with a two-digit slip count. */}
         <nav aria-label="Staff views" className="flex min-w-0 gap-0.5 overflow-x-auto sm:gap-1">
           {TABS.map((tab) => {
             const active = tab.href === "/staff" ? path === "/staff" : path.startsWith(tab.href);
@@ -37,7 +38,7 @@ export function StaffNav() {
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-1.5 whitespace-nowrap border-b-4 px-2 py-3 text-sm font-semibold sm:px-3 transition ${active ? "border-[var(--tasa-red)] text-[var(--tasa-navy)]" : "border-transparent text-[var(--tasa-muted)] hover:text-[var(--tasa-navy)]"}`}
+                className={`flex items-center gap-1 whitespace-nowrap border-b-4 px-1 py-3 text-[12.5px] font-semibold transition min-[430px]:gap-1.5 min-[430px]:px-2 min-[430px]:text-sm sm:px-3 ${active ? "border-[var(--tasa-red)] text-[var(--tasa-navy)]" : "border-transparent text-[var(--tasa-muted)] hover:text-[var(--tasa-navy)]"}`}
               >
                 {tab.label}
                 {tab.href === "/staff/slips" && waiting > 0 && (

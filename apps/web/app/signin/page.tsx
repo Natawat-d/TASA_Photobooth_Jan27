@@ -1,7 +1,7 @@
 import { AuthError } from "next-auth";
 import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
-import { BrandHeader, Card, Eyebrow, Notice, Shell, btn, inputClass } from "@/components/ui";
+import { BrandHeader, Card, Eyebrow, GoogleLogo, Notice, Shell, btn, inputClass } from "@/components/ui";
 import { devLoginEnabled, googleSignInConfigured } from "@/lib/env";
 import { safeNext } from "@/lib/safeNext";
 import { getViewer } from "@/lib/session";
@@ -54,9 +54,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
 
           {google ? (
             <form action={withGoogle} className="mt-5">
-              <button type="submit" className={`${btn.navy} w-full gap-2`}>
-                <span aria-hidden className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-xs font-bold text-[var(--tasa-navy)]">
-                  G
+              <button type="submit" className={`${btn.navy} w-full gap-2.5`}>
+                <span aria-hidden className="flex h-6 w-6 items-center justify-center rounded-full bg-white">
+                  <GoogleLogo />
                 </span>
                 Sign in with Google
               </button>
