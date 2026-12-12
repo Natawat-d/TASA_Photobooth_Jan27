@@ -1,0 +1,196 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { Card, Eyebrow, Notice, btn, inputClass } from "@/components/ui";
+import { api, messageOf } from "@/lib/api";
+import { baht } from "@/lib/labels";
+import type { MyView } from "@/lib/view";
+import { Steps } from "./Steps";
+
+export function Label({ htmlFor, children, hint }: { htmlFor: string; children: React.ReactNode; hint?: string }) {
+  return (
+    <label htmlFor={htmlFor} className="block">
+      <span className="text-sm font-semibold text-[var(--tasa-navy)]">{children}</span>
+      {hint && <span className="mt-0.5 block text-xs text-[var(--tasa-muted)]">{hint}</span>}
+    </label>
+  );
+}
+
+export function Stepper({ id, value, onChange, max = 20 }: { id: string; value: number; onChange: (n: number) => void; max?: number }) {
+  const round = "flex h-9 w-9 items-center justify-center rounded-full border-2 border-[var(--tasa-navy)]/25 bg-white text-lg font-bold text-[var(--tasa-navy)] transition enabled:hover:border-[var(--tasa-navy)] disabled:opacity-30";
+  return (
+    <div className="flex items-center gap-2">
+      <button type="button" aria-label="One fewer" disabled={value <= 0} onClick={() => onChange(Math.max(0, value - 1))} className={round}>
+        −
+      </button>
+      <output id={id} aria-live="polite" className="w-8 text-center text-xl font-bold tabular-nums text-[var(--tasa-red)]">
+        {value}
+      </output>
+      <button type="button" aria-label="One more" disabled={value >= max} onClick={() => onChange(Math.min(max, value + 1))} className={round}>
+        +
+      </button>
+    </div>
+  );
+}
+
+const PROGRAMS = ["Master's degree", "Ph.D.", "Other"];
+
+export function RegisterForm({ view }: { view: MyView }) {
+  const router = useRouter();
+  const c = view.customer;
+  const s = view.settings;
+  const [name, setName] = useState(c?.name ?? "");
+  const [studentId, setStudentId] = useState(c?.student_id ?? "");
+  const [program, setProgram] = useState(c?.program || PROGRAMS[0]);
+  const [photoEmail, setPhotoEmail] = useState(c?.photo_email ?? "");
+  const [whatsapp, setWhatsapp] = useState(c?.whatsapp ?? "");
+  const [minimal, setMinimal] = useState(c?.minimal_frames ?? 0);
+  const [luxury, setLuxury] = useState(c?.luxury_frames ?? 0);
+  const [prints, setPrints] = useState(c?.extra_prints ?? 0);
+  const [notes, setNotes] = useState(c?.notes ?? "");
+  const [consent, setConsent] = useState(Boolean(c));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const closed = !c && !s.registration_open;
+  const total = s.package_price + minimal * s.price_minimal_frame + luxury * s.price_luxury_frame + prints * s.price_extra_print;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const saved = await api<MyView>("/api/register", {
+        method: "POST",
+        body: {
+          name,
+          student_id: studentId,
+          program,
+          photo_email: photoEmail,
+          whatsapp,
+          minimal_frames: minimal,
+          luxury_frames: luxury,
+          extra_prints: prints,
+          notes,
+          consent,
+        },
+      });
+      router.push(saved.booking || !s.registration_open ? "/me" : "/book");
+      router.refresh();
+    } catch (e) {
+      setError(messageOf(e));
+      setBusy(false);
+    }
+  };
+
+  const addOns: [string, string, number, number, (n: number) => void][] = [
+    ["minimal", "Minimal frame", s.price_minimal_frame, minimal, setMinimal],
+    ["luxury", "Luxury frame", s.price_luxury_frame, luxury, setLuxury],
+    ["prints", "Extra 6×4 print", s.price_extra_print, prints, setPrints],
+  ];
+
+  return (
+    <form onSubmit={submit} noValidate={false}>
+      {!c && <Steps current={1} />}
+      <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">{c ? "Your details" : "Register"}</h1>
+      <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+        Signed in as <strong>{view.signed_in_as}</strong>
+      </p>
+
+      {closed && (
+        <Notice tone="warn" className="mt-4">
+          Registration is closed right now.{s.contact ? ` Please contact TASA: ${s.contact}` : ""}
+        </Notice>
+      )}
+
+      <fieldset disabled={closed || busy} className="mt-4 space-y-4">
+        <Card className="space-y-4">
+          <Eyebrow>About you</Eyebrow>
+          <div>
+            <Label htmlFor="name">Full name</Label>
+            <input id="name" required maxLength={120} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={`${inputClass} mt-1`} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="student-id">Student ID</Label>
+              <input id="student-id" required maxLength={40} inputMode="numeric" value={studentId} onChange={(e) => setStudentId(e.target.value)} className={`${inputClass} mt-1`} />
+            </div>
+            <div>
+              <Label htmlFor="program">Program</Label>
+              <select id="program" value={program} onChange={(e) => setProgram(e.target.value)} className={`${inputClass} mt-1`}>
+                {(PROGRAMS.includes(program) ? PROGRAMS : [program, ...PROGRAMS]).map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div>
+            <Label htmlFor="photo-email" hint="Your digital photos are sent here. A personal (non-AIT) email is best, because it keeps working after you graduate.">
+              Email for your photos
+            </Label>
+            <input id="photo-email" type="email" required maxLength={200} autoComplete="email" placeholder="you@gmail.com" value={photoEmail} onChange={(e) => setPhotoEmail(e.target.value)} className={`${inputClass} mt-1`} />
+          </div>
+          <div>
+            <Label htmlFor="whatsapp" hint="Include the country code, e.g. +66812345678">
+              WhatsApp number
+            </Label>
+            <input id="whatsapp" type="tel" required maxLength={40} autoComplete="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} className={`${inputClass} mt-1`} />
+          </div>
+        </Card>
+
+        <Card>
+          <Eyebrow>Base package · {baht(s.package_price)}</Eyebrow>
+          <p className="mt-1 text-sm">{s.package_description}</p>
+          <Eyebrow className="mt-5">Add-ons (optional)</Eyebrow>
+          <ul className="mt-1 divide-y divide-[var(--tasa-cream-deep)]">
+            {addOns.map(([id, label, price, value, set]) => (
+              <li key={id} className="flex items-center justify-between gap-3 py-3">
+                <label htmlFor={id} className="cursor-default">
+                  <span className="block text-sm font-medium">{label}</span>
+                  <span className="text-xs text-[var(--tasa-muted)]">{baht(price)} each</span>
+                </label>
+                <Stepper id={id} value={value} onChange={set} />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-2 rounded-xl bg-[var(--tasa-cream)] px-4 py-3 text-sm">
+            <p className="flex justify-between font-bold text-[var(--tasa-navy)]">
+              <span>Total</span>
+              <span className="tabular-nums">{baht(total)}</span>
+            </p>
+            <p className="mt-1 flex justify-between text-[var(--tasa-muted)]">
+              <span>Deposit to book a slot</span>
+              <span className="tabular-nums">{baht(s.deposit_amount)}</span>
+            </p>
+            <p className="flex justify-between text-[var(--tasa-muted)]">
+              <span>Pay at the booth</span>
+              <span className="tabular-nums">{baht(Math.max(0, total - s.deposit_amount))}</span>
+            </p>
+          </div>
+        </Card>
+
+        <Card className="space-y-4">
+          <div>
+            <Label htmlFor="notes" hint="E.g. accessibility needs, or a group you are shooting with.">
+              Anything we should know? (optional)
+            </Label>
+            <textarea id="notes" rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${inputClass} mt-1`} />
+          </div>
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" required checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--tasa-navy)]" />
+            <span>
+              I agree that TASA keeps these details and my payment slip to run the photo booth and to send me my photos.
+            </span>
+          </label>
+        </Card>
+
+        {error && <Notice tone="error">{error}</Notice>}
+
+        <button type="submit" className={`${btn.primary} w-full`}>
+          {busy ? "Saving…" : c ? "Save my details" : "Register and pick a slot"}
+        </button>
+      </fieldset>
+    </form>
+  );
+}

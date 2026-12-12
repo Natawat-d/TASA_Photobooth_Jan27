@@ -85,6 +85,8 @@ export type MyView = {
   customer: MyCustomer | null;
   status: Status | null;
   booking: Booking | null;
+  /** What the add-ons asked for come to, and what is left to pay at the booth. */
+  estimate: Balance | null;
 };
 
 export function findByEmail(snap: Snapshot, email: string): Customer | null {
@@ -96,7 +98,7 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
   const base = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings) };
   const c = findByEmail(snap, email);
-  if (!c) return { ...base, customer: null, status: null, booking: null };
+  if (!c) return { ...base, customer: null, status: null, booking: null, estimate: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   return {
     ...base,
@@ -116,6 +118,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
     },
     status: deriveStatus(c, claim, nowMs),
     booking: toBooking(claim),
+    estimate: computeBalance(snap.settings, defaultOrder(snap.settings, c), claim?.status === "confirmed"),
   };
 }
 

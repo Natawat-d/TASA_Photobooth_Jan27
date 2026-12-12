@@ -1,0 +1,261 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Card, Eyebrow, Notice, SlotPanel, btn } from "@/components/ui";
+import { api, messageOf } from "@/lib/api";
+import { baht } from "@/lib/labels";
+import { countdown } from "@/lib/time";
+import type { MyView } from "@/lib/view";
+import { Steps } from "./Steps";
+
+const POLL_MS = 15_000;
+const WATCHED = new Set(["slot_held", "slip_submitted", "slip_rejected", "confirmed", "arrived", "shooting"]);
+
+export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
+  const [view, setView] = useState(initial);
+  const [now, setNow] = useState(() => Date.parse(initial.now));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [asking, setAsking] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const next = await api<MyView>("/api/me");
+      setView(next);
+      setNow(Date.parse(next.now));
+    } catch {
+      // keep showing what we have; the next poll will try again
+    }
+  }, []);
+
+  const status = view.status;
+  useEffect(() => {
+    if (!status || !WATCHED.has(status)) return;
+    const poll = setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, POLL_MS);
+    return () => clearInterval(poll);
+  }, [status, refresh]);
+
+  const holdUntil = view.booking?.status === "held" ? view.booking.hold_until : "";
+  useEffect(() => {
+    if (!holdUntil) return;
+    const tick = setInterval(() => setNow((n) => n + 1000), 1000);
+    return () => clearInterval(tick);
+  }, [holdUntil]);
+
+  const left = countdown(holdUntil, now);
+  useEffect(() => {
+    if (holdUntil && left.over) void refresh();
+  }, [holdUntil, left.over, refresh]);
+
+  const giveUp = async () => {
+    setAsking(false);
+    setBusy(true);
+    setError("");
+    try {
+      setView(await api<MyView>("/api/book", { method: "DELETE" }));
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const c = view.customer;
+  const b = view.booking;
+  if (!c || !status) return null;
+  const s = view.settings;
+  const step = { registered: 2, slot_held: 3, slip_rejected: 3, slip_submitted: 3, confirmed: 4 }[status as string] ?? 5;
+  const slotLine = b ? `${b.day_label} · ${b.time_label}` : "";
+
+  return (
+    <>
+      {step <= 4 && <Steps current={step} />}
+      <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">Hi {c.name.split(" ")[0]}</h1>
+
+      {error && (
+        <Notice tone="error" className="mt-3">
+          {error}
+        </Notice>
+      )}
+
+      <div className="mt-4 space-y-3">
+        {status === "registered" && (
+          <Card>
+            <Eyebrow>Next step</Eyebrow>
+            <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">Pick your time slot</p>
+            {s.registration_open ? (
+              <>
+                <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+                  You are registered, but you do not have a slot yet. A slot is only yours after you pay the {baht(s.deposit_amount)} deposit.
+                </p>
+                <Link href="/book" className={`${btn.primary} mt-4 w-full`}>
+                  Pick a slot
+                </Link>
+              </>
+            ) : (
+              <Notice tone="warn" className="mt-3">
+                Booking is closed right now.{s.contact ? ` Please contact TASA: ${s.contact}` : " Please contact the TASA team."}
+              </Notice>
+            )}
+          </Card>
+        )}
+
+        {status === "slot_held" && b && (
+          <>
+            <SlotPanel eyebrow="Held for you — not confirmed yet" time={slotLine} right={<span className="text-right text-2xl font-bold tabular-nums text-[var(--tasa-gold)]">{left.label}</span>}>
+              Pay the {baht(s.deposit_amount)} deposit and upload your slip before the time runs out, or the slot goes back to everyone.
+            </SlotPanel>
+            <Link href="/pay" className={`${btn.primary} w-full`}>
+              Pay the deposit
+            </Link>
+            {asking ? (
+              <Notice tone="warn">
+                <p>Give up this slot? Someone else will be able to book it.</p>
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={() => void giveUp()} className={`${btn.primary} flex-1`}>
+                    Yes, give it up
+                  </button>
+                  <button type="button" onClick={() => setAsking(false)} className={`${btn.ghost} flex-1`}>
+                    Keep my slot
+                  </button>
+                </div>
+              </Notice>
+            ) : (
+              <div className="flex gap-2">
+                <Link href="/book" className={`${btn.ghost} flex-1`}>
+                  Change slot
+                </Link>
+                <button type="button" onClick={() => setAsking(true)} disabled={busy} className={`${btn.ghost} flex-1`}>
+                  Give up slot
+                </button>
+              </div>
+            )}
+          </>
+        )}
+
+        {status === "slip_rejected" && b && (
+          <>
+            <Notice tone="warn">
+              <strong>We could not accept your slip.</strong> {b.reject_reason}
+            </Notice>
+            <SlotPanel eyebrow="Still held for you" time={slotLine} right={<span className="text-right text-lg font-bold tabular-nums text-[var(--tasa-gold)]">{left.label}</span>}>
+              Upload a new slip before the time runs out to keep this slot.
+            </SlotPanel>
+            <Link href="/pay" className={`${btn.primary} w-full`}>
+              Upload a new slip
+            </Link>
+          </>
+        )}
+
+        {status === "slip_submitted" && b && (
+          <>
+            <SlotPanel eyebrow="Slip received — being checked" time={slotLine}>
+              A TASA member will check your slip. You will get an email when it is confirmed, and this page updates by itself.
+            </SlotPanel>
+            <Link href="/pay" className={`${btn.ghost} w-full`}>
+              Upload a different slip
+            </Link>
+          </>
+        )}
+
+        {status === "confirmed" && b && (
+          <>
+            <SlotPanel
+              eyebrow={
+                <>
+                  Your slot <span className="rounded-full bg-emerald-500/90 px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-white">✓ Deposited</span>
+                </>
+              }
+              time={slotLine}
+            >
+              Please come a few minutes early. If you are more than {s.late_minutes} minutes late, your slot may be given to someone else.
+            </SlotPanel>
+            <Card className="text-center">
+              <Eyebrow>Your pass</Eyebrow>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={qr} alt="QR code of your booth pass" width={200} height={200} className="mx-auto mt-2 rounded-lg" />
+              <p className="mt-2 text-sm text-[var(--tasa-muted)]">Show this code to TASA staff at the booth.</p>
+              <Link href={`/pass/${c.pass_code}`} className={`${btn.navy} mt-3 w-full`}>
+                Open my pass
+              </Link>
+            </Card>
+          </>
+        )}
+
+        {status === "arrived" && <Notice tone="ok">You are checked in{b ? ` for ${b.time_label}` : ""}. We will call you shortly.</Notice>}
+        {status === "shooting" && <Notice tone="ok">Your shoot is in progress. Enjoy!</Notice>}
+        {status === "done" && (
+          <Notice tone="ok">
+            Thank you for coming! Your photos will be sent to <strong>{c.photo_email || c.email}</strong>.
+          </Notice>
+        )}
+        {status === "no_show" && (
+          <Notice tone="warn">
+            You were marked as not arrived for your slot.{s.contact ? ` Please contact TASA: ${s.contact}` : " Please contact the TASA team."}
+          </Notice>
+        )}
+        {status === "cancelled" && (
+          <Notice tone="warn">
+            Your booking was cancelled.{s.contact ? ` Please contact TASA: ${s.contact}` : " Please contact the TASA team if this is a mistake."}
+          </Notice>
+        )}
+
+        <Card>
+          <div className="flex items-center justify-between">
+            <Eyebrow>Your details</Eyebrow>
+            <Link href="/register" className="text-xs font-semibold text-[var(--tasa-navy)] underline">
+              Edit
+            </Link>
+          </div>
+          <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+            {[
+              ["Name", c.name],
+              ["Student ID", c.student_id],
+              ["Program", c.program],
+              ["Photos go to", c.photo_email || c.email],
+              ["WhatsApp", c.whatsapp],
+              ["Signed in as", c.email],
+            ]
+              .filter(([, value]) => value)
+              .map(([label, value]) => (
+                <div key={label} className="min-w-0">
+                  <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--tasa-muted)]">{label}</dt>
+                  <dd className="mt-0.5 truncate">{value}</dd>
+                </div>
+              ))}
+          </dl>
+          {view.estimate && (
+            <div className="mt-4 border-t border-[var(--tasa-cream-deep)] pt-3 text-sm">
+              <ul className="space-y-1">
+                {view.estimate.lines.map((line) => (
+                  <li key={line.label} className="flex justify-between">
+                    <span>
+                      {line.label}
+                      {line.qty > 1 ? ` × ${line.qty}` : ""}
+                    </span>
+                    <span className="tabular-nums">{baht(line.amount)}</span>
+                  </li>
+                ))}
+                <li className={`flex justify-between ${view.estimate.deposit > 0 ? "text-emerald-700" : "text-[var(--tasa-muted)]"}`}>
+                  <span>
+                    Deposit{" "}
+                    {view.estimate.deposit > 0 ? "paid" : status === "slip_submitted" ? "(being checked)" : "(paid when you book)"}
+                  </span>
+                  <span className="tabular-nums">− {baht(s.deposit_amount)}</span>
+                </li>
+              </ul>
+              <p className="mt-2 flex justify-between border-t border-[var(--tasa-cream-deep)] pt-2 font-bold text-[var(--tasa-navy)]">
+                <span>To pay at the booth</span>
+                <span className="tabular-nums">{baht(Math.max(0, view.estimate.total - s.deposit_amount))}</span>
+              </p>
+              <p className="mt-1 text-xs text-[var(--tasa-muted)]">An estimate. You can change your add-ons at the booth.</p>
+            </div>
+          )}
+        </Card>
+      </div>
+    </>
+  );
+}

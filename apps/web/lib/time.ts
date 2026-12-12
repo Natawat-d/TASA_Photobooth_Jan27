@@ -86,3 +86,14 @@ export function formatDateTime(iso: string): string {
 export function slotStartMs(date: string, time: string): number {
   return Date.parse(`${date}T${time}:00+07:00`);
 }
+
+/** Time left until a moment, for showing how long a hold still lasts. */
+export function countdown(untilIso: string, nowMs: number): { over: boolean; label: string } {
+  const left = parseIsoMs(untilIso) - nowMs;
+  if (!Number.isFinite(left) || left <= 0) return { over: true, label: "0:00" };
+  const seconds = Math.floor(left / 1000);
+  if (seconds >= 3600) {
+    return { over: false, label: `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min` };
+  }
+  return { over: false, label: `${Math.floor(seconds / 60)}:${pad(seconds % 60)}` };
+}

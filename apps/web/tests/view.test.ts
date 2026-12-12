@@ -74,6 +74,14 @@ describe("myView", () => {
     expect(view.booking?.reject_reason).toBe("Amount is 50, not 100");
   });
 
+  it("estimates what is left to pay at the booth from the add-ons asked for", () => {
+    const withAddOns = { ...ann, minimal_frames: 1, extra_prints: 2 };
+    const before = myView(snapshot({ customers: [withAddOns] }), "ann@example.com", NOW);
+    expect(before.estimate).toMatchObject({ total: 439, deposit: 0, due: 439 }); // 299 + 60 + 2 × 40
+    const after = myView(snapshot({ customers: [withAddOns], claims: [confirmed(withAddOns, "08:30", 2)] }), "ann@example.com", NOW);
+    expect(after.estimate).toMatchObject({ total: 439, deposit: 100, due: 339 });
+  });
+
   it("drops a hold that has run out", () => {
     const hold = makeClaim({ customer_id: "c-ann", hold_until: "2027-01-10T09:59:00+07:00" });
     const view = myView(snapshot({ customers: [ann], claims: [hold] }), "ann@example.com", NOW);
