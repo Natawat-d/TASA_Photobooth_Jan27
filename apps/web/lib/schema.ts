@@ -1,0 +1,135 @@
+import { tabPrefix } from "./env";
+import { MAX_SLIP_CHUNKS } from "./slips";
+
+/** The tabs of the spreadsheet. Row 1 of each is a header; columns are found by header name. */
+export const TABS = {
+  settings: "Settings",
+  slots: "Slots",
+  staff: "Staff",
+  customers: "Customers",
+  bookings: "Bookings",
+  slips: "Slips",
+} as const;
+
+export type TabKey = keyof typeof TABS;
+
+/** The real tab name, with the test prefix when one is set. */
+export function tabTitle(key: TabKey): string {
+  return tabPrefix() + TABS[key];
+}
+
+export const SETTINGS_COLS = ["key", "value", "description"] as const;
+export const SLOT_COLS = ["date", "time", "open"] as const;
+export const STAFF_COLS = ["email", "name"] as const;
+
+export const CUSTOMER_COLS = [
+  "id",
+  "created_at",
+  "email",
+  "name",
+  "student_id",
+  "program",
+  "photo_email",
+  "whatsapp",
+  "minimal_frames",
+  "luxury_frames",
+  "extra_prints",
+  "notes",
+  "consent_at",
+  "source",
+  "pass_code",
+  "arrived_at",
+  "started_at",
+  "done_at",
+  "no_show_at",
+  "cancelled_at",
+  "order_saved_at",
+  "o_all_prints",
+  "o_free_prints",
+  "o_luxury_frames",
+  "o_minimal_frames",
+  "o_extra_time",
+  "o_external_print",
+  "o_note",
+  "balance_due",
+  "balance_paid",
+  "paid_at",
+  "photo_email_sent_at",
+  "photo_email_sent_by",
+  "updated_at",
+] as const;
+
+export const CUSTOMER_NUMBER_COLS = new Set<string>([
+  "minimal_frames",
+  "luxury_frames",
+  "extra_prints",
+  "o_all_prints",
+  "o_free_prints",
+  "o_luxury_frames",
+  "o_minimal_frames",
+  "o_extra_time",
+  "o_external_print",
+  "balance_due",
+  "balance_paid",
+]);
+
+export const CLAIM_COLS = [
+  "claim_id",
+  "customer_id",
+  "customer_name",
+  "customer_email",
+  "date",
+  "time",
+  "status",
+  "claimed_at",
+  "hold_until",
+  "slip_id",
+  "reject_reason",
+  "decided_by",
+  "decided_at",
+  "created_by",
+  "updated_at",
+] as const;
+
+export const CLAIM_STATUSES = ["held", "submitted", "confirmed", "lost", "released", "cancelled"] as const;
+
+/** The Slips tab is written and read by position: six details, then the image text in pieces. */
+export const SLIP_META_COLS = ["slip_id", "customer_id", "claim_id", "created_at", "bytes", "chunks"] as const;
+export const SLIP_COLS = [
+  ...SLIP_META_COLS,
+  ...Array.from({ length: MAX_SLIP_CHUNKS }, (_, i) => `data_${i + 1}`),
+] as const;
+
+export const TAB_COLS: Record<TabKey, readonly string[]> = {
+  settings: SETTINGS_COLS,
+  slots: SLOT_COLS,
+  staff: STAFF_COLS,
+  customers: CUSTOMER_COLS,
+  bookings: CLAIM_COLS,
+  slips: SLIP_COLS,
+};
+
+export class SchemaError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SchemaError";
+  }
+}
+
+/** Maps each header to its column position, and fails with a clear message if one is missing. */
+export function headerIndex(key: TabKey, header: string[] | undefined): Map<string, number> {
+  const index = new Map<string, number>();
+  (header ?? []).forEach((cell, i) => {
+    const name = (cell ?? "").trim();
+    if (name && !index.has(name)) index.set(name, i);
+  });
+  const missing = TAB_COLS[key].filter((col) => !index.has(col));
+  if (missing.length > 0) {
+    throw new SchemaError(
+      `The ${TABS[key]} tab is missing the column${missing.length > 1 ? "s" : ""} ${missing
+        .map((m) => `"${m}"`)
+        .join(", ")}. Restore the header in row 1, or run "npm run setup-sheet".`,
+    );
+  }
+  return index;
+}

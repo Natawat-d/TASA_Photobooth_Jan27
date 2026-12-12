@@ -2,14 +2,17 @@
   "name": "tasa-photobooth-jan27",
   "version": "0.1.0",
   "private": true,
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "setup-sheet": "tsx scripts/setup-sheet.ts"
+    "setup-sheet": "tsx --env-file=.env.local scripts/setup-sheet.ts",
+    "live-check": "tsx --env-file=.env.local scripts/live-check.ts"
   },
   "dependencies": {
     "google-auth-library": "^11.4.0",
