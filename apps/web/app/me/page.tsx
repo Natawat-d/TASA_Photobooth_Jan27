@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function Me() {
   const viewer = await getViewer();
   if (!viewer) redirect("/signin?callbackUrl=/me");
+  if (viewer.staffLogin) redirect("/staff"); // the staff login has no booking of its own
   const snap = await loadSnapshot();
   const view = myView(snap, viewer.email, Date.now());
   if (!view.customer) redirect("/register");

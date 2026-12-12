@@ -136,7 +136,20 @@ In every tab:
 
 ## The staff console
 
-Sign in at `/staff` with a Google account listed in the Staff tab.
+There are two ways to sign in at `/staff`:
+
+- **The staff username and password.** One shared pair for the whole team, handy for the
+  booth phone and for helpers. It is not kept in the sheet: the previous team hands it over.
+  Whatever is done with it is recorded as `<username> (staff login)`, so you cannot tell which
+  person it was.
+- **A Google account listed in the Staff tab.** Each person signs in as themselves, and the
+  sheet records who approved a slip or sent an email.
+
+After 8 wrong tries from one place, that place has to wait 10 minutes.
+
+**Changing the password** signs out everyone who used the old one, at once. Change it when
+someone leaves the team and after the event (the maintainer does it: see `STAFF_PASSWORD`
+under *Environment variables*).
 
 - **Customers** — search by name, email, phone or student ID. Open a person to see their
   slot, slip, order and pass; edit their details; put them in a slot; add a walk-in.
@@ -189,7 +202,8 @@ load) and have to try again.
 
 1. Slots tab: the real dates and times. Check them on the **Schedule** page.
 2. Settings tab: prices, package description, PromptPay name and QR, contact.
-3. Staff tab: every staff member's Google account.
+3. Staff tab: every staff member's Google account. Check that the staff username and
+   password open `/staff`, and that only the team has them.
 4. Sheet sharing is **Restricted**.
 5. Make one test booking from start to finish with your own account. Check that the QR
    picture shows on the pay page, then cancel the booking from the staff console.
@@ -242,6 +256,7 @@ your `.env.local` has no `VERCEL=` line (`vercel env pull` can add one).
 | `SHEETS_TAB_PREFIX` | Prefix for every tab name. `test_` locally, **not set** in production. |
 | `AUTH_SECRET` | Any long random text: `openssl rand -base64 32`. |
 | `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | The Google sign-in client. |
+| `STAFF_USER`, `STAFF_PASSWORD` | The shared staff sign-in for `/staff`. The password must be at least 12 characters, or this sign-in stays off. Leave both unset to allow Google accounts only. Changing either one signs out every staff session made with the old pair (redeploy after changing). |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | The Gmail account that sends the emails, with an app password. |
 | `EMAIL_DRY_RUN` | `1` prints emails to the log instead of sending. **Not set** in production. |
 | `PUBLIC_BASE_URL` | The site's public address, used for links in emails and QR codes. Leave it empty on your own computer. |
@@ -319,7 +334,10 @@ After changing an environment variable in Vercel, deploy again for it to take ef
 | "The system is busy right now" | Google's read limit was reached. It clears within a minute. If it happens often, see *Busy days: Google's limit*. |
 | The QR picture on the pay page is broken | `promptpay_qr_image` is not the address of a picture file. See *PromptPay QR*. |
 | A slot is missing from the site | Check its row in the Slots tab: the date typed like `2027-01-20`, the time like `08:30`, and `open` set to `yes`. |
-| A staff member sees "This area is for TASA staff" | Add the email of the Google account they signed in with to the Staff tab. |
+| A staff member sees "This area is for TASA staff" | Add the email of the Google account they signed in with to the Staff tab, or have them sign out and use the staff username and password. |
+| "Wrong username or password" on `/staff`, and you are sure it is right | Capitals matter in the password, not in the username. If it was changed, old sessions were signed out: ask the maintainer for the current one. |
+| "Too many wrong tries" on `/staff` | Wait 10 minutes. A Google account in the Staff tab still works meanwhile. |
+| The `/staff` page shows no username and password boxes | `STAFF_USER` or `STAFF_PASSWORD` is not set, or the password is shorter than 12 characters. |
 | Approving works but "Email not sent" | Check `GMAIL_USER` and `GMAIL_APP_PASSWORD`. The booking is still confirmed; tell the student. |
 | "No photos folder is set yet" | Fill in `drive_parent_folder_id` and share that folder with the service account. |
 | Google sign-in says "access blocked" | The redirect URI in the Google client does not match the site's address, or the consent screen is still in *Testing*. |

@@ -60,8 +60,8 @@ export default async function Home() {
               <span className="block text-base font-bold text-[var(--tasa-navy)]">{baht(s.price_extra_print)}</span>Extra print
             </li>
           </ul>
-          <Link href={viewer ? "/me" : "/signin"} className={`${btn.primary} mt-5 w-full`}>
-            {viewer ? "Go to my booking" : s.registration_open ? "Sign in to register" : "Sign in"}
+          <Link href={viewer?.staffLogin ? "/staff" : viewer ? "/me" : "/signin"} className={`${btn.primary} mt-5 w-full`}>
+            {viewer?.staffLogin ? "Open the staff console" : viewer ? "Go to my booking" : s.registration_open ? "Sign in to register" : "Sign in"}
           </Link>
         </Card>
 

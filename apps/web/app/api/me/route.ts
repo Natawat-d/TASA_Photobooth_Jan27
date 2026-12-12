@@ -7,5 +7,5 @@ import { myView } from "@/lib/view";
 export const GET = route(async () => {
   const viewer = await apiViewer();
   const snap = await loadSnapshot();
-  return Response.json({ ...myView(snap, viewer.email, Date.now()), is_staff: await isStaff(viewer.email) });
+  return Response.json({ ...myView(snap, viewer.email, Date.now()), is_staff: await isStaff(viewer) });
 });

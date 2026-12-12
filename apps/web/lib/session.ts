@@ -1,34 +1,40 @@
 import { auth } from "@/auth";
 import { HttpError } from "./http";
+import { staffLoginConfig, viewerOf, type Viewer } from "./staffLogin";
 import { loadSnapshot } from "./store";
 
-export type Viewer = { email: string; name: string };
+export type { Viewer };
 
 /** Who is signed in, from the session cookie. Null when nobody is. */
 export async function getViewer(): Promise<Viewer | null> {
-  const session = await auth();
-  const email = session?.user?.email?.trim().toLowerCase();
-  if (!email) return null;
-  return { email, name: session?.user?.name ?? "" };
+  return viewerOf(await auth(), staffLoginConfig());
 }
 
-/** Staff are the emails listed in the sheet's Staff tab. Checked on the server every time. */
-export async function isStaff(email: string): Promise<boolean> {
+/**
+ * Staff are the Google accounts listed in the sheet's Staff tab, and anyone signed in with
+ * the shared staff username and password. Checked on the server every time.
+ */
+export async function isStaff(viewer: Viewer): Promise<boolean> {
+  if (viewer.staffLogin) return true;
   const snap = await loadSnapshot();
-  return snap.staff.has(email.trim().toLowerCase());
+  return snap.staff.has(viewer.email);
 }
 
-/** For API routes: the signed-in person, or a 401. */
+/** For API routes that act for a person with a booking: the signed-in person, or a 401. */
 export async function apiViewer(): Promise<Viewer> {
   const viewer = await getViewer();
   if (!viewer) throw new HttpError(401, "signed_out", "Please sign in first.");
+  if (viewer.staffLogin) {
+    throw new HttpError(403, "staff_login", "This sign-in is for the staff console only. To make a booking, sign out and sign in with Google.");
+  }
   return viewer;
 }
 
 /** For staff API routes: the signed-in staff member, or a 401 / 403. */
 export async function apiStaff(): Promise<Viewer> {
-  const viewer = await apiViewer();
-  if (!(await isStaff(viewer.email))) {
+  const viewer = await getViewer();
+  if (!viewer) throw new HttpError(401, "signed_out", "Please sign in first.");
+  if (!(await isStaff(viewer))) {
     throw new HttpError(403, "not_staff", "This page is for TASA staff only.");
   }
   return viewer;
