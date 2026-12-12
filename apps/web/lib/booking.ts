@@ -1,0 +1,54 @@
+import type { Claim, Customer, Slot, SlotState, Status } from "./types";
+
+/** A claim that currently keeps its slot from being booked by anyone else. */
+export function isLive(claim: Claim, nowMs: number): boolean {
+  if (claim.status === "submitted" || claim.status === "confirmed") return true;
+  if (claim.status === "held") {
+    const until = claim.hold_until ? Date.parse(claim.hold_until) : NaN;
+    return Number.isFinite(until) && until > nowMs;
+  }
+  return false;
+}
+
+/**
+ * Who has a slot: the live claim highest in the sheet. Appends land in arrival order,
+ * so when two people claim the same slot at once the first one saved wins.
+ */
+export function winnerFor(claims: Claim[], date: string, time: string, nowMs: number): Claim | null {
+  let winner: Claim | null = null;
+  for (const c of claims) {
+    if (c.date !== date || c.time !== time || !isLive(c, nowMs)) continue;
+    if (!winner || c.row < winner.row) winner = c;
+  }
+  return winner;
+}
+
+/** The slot a customer really has: their earliest live claim that is also the winner of its slot. */
+export function liveClaimOf(claims: Claim[], customerId: string, nowMs: number): Claim | null {
+  let mine: Claim | null = null;
+  for (const c of claims) {
+    if (c.customer_id !== customerId || !isLive(c, nowMs)) continue;
+    if (winnerFor(claims, c.date, c.time, nowMs)?.claim_id !== c.claim_id) continue;
+    if (!mine || c.row < mine.row) mine = c;
+  }
+  return mine;
+}
+
+export function slotStates(slots: Slot[], claims: Claim[], nowMs: number): SlotState[] {
+  return slots.map((slot) => {
+    const claim = winnerFor(claims, slot.date, slot.time, nowMs);
+    return { ...slot, state: claim ? (claim.status as SlotState["state"]) : "free", claim };
+  });
+}
+
+export function deriveStatus(customer: Customer, claim: Claim | null, _nowMs: number): Status {
+  if (customer.cancelled_at) return "cancelled";
+  if (customer.no_show_at) return "no_show";
+  if (customer.done_at) return "done";
+  if (customer.started_at) return "shooting";
+  if (customer.arrived_at) return "arrived";
+  if (!claim) return "registered";
+  if (claim.status === "confirmed") return "confirmed";
+  if (claim.status === "submitted") return "slip_submitted";
+  return claim.reject_reason ? "slip_rejected" : "slot_held";
+}
