@@ -25,7 +25,7 @@ export const POST = route(async (request: Request) => {
   const customer = await customerOf(viewer);
   const result = await bookSlot(customer.id, date, time, viewer.email);
   if (!result.ok) throw new HttpError(409, result.reason, REFUSALS[result.reason]);
-  return Response.json(myView(await loadSnapshot({ fresh: true }), viewer.email, Date.now()));
+  return Response.json(myView(await loadSnapshot(), viewer.email, Date.now()));
 });
 
 /** Gives the slot back (only before it is confirmed). */
@@ -33,5 +33,5 @@ export const DELETE = route(async () => {
   const viewer = await apiViewer();
   const customer = await customerOf(viewer);
   await releaseSlot(customer.id, viewer.email);
-  return Response.json(myView(await loadSnapshot({ fresh: true }), viewer.email, Date.now()));
+  return Response.json(myView(await loadSnapshot(), viewer.email, Date.now()));
 });

@@ -29,7 +29,7 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
     throw new HttpError(400, "invalid", "Nothing to change.");
   }
 
-  const snap = await loadSnapshot({ fresh: true });
+  const snap = await loadSnapshot();
   const customer = snap.customers.find((c) => c.id === id);
   if (!customer) throw new HttpError(404, "not_found", "That customer is not in the sheet.");
   return Response.json({ customer: staffCustomer(snap, customer, Date.now()) });

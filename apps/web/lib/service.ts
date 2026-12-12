@@ -5,7 +5,6 @@ import { isLive, liveClaimOf, winnerFor } from "./booking";
 import { computeBalance } from "./pricing";
 import { parseSlipUpload } from "./slips";
 import {
-  countSlips,
   insertClaim,
   insertCustomer,
   insertSlip,
@@ -96,7 +95,9 @@ export async function register(signInEmail: string, details: Details): Promise<C
     snap,
   );
   // If the same account submitted twice at once, the first row saved is the one that counts.
-  const after = await loadSnapshot({ fresh: true });
+  // The store has already put the new row into its snapshot by that rule, so this is not a
+  // read of the sheet (unless the snapshot had to be dropped).
+  const after = await loadSnapshot();
   return after.customers.find((c) => c.email === email)!;
 }
 
@@ -250,15 +251,14 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
   const bytes = parseSlipUpload(upload); // throws before anything is read or written
   const noHold = () =>
     new ServiceError("no_hold", "Your hold on the slot has run out. Please pick a slot again.", 409);
+  const locked = () => new ServiceError("locked", "Your booking is already confirmed.", 409);
 
   const snap = await loadSnapshot({ fresh: true });
   const customer = findCustomer(snap, customerId);
   const claim = liveClaimOf(snap.claims, customerId, Date.now());
   if (!claim) throw noHold();
-  if (claim.status === "confirmed") {
-    throw new ServiceError("locked", "Your booking is already confirmed.", 409);
-  }
-  if ((await countSlips(customerId)) >= MAX_SLIPS_PER_CUSTOMER) throw tooMany("uploaded a slip");
+  if (claim.status === "confirmed") throw locked();
+  if ((snap.slipCounts.get(customerId) ?? 0) >= MAX_SLIPS_PER_CUSTOMER) throw tooMany("uploaded a slip");
 
   const slipId = newId("S");
   await insertSlip({ slip_id: slipId, customer_id: customer.id, claim_id: claim.claim_id, created_at: nowIso(), bytes });
@@ -267,6 +267,8 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
   const after = await loadSnapshot({ fresh: true });
   const still = liveClaimOf(after.claims, customerId, Date.now());
   if (!still || still.claim_id !== claim.claim_id) throw noHold();
+  // Staff may have approved the booking while the slip was uploading: a paid booking stays paid.
+  if (still.status === "confirmed") throw locked();
   return patchClaim(claim.claim_id, { status: "submitted", slip_id: slipId, reject_reason: "", hold_until: "" }, after);
 }
 

@@ -134,17 +134,18 @@ describe("settings, slots and staff", () => {
 });
 
 describe("snapshot cache", () => {
-  it("serves repeat reads from memory and re-reads after a write", async () => {
+  it("serves repeat reads from memory, and shows a write without reading the sheet again", async () => {
     await loadSnapshot({ fresh: true });
     const before = sheet.reads;
     await loadSnapshot();
     await loadSnapshot();
     expect(sheet.reads).toBe(before);
 
+    // A write used to throw the copy in memory away. Now the write is put into it.
     await insertCustomer(customer("c1", "a@example.com"));
     const readsAfterWrite = sheet.reads;
     const snap = await loadSnapshot();
-    expect(sheet.reads).toBe(readsAfterWrite + 1);
+    expect(sheet.reads).toBe(readsAfterWrite);
     expect(snap.customers.length).toBe(1);
   });
 });

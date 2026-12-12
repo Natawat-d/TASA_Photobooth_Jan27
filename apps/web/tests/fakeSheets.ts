@@ -7,6 +7,12 @@ function colIndex(letters: string): number {
   return n - 1;
 }
 
+/** What the `after` hook is told about the call it runs inside. */
+export type SheetCall =
+  | { op: "read"; ranges: string[]; nth: number }
+  | { op: "append"; tab: string; row: number }
+  | { op: "update"; tab: string; row: number };
+
 /**
  * An in-memory spreadsheet that behaves like the Sheets API calls the app makes:
  * values are kept exactly as sent, reads drop trailing empty cells and rows, appends
@@ -16,6 +22,14 @@ export class FakeSheets implements SheetsApi {
   tabs = new Map<string, string[][]>();
   reads = 0;
   writes = 0;
+
+  /**
+   * For tests where two things must overlap. Runs when a call has done its work and before
+   * it answers the app: a read has already collected its data, a write is already in the tab.
+   * Awaiting here holds the answer back (so something else can happen meanwhile); throwing
+   * here is a reply that never arrived.
+   */
+  after: ((call: SheetCall) => void | Promise<void>) | null = null;
 
   constructor(prefix = "") {
     this.tabs.set(prefix + TABS.settings, [["key", "value", "description"]]);
@@ -44,8 +58,8 @@ export class FakeSheets implements SheetsApi {
 
   async batchGet(ranges: string[]): Promise<string[][][]> {
     await Promise.resolve();
-    this.reads++;
-    return ranges.map((range) => {
+    const nth = ++this.reads;
+    const result = ranges.map((range) => {
       const m = range.match(/^'(.+)'(?:!([A-Z]+)(\d*):([A-Z]+)(\d*))?$/);
       if (!m) throw new Error(`Unable to parse range: ${range}`);
       const all = this.rows(m[1]);
@@ -61,6 +75,8 @@ export class FakeSheets implements SheetsApi {
       });
       return FakeSheets.trimmed(slice);
     });
+    await this.after?.({ op: "read", ranges, nth });
+    return result;
   }
 
   async append(tab: string, rows: string[][]): Promise<number> {
@@ -70,6 +86,7 @@ export class FakeSheets implements SheetsApi {
     while (all.length && all[all.length - 1].every((v) => (v ?? "") === "")) all.pop();
     const first = all.length + 1;
     for (const r of rows) all.push([...r]);
+    await this.after?.({ op: "append", tab, row: first });
     return first;
   }
 
@@ -83,6 +100,7 @@ export class FakeSheets implements SheetsApi {
       while (r.length <= col) r.push("");
       r[col] = value;
     }
+    await this.after?.({ op: "update", tab, row });
   }
 
   // ── helpers for tests: things a person might do to the sheet ──

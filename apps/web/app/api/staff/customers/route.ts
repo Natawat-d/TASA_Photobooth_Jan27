@@ -10,5 +10,5 @@ export const POST = route(async (request: Request) => {
   const viewer = await apiStaff();
   const input = walkInInput.parse(await readJson(request));
   const customer = await addWalkIn(input, viewer.email);
-  return Response.json({ customer: staffCustomer(await loadSnapshot({ fresh: true }), customer, Date.now()) });
+  return Response.json({ customer: staffCustomer(await loadSnapshot(), customer, Date.now()) });
 });
