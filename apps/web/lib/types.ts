@@ -39,8 +39,8 @@ export type Claim = {
   updated_at: string;
   // The next two are missing only on a booking that has just been made and not yet read back.
   // A row read from the sheet always has both, empty until an email is tried.
-  email_status?: EmailStatus;
-  email_at?: string; // when that email was tried, Bangkok time
+  email_status: EmailStatus;
+  email_at: string; // when that email was tried, Bangkok time
 };
 
 /** One row of the Customers tab. */

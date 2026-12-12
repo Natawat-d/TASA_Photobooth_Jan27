@@ -418,7 +418,7 @@ describe("sheet reads for one request, through the real route handlers", () => {
       body = await answer(await walkInRoute(request("/x", { ...details("Namfon"), email: "" })));
     });
     expect(body.customer.source).toBe("walk-in");
-    expect(reads).toBe(2); // both are addWalkIn's own
+    expect(reads).toBe(1); // addWalkIn's check before it writes
     await expectCacheIsTheSheet();
   });
 

@@ -19,6 +19,7 @@ function build(customers: Customer[], claims: Claim[]): StaffCustomer[] {
     claims,
     customerCols: new Map(),
     claimCols: new Map(),
+    slipCounts: new Map(),
   };
   return staffView(snap, NOW).customers;
 }

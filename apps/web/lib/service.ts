@@ -1,8 +1,7 @@
 // Everything the app can do to the data. Route handlers call these; nothing else writes.
 
 import { randomBytes } from "node:crypto";
-import { isLive, liveClaimOf, winnerFor } from "./booking";
-import { noticeKind } from "./booking";
+import { isLive, liveClaimOf, noticeKind, winnerFor } from "./booking";
 import { computeBalance } from "./pricing";
 import { parseSlipUpload } from "./slips";
 import {
@@ -125,8 +124,9 @@ export async function addWalkIn(input: Details & { email: string }, actor: strin
     },
     snap,
   );
-  const after = await loadSnapshot({ fresh: true });
-  return findCustomer(after, id);
+  // The store has put the new row into its snapshot, so this is not another read of the sheet.
+  const after = await loadSnapshot();
+  return after.customers.find((c) => c.id === id) ?? findCustomer(await loadSnapshot({ fresh: true }), id);
 }
 
 export async function updateDetails(customerId: string, details: Partial<Details>): Promise<Customer> {
@@ -166,7 +166,7 @@ export async function bookSlot(
     if (opts.confirm && existing.status !== "confirmed") {
       const confirmed = await patchClaim(
         existing.claim_id,
-        { status: "confirmed", decided_by: actor, decided_at: nowIso(), hold_until: "", reject_reason: "" },
+        { status: "confirmed", decided_by: actor, decided_at: nowIso(), hold_until: "", reject_reason: "", email_status: "", email_at: "" },
         snap,
       );
       return { ok: true, claim: confirmed };
@@ -205,6 +205,8 @@ export async function bookSlot(
       decided_at: opts.confirm ? now : (existing?.decided_at ?? ""),
       created_by: actor,
       updated_at: now,
+      email_status: "",
+      email_at: "",
     },
     snap,
   );
@@ -270,7 +272,11 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
   if (!still || still.claim_id !== claim.claim_id) throw noHold();
   // Staff may have approved the booking while the slip was uploading: a paid booking stays paid.
   if (still.status === "confirmed") throw locked();
-  return patchClaim(claim.claim_id, { status: "submitted", slip_id: slipId, reject_reason: "", hold_until: "" }, after);
+  return patchClaim(
+    claim.claim_id,
+    { status: "submitted", slip_id: slipId, reject_reason: "", hold_until: "", email_status: "", email_at: "" },
+    after,
+  );
 }
 
 // ── staff decisions ─────────────────────────────────────────────────────────

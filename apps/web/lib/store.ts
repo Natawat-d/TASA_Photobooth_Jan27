@@ -27,12 +27,9 @@ export type Snapshot = {
   claims: Claim[];
   customerCols: Cols;
   claimCols: Cols;
-  /** Customer id → how many slips they have uploaded. Optional only for snapshots built by hand. */
-  slipCounts?: Map<string, number>;
+  /** Customer id → how many slips they have uploaded. */
+  slipCounts: Map<string, number>;
 };
-
-/** A snapshot that came from the sheet: the slip counts are always there. */
-export type SheetSnapshot = Snapshot & { slipCounts: Map<string, number> };
 
 export class NotFoundError extends Error {
   constructor(message: string) {
@@ -49,8 +46,8 @@ const WRITE_FRESH_MS = 1_500;
 const SLIP_OWNER_COL = colLetter(SLIP_META_COLS.indexOf("customer_id"));
 
 let api: SheetsApi | null = null;
-let cache: SheetSnapshot | null = null;
-let inflight: Promise<SheetSnapshot> | null = null;
+let cache: Snapshot | null = null;
+let inflight: Promise<Snapshot> | null = null;
 /** Goes up with every write, so a read that started before a write never becomes the cache. */
 let generation = 0;
 /** Goes up each time a read becomes the cache. */
@@ -79,7 +76,7 @@ export function invalidate(): void {
  * already in that copy (see `written`), so showing the result of a write needs no `fresh`.
  * Anything that decides who holds a slot, or finds a row to write to, must pass `fresh: true`.
  */
-export async function loadSnapshot(opts: { fresh?: boolean } = {}): Promise<SheetSnapshot> {
+export async function loadSnapshot(opts: { fresh?: boolean } = {}): Promise<Snapshot> {
   if (!opts.fresh) {
     if (cache && Date.now() - cache.fetchedAt < CACHE_MS) return cache;
     if (inflight) return inflight;
@@ -102,7 +99,7 @@ export async function loadSnapshot(opts: { fresh?: boolean } = {}): Promise<Shee
   return reading;
 }
 
-async function readAll(): Promise<SheetSnapshot> {
+async function readAll(): Promise<Snapshot> {
   const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows] = await sheets().batchGet([
     tabRange(tabTitle("settings")),
     tabRange(tabTitle("slots")),
@@ -221,7 +218,7 @@ async function forWrite(snap?: Snapshot): Promise<Snapshot> {
  */
 async function written<T>(
   write: () => Promise<T>,
-  apply: (cached: SheetSnapshot, result: T) => SheetSnapshot | null,
+  apply: (cached: Snapshot, result: T) => Snapshot | null,
 ): Promise<T> {
   let result: T;
   try {
@@ -241,7 +238,7 @@ async function written<T>(
 const byRow = (a: { row: number }, b: { row: number }) => a.row - b.row;
 
 /** The snapshot with one more customer, kept or left out by the rules `readAll` follows. */
-function withCustomer(cached: SheetSnapshot, added: Customer | null): SheetSnapshot | null {
+function withCustomer(cached: Snapshot, added: Customer | null): Snapshot | null {
   if (!added) return null; // the row it landed on is not known
   if (cached.customers.some((c) => c.id === added.id)) return cached; // a read has brought it in already
   const sameAccount = added.email ? cached.customers.find((c) => c.email === added.email) : undefined;
@@ -250,7 +247,7 @@ function withCustomer(cached: SheetSnapshot, added: Customer | null): SheetSnaps
   return { ...cached, customers: [...others, added].sort(byRow) };
 }
 
-function withClaim(cached: SheetSnapshot, added: Claim | null): SheetSnapshot | null {
+function withClaim(cached: Snapshot, added: Claim | null): Snapshot | null {
   if (!added) return null;
   if (cached.claims.some((c) => c.claim_id === added.claim_id)) return cached;
   return { ...cached, claims: [...cached.claims, added].sort(byRow) };

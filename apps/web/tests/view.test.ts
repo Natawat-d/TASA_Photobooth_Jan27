@@ -28,6 +28,7 @@ function snapshot(over: {
     claims: over.claims ?? [],
     customerCols: new Map(),
     claimCols: new Map(),
+    slipCounts: new Map(),
   };
 }
 

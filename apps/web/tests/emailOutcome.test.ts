@@ -188,8 +188,8 @@ describe("approveClaim and rejectClaim", () => {
   it("approveClaim clears the outcome of the earlier rejection email", async () => {
     const { customer, claim } = await submitted("Mya");
     await rejectClaim(claim.claim_id, "The slip cannot be read.", STAFF);
-    await recordEmailOutcome(claim.claim_id, "failed");
     await submitSlip(customer.id, jpeg()); // the student uploads a new slip
+    await recordEmailOutcome(claim.claim_id, "failed"); // the rejection email's result lands after it
     expect(cell(claim.claim_id, "email_status")).toBe("failed");
 
     const result = await approveClaim(claim.claim_id, STAFF);
@@ -250,7 +250,7 @@ describe("what the pages are given", () => {
   const ann = makeCustomer({ id: "c-ann", email: "ann@example.com", name: "Ann" });
 
   function snapshot(customers: Customer[], claims: Claim[]): Snapshot {
-    return { fetchedAt: NOW, settings: parseSettings([]), slots: [{ date: DAY, time: "08:30", open: true }], staff: new Set([STAFF]), customers, claims, customerCols: new Map(), claimCols: new Map() };
+    return { fetchedAt: NOW, settings: parseSettings([]), slots: [{ date: DAY, time: "08:30", open: true }], staff: new Set([STAFF]), customers, claims, customerCols: new Map(), claimCols: new Map(), slipCounts: new Map() };
   }
   const rejected = (over: Partial<Claim> = {}) =>
     makeClaim({ customer_id: "c-ann", date: DAY, status: "held", hold_until: "2027-01-11T09:58:00+07:00", reject_reason: "The slip cannot be read.", ...over });
@@ -536,6 +536,7 @@ describe("the customer card", () => {
       claims: [makeClaim({ customer_id: "c-ann", date: DAY, ...claim })],
       customerCols: new Map(),
       claimCols: new Map(),
+      slipCounts: new Map(),
     };
     const view = staffView(snap, NOW);
     const html = renderToStaticMarkup(
