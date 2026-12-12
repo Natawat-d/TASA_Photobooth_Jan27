@@ -102,9 +102,11 @@ export function buildPhotoDraft(
   };
 }
 
-let transporter: nodemailer.Transporter | null = null;
+type Transporter = ReturnType<typeof nodemailer.createTransport>;
 
-function transport(): nodemailer.Transporter {
+let transporter: Transporter | null = null;
+
+function transport(): Transporter {
   if (!transporter) {
     transporter = nodemailer.createTransport({
       service: "gmail",
