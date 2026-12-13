@@ -12,7 +12,7 @@
   },
   "schedules": {
     "reminders": {
-      "schedule": "10,25,40,55 6-21 * * *",
+      "schedule": "*/15 6-21 * * *",
       "timezone": "Asia/Bangkok",
       "function": "api/schedules/reminders"
     }

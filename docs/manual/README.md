@@ -601,10 +601,10 @@ About 30 minutes before a confirmed slot, the site emails the student by itself:
 time, about how many minutes are left, the link to their pass, and the rule about being
 late. The email goes to their email for photos and to their Google account.
 
-- **When.** The site looks every 15 minutes (at 10, 25, 40 and 55 minutes past the hour), and
-  that look can start up to 15 minutes late. So the email arrives 30 to 45 minutes before
-  the slot; for a slot on a quarter hour, usually about 35. The 30 is `reminder_minutes` in
-  the Settings tab; `0` there switches reminders off.
+- **When.** The site looks every 15 minutes, on the quarter hours, and that look can start
+  up to 15 minutes late. So the email arrives 30 to 45 minutes before the slot. This holds
+  for slots that start on a quarter hour (:00, :15, :30, :45); for other times it can be
+  later. The 30 is `reminder_minutes` in the Settings tab; `0` there switches reminders off.
 - **Who gets none.** Someone who is already checked in. A booking that is not confirmed. A
   slot that was booked or approved less than 45 minutes before it starts (they were told a
   moment ago). A slot that staff moved to a time less than 45 minutes away: tell that person

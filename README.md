@@ -190,6 +190,8 @@ in the `email_status` and `email_at` columns.
 the student the time and the link to their pass. A Vercel schedule (`reminders` in
 `apps/web/vercel.json`) looks every 15 minutes between 06:00 and 22:00 Bangkok time, and
 lets reminders out up to 15 minutes early, so they arrive 30 to 45 minutes before the slot.
+Keep that schedule on the quarter hours, where the slots are: Vercel may start a run up to
+15 minutes late, and off the quarter hours a reminder can then arrive only 20 minutes ahead.
 An open staff console also looks once a minute, as a second line. Nobody is reminded who is
 already checked in, or whose slot was booked, approved or moved less than 45 minutes before
 it starts. The Bookings tab records it in `reminder_status` and `reminder_at`: `sending`

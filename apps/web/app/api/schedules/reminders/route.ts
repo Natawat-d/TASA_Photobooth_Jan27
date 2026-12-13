@@ -14,8 +14,11 @@ export const maxDuration = 60;
  * On Vercel's Hobby plan a schedule runs at most every 15 minutes and may start up to 15
  * minutes after its time. So reminders are let out that much early (REMINDER_SLACK_MINUTES):
  * they arrive between `reminder_minutes` and 15 minutes more before the slot, instead of late.
- * The schedule runs at 10, 25, 40 and 55 past the hour: with slots on the quarter hours, a
- * run that starts on time then sends 35 minutes ahead.
+ *
+ * Keep the schedule on the quarter hours, where the slots are. The run for a slot 45 minutes
+ * away then starts, however late, no later than 30 minutes before it. Off the quarter hours
+ * (say at 10, 25, 40 and 55 past) a run that starts on time finds the slot 50 minutes away and
+ * leaves it, and the next one may start only 20 minutes before the slot.
  */
 export const POST = handleSchedule(async (run) => {
   const result = await runReminders(publicOrigin(), REMINDER_SLACK_MINUTES);
