@@ -72,30 +72,55 @@ export function clientKey(forwardedFor: string | null | undefined): string {
   return forwardedFor?.split(",")[0]?.trim() || "unknown";
 }
 
+/** The most keys a limiter remembers. Past this it forgets everything rather than grow. */
+const LIMITER_MAX_KEYS = 10_000;
+
 /**
- * Counts wrong tries per address and blocks an address that has too many in the window.
- * It lives in the server's memory: enough to slow guessing down, not a guarantee, which is
- * why the password also has a minimum length.
+ * Counts events per key (wrong tries per address, writes per account) and says when a key
+ * has had too many in the window. It lives in one server's memory, and each server counts
+ * for itself: enough to slow a loop or a guesser down, not a guarantee. What protects the
+ * staff sign-in is the password itself, which is why it must be long and random.
  */
-export function createAttemptLimiter({ max, windowMs }: { max: number; windowMs: number }, now: () => number = Date.now) {
-  const fails = new Map<string, number[]>();
-  const recent = (key: string) => (fails.get(key) ?? []).filter((t) => now() - t < windowMs);
-  const prune = () => {
-    for (const key of fails.keys()) if (recent(key).length === 0) fails.delete(key);
+export function createAttemptLimiter({ max, windowMs }: { max: number; windowMs: number }, now: () => number = () => Date.now()) {
+  const seen = new Map<string, number[]>();
+  const recent = (key: string) => (seen.get(key) ?? []).filter((t) => now() - t < windowMs);
+  let prunedAt = -Infinity;
+  const count = (key: string) => {
+    if (seen.size > 500 && now() - prunedAt >= windowMs / 10) {
+      for (const k of seen.keys()) if (recent(k).length === 0) seen.delete(k);
+      prunedAt = now();
+    }
+    if (seen.size >= LIMITER_MAX_KEYS) seen.clear();
+    seen.set(key, [...recent(key), now()]);
   };
   return {
     blocked: (key: string) => recent(key).length >= max,
-    fail(key: string) {
-      if (fails.size > 500) prune();
-      fails.set(key, [...recent(key), now()]);
-    },
-    reset: (key: string) => void fails.delete(key),
-    size: () => fails.size,
+    /** Records one event for the key. */
+    count,
+    /** The same, under the name the sign-in code uses: one wrong try. */
+    fail: count,
+    reset: (key: string) => void seen.delete(key),
+    size: () => seen.size,
   };
+}
+export type AttemptLimiter = ReturnType<typeof createAttemptLimiter>;
+
+const LIMITERS_KEY = Symbol.for("tasa.photobooth.limiters");
+
+/**
+ * The limiter with this name, one for the whole server. Next.js loads this file more than
+ * once in one server (for pages and for API routes), and each copy must see the same count.
+ */
+export function serverLimiter(name: string, opts: { max: number; windowMs: number }): AttemptLimiter {
+  const shared = globalThis as { [LIMITERS_KEY]?: Map<string, AttemptLimiter> };
+  const all = (shared[LIMITERS_KEY] ??= new Map());
+  let limiter = all.get(name);
+  if (!limiter) all.set(name, (limiter = createAttemptLimiter(opts)));
+  return limiter;
 }
 
 export const LOGIN_MAX_TRIES = 8;
 export const LOGIN_WINDOW_MS = 10 * 60_000;
 
-/** The one limiter the running server uses. */
-export const loginLimiter = createAttemptLimiter({ max: LOGIN_MAX_TRIES, windowMs: LOGIN_WINDOW_MS });
+/** The one limiter the running server uses for the staff sign-in. */
+export const loginLimiter = serverLimiter("staff-login", { max: LOGIN_MAX_TRIES, windowMs: LOGIN_WINDOW_MS });

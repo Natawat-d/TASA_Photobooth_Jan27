@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { HttpError } from "./http";
-import { staffLoginConfig, viewerOf, type Viewer } from "./staffLogin";
+import { serverLimiter, staffLoginConfig, viewerOf, type Viewer } from "./staffLogin";
 import { loadSnapshot, type Snapshot } from "./store";
 import { NOTE_COOKIE, openNote } from "./writeNote";
 
@@ -43,6 +43,25 @@ export async function apiViewer(): Promise<Viewer> {
   if (viewer.staffLogin) {
     throw new HttpError(403, "staff_login", "This sign-in is for the staff console only. To make a booking, sign out and sign in with Google.");
   }
+  return viewer;
+}
+
+/** How many times a minute one account may change its registration, slot or slip. */
+export const WRITES_PER_MINUTE = 10;
+const writeLimiter = serverLimiter("student-writes", { max: WRITES_PER_MINUTE, windowMs: 60_000 });
+
+/**
+ * For API routes that change a student's registration, slot or slip: the signed-in person,
+ * unless that account is sending changes far faster than a person does. Each change reads
+ * the sheet, and Google allows about 60 reads a minute for everyone, so one account in a
+ * loop could otherwise make the site "busy" for all. Counted per server, in memory.
+ */
+export async function apiWriter(): Promise<Viewer> {
+  const viewer = await apiViewer();
+  if (writeLimiter.blocked(viewer.email)) {
+    throw new HttpError(429, "slow_down", "You are doing that too often. Please wait a minute, then try again.");
+  }
+  writeLimiter.count(viewer.email);
   return viewer;
 }
 

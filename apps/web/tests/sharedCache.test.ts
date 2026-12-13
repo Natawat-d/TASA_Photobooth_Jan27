@@ -167,3 +167,26 @@ describe("a note that has already caused a read", () => {
     expect(sheet.reads).toBe(before + 1);
   });
 });
+
+describe("many requests at once that carry the same note", () => {
+  it("share one read of the sheet", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    await pages.loadSnapshot();
+    const token = `other-server.9.${Date.now()}`;
+    const before = sheet.reads;
+    const all = await Promise.all(Array.from({ length: 50 }, () => pages.loadSnapshot({ after: token })));
+    expect(sheet.reads).toBe(before + 1);
+    expect(new Set(all).size).toBe(1);
+  });
+
+  it("each different note still gets its own read", async () => {
+    vi.useFakeTimers({ now: 1_800_000_000_000 });
+    await pages.loadSnapshot();
+    const before = sheet.reads;
+    await Promise.all([
+      pages.loadSnapshot({ after: `server-b.1.${Date.now()}` }),
+      pages.loadSnapshot({ after: `server-c.1.${Date.now()}` }),
+    ]);
+    expect(sheet.reads).toBe(before + 2);
+  });
+});

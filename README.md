@@ -6,6 +6,10 @@ and get a QR pass; staff check slips, run the queue on the day and send the phot
 - Live site: https://tasa-photobooth.vercel.app
 - Staff console: https://tasa-photobooth.vercel.app/staff
 - Database: one Google Sheet. There is no other database.
+- Team manual, with pictures of every screen: [docs/manual/README.md](docs/manual/README.md)
+  (the same manual as a PDF to print or send: [docs/manual/TASA-photo-booth-manual.pdf](docs/manual/TASA-photo-booth-manual.pdf)).
+  Start there if you will work at the booth or check slips. This page is the reference for
+  the organiser and for the person who maintains the code.
 
 It replaces the two Google Forms, the queue page and the dashboard used in May 2026.
 
@@ -145,11 +149,22 @@ There are two ways to sign in at `/staff`:
 - **A Google account listed in the Staff tab.** Each person signs in as themselves, and the
   sheet records who approved a slip or sent an email.
 
-After 8 wrong tries from one place, that place has to wait 10 minutes.
+After 8 wrong tries from one internet connection, that connection has to wait 10 minutes,
+whoever made the tries. Everyone on the same Wi-Fi counts as one connection, so a few people
+mistyping at the booth can lock the password sign-in for all of them. People who are already
+signed in are not affected, and a Google account in the Staff tab still works: put at least
+the organisers in the Staff tab so there is always a second way in.
+
+This limit only slows guessing down (each server counts for itself). What keeps strangers
+out is the password, so it must be long and random: let a computer make it, for example with
+`openssl rand -hex 10`, and never use words, names or the year.
 
 **Changing the password** signs out everyone who used the old one, at once. Change it when
 someone leaves the team and after the event (the maintainer does it: see `STAFF_PASSWORD`
-under *Environment variables*).
+under *Environment variables*). Older deployments keep the password they were built with.
+They are closed to outsiders by Vercel's Deployment Protection (Project → Settings →
+Deployment Protection, "Standard Protection"): leave that on, or delete the older
+deployments after changing the password.
 
 - **Customers** — search by name, email, phone or student ID. Open a person to see their
   slot, slip, order and pass; edit their details; put them in a slot; add a walk-in.
@@ -190,6 +205,10 @@ load) and have to try again.
 
 - Do not announce registration to everyone at the same instant. Open it in waves, for
   example one programme at a time.
+- One account cannot use the limit up alone: it may change its registration, slot or slip
+  10 times a minute, then sees "You are doing that too often" for a minute. Requests that
+  would be refused anyway (registration closed, slot closed) are answered without reading
+  the sheet.
 - Before a big opening, ask Google for a higher limit: Google Cloud Console → IAM & Admin →
   Quotas & System Limits → search for "Google Sheets API" → "Read requests per minute per
   user" → edit, and ask for 300 (the limit for the whole project). Google does not promise
@@ -205,10 +224,13 @@ load) and have to try again.
 3. Staff tab: every staff member's Google account. Check that the staff username and
    password open `/staff`, and that only the team has them.
 4. Sheet sharing is **Restricted**.
-5. Make one test booking from start to finish with your own account. Check that the QR
-   picture shows on the pay page, then cancel the booking from the staff console.
-6. Expecting a rush? Read [Busy days](#busy-days-googles-limit) first.
-7. Set `registration_open` to `yes` and share the link.
+5. Expecting a rush? Read [Busy days](#busy-days-googles-limit) first.
+6. Set `registration_open` to `yes`, and before you share the link make one test booking
+   from start to finish with your own Google account (nobody can register while it is `no`).
+   Check that the QR picture and the account name show on the pay page, upload any picture
+   as the slip, approve it in the staff console and check that the email arrives. Then
+   cancel the booking from the customer's card in the staff console.
+7. Share the link.
 
 ## After the event
 
@@ -325,6 +347,12 @@ After changing an environment variable in Vercel, deploy again for it to take ef
   cells of one row in **Slips** (a cell holds at most 50,000 characters).
 - Google allows about 60 sheet reads per minute per account. The app answers page views
   from a copy that is at most 5 seconds old, and reads fresh only when it decides something.
+- A person always sees their own change at once. The server adds each of its own writes to
+  that copy, and the copy is shared by the page code and the API code (Next.js loads
+  `lib/store.ts` once for each, so it is kept on `globalThis`). When Vercel runs several
+  servers, the reply to a write also sets a signed cookie, `tasa_w`, for 15 seconds: a
+  server that did not make the write reads the sheet once instead of trusting an older
+  copy. Somebody else's change can still take up to 5 seconds to show.
 
 ### If something goes wrong
 

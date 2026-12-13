@@ -101,6 +101,25 @@ describe("a route's reply", () => {
     expect(cookieOf(await handler(request()))).toBe("");
   });
 
+  it("carries no note when only another request wrote at the same moment", async () => {
+    let letReaderFinish = () => {};
+    const readerMayFinish = new Promise<void>((resolve) => (letReaderFinish = resolve));
+    const reader = route(async (_request: Request) => {
+      await loadSnapshot();
+      await readerMayFinish; // still being answered while the other request writes
+      return Response.json({ ok: true });
+    });
+    const writer = route(async (_request: Request) => {
+      await insertCustomer(customer("c1"));
+      return Response.json({ ok: true });
+    });
+    const reading = reader(request());
+    const written = await writer(request());
+    letReaderFinish();
+    expect(cookieOf(written)).toMatch(new RegExp(`^${NOTE_COOKIE}=`));
+    expect(cookieOf(await reading)).toBe("");
+  });
+
   it("still arrives when the reply's headers cannot be changed", async () => {
     const handler = route(async (_request: Request) => {
       await insertCustomer(customer("c1"));

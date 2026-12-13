@@ -1,6 +1,6 @@
 import { HttpError, readJson, route } from "@/lib/http";
 import { bookSlot, releaseSlot } from "@/lib/service";
-import { apiViewer, type Viewer } from "@/lib/session";
+import { apiWriter, type Viewer } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
 import { slotInput } from "@/lib/validate";
 import { findByEmail, myView } from "@/lib/view";
@@ -20,7 +20,7 @@ async function customerOf(viewer: Viewer) {
 
 /** Holds a slot for the signed-in student while they pay the deposit. */
 export const POST = route(async (request: Request) => {
-  const viewer = await apiViewer();
+  const viewer = await apiWriter();
   const { date, time } = slotInput.parse(await readJson(request));
   const customer = await customerOf(viewer);
   const result = await bookSlot(customer.id, date, time, viewer.email);
@@ -30,7 +30,7 @@ export const POST = route(async (request: Request) => {
 
 /** Gives the slot back (only before it is confirmed). */
 export const DELETE = route(async () => {
-  const viewer = await apiViewer();
+  const viewer = await apiWriter();
   const customer = await customerOf(viewer);
   await releaseSlot(customer.id, viewer.email);
   return Response.json(myView(await loadSnapshot(), viewer.email, Date.now()));

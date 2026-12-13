@@ -77,11 +77,14 @@ type StoreState = {
   lastWriteAt: number;
   /** Notes from other servers that the cache is known to include. */
   covered: Set<string>;
-  /** The note that came with the request being answered. */
-  scope: AsyncLocalStorage<string | undefined>;
+  /** Reads under way because of a note, by note: requests carrying the same note share one. */
+  forced: Map<string, Promise<Snapshot>>;
+  /** The request being answered: the note it carried, and whether it has written. */
+  scope: AsyncLocalStorage<RequestScope>;
 };
+type RequestScope = { note: string | undefined; wrote: boolean };
 
-const STATE_KEY = Symbol.for("tasa.photobooth.store");
+const STATE_KEY = Symbol.for("tasa.photobooth.store.v2");
 const shared = globalThis as { [STATE_KEY]?: StoreState };
 const state: StoreState = (shared[STATE_KEY] ??= {
   instance: randomUUID().slice(0, 8),
@@ -96,6 +99,7 @@ const state: StoreState = (shared[STATE_KEY] ??= {
   writes: 0,
   lastWriteAt: 0,
   covered: new Set(),
+  forced: new Map(),
   scope: new AsyncLocalStorage(),
 });
 
@@ -117,6 +121,7 @@ export function invalidate(): void {
   state.cache = null;
   state.inflight = null;
   state.covered.clear();
+  state.forced.clear();
 }
 
 /**
@@ -130,7 +135,32 @@ export function writeToken(): string {
 
 /** Runs `work` for a request that arrived carrying `note`: every read inside honours it. */
 export function withWriteNote<T>(note: string | undefined, work: () => T): T {
-  return state.scope.run(note, work);
+  return state.scope.run({ note, wrote: false }, work);
+}
+
+/** Whether the request being answered (see `withWriteNote`) has written to the sheet. */
+export function wroteHere(): boolean {
+  return state.scope.getStore()?.wrote ?? false;
+}
+
+/**
+ * The remembered copy of the sheet, if there is a recent one this request may use, without
+ * ever reading the sheet. For refusing cheaply what a fresh read would refuse anyway.
+ */
+export function recentSnapshot(): Snapshot | null {
+  const note = state.scope.getStore()?.note;
+  return isBehind(note, foreignWrite(note)) ? null : freshCache();
+}
+
+const freshCache = () => (state.cache && Date.now() - state.cache.fetchedAt < CACHE_MS ? state.cache : null);
+
+/** Whether the remembered copy may be missing the write behind a note from another server. */
+function isBehind(note: string | undefined, writtenAt: number | null): boolean {
+  return (
+    writtenAt !== null &&
+    !state.covered.has(note!) &&
+    !(state.cache && state.cacheReadStartedAt >= writtenAt + CLOCK_SKEW_MS)
+  );
 }
 
 /** When the write behind a note happened, if the note is from another server and still matters. */
@@ -154,14 +184,15 @@ function foreignWrite(note: string | undefined): number | null {
  * read at least a second after the write, or read because of this same note.
  */
 export async function loadSnapshot(opts: { fresh?: boolean; after?: string } = {}): Promise<Snapshot> {
-  const note = opts.after ?? state.scope.getStore();
-  const writtenAt = opts.fresh ? null : foreignWrite(note);
-  const behind =
-    writtenAt !== null &&
-    !state.covered.has(note!) &&
-    !(state.cache && state.cacheReadStartedAt >= writtenAt + CLOCK_SKEW_MS);
-  if (!opts.fresh && !behind) {
-    if (state.cache && Date.now() - state.cache.fetchedAt < CACHE_MS) return state.cache;
+  const note = opts.after ?? state.scope.getStore()?.note;
+  const behind = !opts.fresh && isBehind(note, foreignWrite(note));
+  if (behind) {
+    // Everyone who arrives with this note while its read is under way shares that read.
+    const shared = state.forced.get(note!);
+    if (shared) return shared;
+  } else if (!opts.fresh) {
+    const cached = freshCache();
+    if (cached) return cached;
     if (state.inflight) return state.inflight;
   }
   const startedIn = state.generation;
@@ -187,6 +218,13 @@ export async function loadSnapshot(opts: { fresh?: boolean; after?: string } = {
       if (state.inflight === reading) state.inflight = null;
     };
     reading.then(clear, clear);
+  }
+  if (behind) {
+    state.forced.set(note!, reading);
+    const drop = () => {
+      if (state.forced.get(note!) === reading) state.forced.delete(note!);
+    };
+    reading.then(drop, drop);
   }
   return reading;
 }
@@ -323,8 +361,11 @@ async function written<T>(
   // and nobody new may wait for it.
   state.generation++;
   state.inflight = null;
+  state.forced.clear();
   state.writes++;
   state.lastWriteAt = Date.now();
+  const request = state.scope.getStore();
+  if (request) request.wrote = true;
   if (state.cache) state.cache = apply(state.cache, result);
   return result;
 }

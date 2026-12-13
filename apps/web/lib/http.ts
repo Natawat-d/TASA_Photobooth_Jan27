@@ -3,7 +3,7 @@ import { GoogleApiError } from "./google";
 import { SchemaError } from "./schema";
 import { ServiceError } from "./service";
 import { SlipError } from "./slips";
-import { NotFoundError, withWriteNote, writeToken } from "./store";
+import { NotFoundError, withWriteNote, writeToken, wroteHere } from "./store";
 import { noteCookie, noteOfRequest } from "./writeNote";
 
 /** A refusal with the status and message the caller should see. */
@@ -50,17 +50,19 @@ export function errorResponse(error: unknown): Response {
 export function route<A extends unknown[]>(handler: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
     const request = args[0] instanceof Request ? args[0] : null;
-    const before = writeToken();
-    const response = await withWriteNote(noteOfRequest(request?.headers.get("cookie")), async () => {
+    const { response, wrote } = await withWriteNote(noteOfRequest(request?.headers.get("cookie")), async () => {
+      let response: Response;
       try {
-        return await handler(...args);
+        response = await handler(...args);
       } catch (error) {
-        return errorResponse(error);
+        response = errorResponse(error);
       }
+      return { response, wrote: wroteHere() };
     });
-    const after = writeToken();
-    if (!after || after === before) return response;
-    const cookie = noteCookie(after, !request || new URL(request.url).protocol === "https:");
+    // Only the request that wrote gets the note: handed to everyone being answered at that
+    // moment, it would let anybody collect notes, and each note can cost other servers a read.
+    if (!wrote) return response;
+    const cookie = noteCookie(writeToken(), !request || new URL(request.url).protocol === "https:");
     return cookie ? withCookie(response, cookie) : response;
   };
 }

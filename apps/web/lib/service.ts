@@ -11,6 +11,7 @@ import {
   loadSnapshot,
   patchClaim,
   patchCustomer,
+  recentSnapshot,
   type Snapshot,
 } from "./store";
 import { addMinutesIso, nowIso, slotStartMs } from "./time";
@@ -82,13 +83,16 @@ function findClaim(snap: Snapshot, claimId: string): Claim {
 export async function register(signInEmail: string, details: Details): Promise<Customer> {
   const email = signInEmail.trim().toLowerCase();
   if (!email) throw new ServiceError("no_email", "Sign in first.", 401);
+  const closed = (s: Snapshot) => !s.settings.registration_open && !s.customers.some((c) => c.email === email);
+  // Refused from the remembered copy when there is one: a request that will be refused
+  // anyway must not cost a read of the sheet (Google allows about 60 a minute for everyone).
+  const seen = recentSnapshot();
+  if (seen && closed(seen)) throw new ServiceError("closed", "Registration is closed.", 403);
+
   const snap = await loadSnapshot({ fresh: true });
   const existing = snap.customers.find((c) => c.email === email);
   if (existing) return patchCustomer(existing.id, details, snap);
-
-  if (!snap.settings.registration_open) {
-    throw new ServiceError("closed", "Registration is closed.", 403);
-  }
+  if (closed(snap)) throw new ServiceError("closed", "Registration is closed.", 403);
   const now = nowIso();
   await insertCustomer(
     { ...blankCustomer(), ...details, id: newId("C"), created_at: now, email, consent_at: now, source: "web", pass_code: newPassCode() },
@@ -150,16 +154,19 @@ export async function bookSlot(
   opts: { staff?: boolean; confirm?: boolean } = {},
 ): Promise<BookResult> {
   const nowMs = Date.now();
+  /** Whether this slot cannot be booked at all: not in the sheet, or (for a student) not open. */
+  const closed = (s: Snapshot) => {
+    const slot = s.slots.find((x) => x.date === date && x.time === time);
+    if (!slot) return true;
+    return !opts.staff && (!s.settings.registration_open || !slot.open || slotStartMs(date, time) <= nowMs);
+  };
+  // Refused from the remembered copy when there is one, so it costs no read of the sheet.
+  const seen = opts.staff ? null : recentSnapshot();
+  if (seen && closed(seen)) return { ok: false, reason: "closed" };
+
   const snap = await loadSnapshot({ fresh: true });
   const customer = findCustomer(snap, customerId);
-  const slot = snap.slots.find((s) => s.date === date && s.time === time);
-
-  if (!slot) return { ok: false, reason: "closed" };
-  if (!opts.staff) {
-    if (!snap.settings.registration_open || !slot.open || slotStartMs(date, time) <= nowMs) {
-      return { ok: false, reason: "closed" };
-    }
-  }
+  if (closed(snap)) return { ok: false, reason: "closed" };
 
   const existing = liveClaimOf(snap.claims, customerId, nowMs);
   if (existing && existing.date === date && existing.time === time) {
