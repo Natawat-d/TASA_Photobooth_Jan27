@@ -2,15 +2,14 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/SignOutButton";
 import { BrandHeader, Card, Eyebrow, Notice, Shell, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
-import { getViewer } from "@/lib/session";
-import { loadSnapshot } from "@/lib/store";
+import { getViewer, pageSnapshot } from "@/lib/session";
 import { publicSettings } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const viewer = await getViewer();
-  const s = publicSettings((await loadSnapshot()).settings);
+  const s = publicSettings((await pageSnapshot()).settings);
   const steps = [
     ["Sign in and register", "Use your Google account, then tell us where to send your photos."],
     ["Pick a time slot", "Choose any free time on the booth days."],

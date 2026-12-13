@@ -3,7 +3,8 @@ import { GoogleApiError } from "./google";
 import { SchemaError } from "./schema";
 import { ServiceError } from "./service";
 import { SlipError } from "./slips";
-import { NotFoundError } from "./store";
+import { NotFoundError, withWriteNote, writeToken } from "./store";
+import { noteCookie, noteOfRequest } from "./writeNote";
 
 /** A refusal with the status and message the caller should see. */
 export class HttpError extends Error {
@@ -41,15 +42,39 @@ export function errorResponse(error: unknown): Response {
   return json(500, "error", "Something went wrong on our side. Please try again.");
 }
 
-/** Wraps a route handler so every failure becomes a JSON reply. */
+/**
+ * Wraps a route handler so every failure becomes a JSON reply. It also passes on the note
+ * of a recent write: the one the request carries is honoured by every read the handler
+ * makes, and when the handler wrote to the sheet the reply carries a new one.
+ */
 export function route<A extends unknown[]>(handler: (...args: A) => Promise<Response>) {
   return async (...args: A): Promise<Response> => {
-    try {
-      return await handler(...args);
-    } catch (error) {
-      return errorResponse(error);
-    }
+    const request = args[0] instanceof Request ? args[0] : null;
+    const before = writeToken();
+    const response = await withWriteNote(noteOfRequest(request?.headers.get("cookie")), async () => {
+      try {
+        return await handler(...args);
+      } catch (error) {
+        return errorResponse(error);
+      }
+    });
+    const after = writeToken();
+    if (!after || after === before) return response;
+    const cookie = noteCookie(after, !request || new URL(request.url).protocol === "https:");
+    return cookie ? withCookie(response, cookie) : response;
   };
+}
+
+function withCookie(response: Response, cookie: string): Response {
+  try {
+    response.headers.append("Set-Cookie", cookie);
+    return response;
+  } catch {
+    // A redirect's headers cannot be changed: send the same reply again with the cookie added.
+    const headers = new Headers(response.headers);
+    headers.append("Set-Cookie", cookie);
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
 }
 
 /** Reads a JSON body, or refuses with 400. */

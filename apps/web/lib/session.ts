@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import { auth } from "@/auth";
 import { HttpError } from "./http";
 import { staffLoginConfig, viewerOf, type Viewer } from "./staffLogin";
-import { loadSnapshot } from "./store";
+import { loadSnapshot, type Snapshot } from "./store";
+import { NOTE_COOKIE, openNote } from "./writeNote";
 
 export type { Viewer };
 
@@ -18,6 +20,20 @@ export async function isStaff(viewer: Viewer): Promise<boolean> {
   if (viewer.staffLogin) return true;
   const snap = await loadSnapshot();
   return snap.staff.has(viewer.email);
+}
+
+/**
+ * The sheet as a page should show it: with whatever this browser wrote a moment ago, even
+ * when another server took that write (see writeNote.ts). API routes get the same from `route`.
+ */
+export async function pageSnapshot(): Promise<Snapshot> {
+  let note: string | undefined;
+  try {
+    note = openNote((await cookies()).get(NOTE_COOKIE)?.value);
+  } catch {
+    // Not answering a request (a script or a test): there is no browser, so no note.
+  }
+  return loadSnapshot({ after: note });
 }
 
 /** For API routes that act for a person with a booking: the signed-in person, or a 401. */

@@ -4,8 +4,7 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { MyStatus } from "@/components/student/MyStatus";
 import { BrandHeader, Shell, btn } from "@/components/ui";
 import { siteOrigin } from "@/lib/origin";
-import { getViewer } from "@/lib/session";
-import { loadSnapshot } from "@/lib/store";
+import { getViewer, pageSnapshot } from "@/lib/session";
 import { myView } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +13,7 @@ export default async function Me() {
   const viewer = await getViewer();
   if (!viewer) redirect("/signin?callbackUrl=/me");
   if (viewer.staffLogin) redirect("/staff"); // the staff login has no booking of its own
-  const snap = await loadSnapshot();
+  const snap = await pageSnapshot();
   const view = myView(snap, viewer.email, Date.now());
   if (!view.customer) redirect("/register");
 

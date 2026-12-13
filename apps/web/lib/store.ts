@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomUUID } from "node:crypto";
 import { requireEnv } from "./env";
 import { googleFetch } from "./google";
 import {
@@ -41,33 +43,104 @@ export class NotFoundError extends Error {
 const CACHE_MS = 5_000;
 /** A snapshot this recent may be used to find the row for a write. */
 const WRITE_FRESH_MS = 1_500;
+/** A note of a write is only acted on for this long. */
+const NOTE_MAX_AGE_MS = 15_000;
+/** Two servers' clocks may differ by up to this much. */
+const CLOCK_SKEW_MS = 1_000;
 
 /** The Slips tab is read by position: this is the column that holds the customer id. */
 const SLIP_OWNER_COL = colLetter(SLIP_META_COLS.indexOf("customer_id"));
 
-let api: SheetsApi | null = null;
-let cache: Snapshot | null = null;
-let inflight: Promise<Snapshot> | null = null;
-/** Goes up with every write, so a read that started before a write never becomes the cache. */
-let generation = 0;
-/** Goes up each time a read becomes the cache. */
-let cachedReads = 0;
+/**
+ * What this server remembers about the sheet. Next.js loads this file twice in one server,
+ * once for pages and once for API routes, so the memory lives on `globalThis`, where both
+ * copies find the same object. Kept in module variables, a booking written by an API route
+ * was missing from the page drawn next, for up to 5 seconds.
+ */
+type StoreState = {
+  /** Names this server in the notes it hands out. */
+  instance: string;
+  api: SheetsApi | null;
+  cache: Snapshot | null;
+  /** The order number of the read that became the cache, and when that read began. */
+  cacheRead: number;
+  cacheReadStartedAt: number;
+  inflight: Promise<Snapshot> | null;
+  /** Goes up with every write, so a read that started before a write never becomes the cache. */
+  generation: number;
+  /** Goes up each time a read becomes the cache. */
+  cachedReads: number;
+  /** Goes up each time a read begins. */
+  reads: number;
+  /** How many writes this server has made, and when the last one finished. */
+  writes: number;
+  lastWriteAt: number;
+  /** Notes from other servers that the cache is known to include. */
+  covered: Set<string>;
+  /** The note that came with the request being answered. */
+  scope: AsyncLocalStorage<string | undefined>;
+};
+
+const STATE_KEY = Symbol.for("tasa.photobooth.store");
+const shared = globalThis as { [STATE_KEY]?: StoreState };
+const state: StoreState = (shared[STATE_KEY] ??= {
+  instance: randomUUID().slice(0, 8),
+  api: null,
+  cache: null,
+  cacheRead: 0,
+  cacheReadStartedAt: 0,
+  inflight: null,
+  generation: 0,
+  cachedReads: 0,
+  reads: 0,
+  writes: 0,
+  lastWriteAt: 0,
+  covered: new Set(),
+  scope: new AsyncLocalStorage(),
+});
 
 /** Replaces the spreadsheet connection. Used by tests. */
 export function setSheetsApi(next: SheetsApi): void {
-  api = next;
+  state.api = next;
+  state.writes = 0;
+  state.lastWriteAt = 0;
   invalidate();
 }
 
 function sheets(): SheetsApi {
-  if (!api) api = createRestSheets(googleFetch, requireEnv("SPREADSHEET_ID"));
-  return api;
+  if (!state.api) state.api = createRestSheets(googleFetch, requireEnv("SPREADSHEET_ID"));
+  return state.api;
 }
 
 export function invalidate(): void {
-  generation++;
-  cache = null;
-  inflight = null;
+  state.generation++;
+  state.cache = null;
+  state.inflight = null;
+  state.covered.clear();
+}
+
+/**
+ * A short note of this server's latest write: which server, which write, and when. The
+ * browser carries it for a few seconds (see `route` in http.ts) so that whichever server
+ * draws the next page knows a write has just happened. Empty before the first write.
+ */
+export function writeToken(): string {
+  return state.writes ? `${state.instance}.${state.writes}.${state.lastWriteAt}` : "";
+}
+
+/** Runs `work` for a request that arrived carrying `note`: every read inside honours it. */
+export function withWriteNote<T>(note: string | undefined, work: () => T): T {
+  return state.scope.run(note, work);
+}
+
+/** When the write behind a note happened, if the note is from another server and still matters. */
+function foreignWrite(note: string | undefined): number | null {
+  if (!note || note.length > 80) return null;
+  const match = /^([\w-]+)\.(\d+)\.(\d+)$/.exec(note);
+  if (!match || match[1] === state.instance) return null;
+  const now = Date.now();
+  const at = Math.min(Number(match[3]), now);
+  return now - at > NOTE_MAX_AGE_MS ? null : at;
 }
 
 /**
@@ -75,24 +148,43 @@ export function invalidate(): void {
  * page views and status polling inside Google's read quota. This server's own writes are
  * already in that copy (see `written`), so showing the result of a write needs no `fresh`.
  * Anything that decides who holds a slot, or finds a row to write to, must pass `fresh: true`.
+ *
+ * `after` is the note of a write the person has just made (see `writeToken`). When another
+ * server made that write, the remembered copy is used only if it is known to include it:
+ * read at least a second after the write, or read because of this same note.
  */
-export async function loadSnapshot(opts: { fresh?: boolean } = {}): Promise<Snapshot> {
-  if (!opts.fresh) {
-    if (cache && Date.now() - cache.fetchedAt < CACHE_MS) return cache;
-    if (inflight) return inflight;
+export async function loadSnapshot(opts: { fresh?: boolean; after?: string } = {}): Promise<Snapshot> {
+  const note = opts.after ?? state.scope.getStore();
+  const writtenAt = opts.fresh ? null : foreignWrite(note);
+  const behind =
+    writtenAt !== null &&
+    !state.covered.has(note!) &&
+    !(state.cache && state.cacheReadStartedAt >= writtenAt + CLOCK_SKEW_MS);
+  if (!opts.fresh && !behind) {
+    if (state.cache && Date.now() - state.cache.fetchedAt < CACHE_MS) return state.cache;
+    if (state.inflight) return state.inflight;
   }
-  const startedIn = generation;
+  const startedIn = state.generation;
+  const order = ++state.reads;
+  const startedAt = Date.now();
   const reading = readAll().then((snap) => {
-    if (generation === startedIn) {
-      cache = snap;
-      cachedReads++;
+    // Reads can finish out of order: an older one never replaces a newer one.
+    if (state.generation === startedIn && order > state.cacheRead) {
+      state.cache = snap;
+      state.cacheRead = order;
+      state.cacheReadStartedAt = startedAt;
+      state.cachedReads++;
+      if (behind) {
+        if (state.covered.size >= 500) state.covered.clear();
+        state.covered.add(note!);
+      }
     }
     return snap;
   });
   if (!opts.fresh) {
-    inflight = reading;
+    state.inflight = reading;
     const clear = () => {
-      if (inflight === reading) inflight = null;
+      if (state.inflight === reading) state.inflight = null;
     };
     reading.then(clear, clear);
   }
@@ -229,9 +321,11 @@ async function written<T>(
   }
   // A read that began before this write may hold older data: it must not become the cache,
   // and nobody new may wait for it.
-  generation++;
-  inflight = null;
-  if (cache) cache = apply(cache, result);
+  state.generation++;
+  state.inflight = null;
+  state.writes++;
+  state.lastWriteAt = Date.now();
+  if (state.cache) state.cache = apply(state.cache, result);
   return result;
 }
 
@@ -335,13 +429,13 @@ export async function insertSlip(slip: {
     String(chunks.length),
     ...chunks,
   ];
-  const readsBefore = cachedReads;
+  const readsBefore = state.cachedReads;
   await written(
     () => sheets().append(tabTitle("slips"), [row]),
     (cached) => {
       // A read that became the cache while the slip was being saved may or may not have
       // counted it already, and a count cannot tell: read again rather than guess.
-      if (cachedReads !== readsBefore) return null;
+      if (state.cachedReads !== readsBefore) return null;
       const slipCounts = new Map(cached.slipCounts);
       slipCounts.set(slip.customer_id, (slipCounts.get(slip.customer_id) ?? 0) + 1);
       return { ...cached, slipCounts };
