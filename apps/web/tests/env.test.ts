@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { devLoginEnabled } from "@/lib/env";
+import { devLoginEnabled, publicOrigin } from "@/lib/env";
 
 /** Sets the three things the test-only sign-in looks at. `undefined` means "not set". */
 function env(nodeEnv: string, devLogin: string | undefined, vercel: string | undefined) {
@@ -43,5 +43,23 @@ describe("devLoginEnabled (sign in by typing any email)", () => {
   it("is off on Vercel in production with the flag", () => {
     env("production", "1", "1");
     expect(devLoginEnabled()).toBe(false);
+  });
+});
+
+describe("publicOrigin (the site's address for a scheduled run)", () => {
+  it("uses PUBLIC_BASE_URL, without a slash at the end", () => {
+    vi.stubEnv("PUBLIC_BASE_URL", " https://booth.example/ ");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "other.vercel.app");
+    expect(publicOrigin()).toBe("https://booth.example");
+  });
+  it("falls back to the production address Vercel gives the project", () => {
+    vi.stubEnv("PUBLIC_BASE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "booth.vercel.app");
+    expect(publicOrigin()).toBe("https://booth.vercel.app");
+  });
+  it("refuses to guess when neither is set, so no email carries a dead link", () => {
+    vi.stubEnv("PUBLIC_BASE_URL", "");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    expect(() => publicOrigin()).toThrow("PUBLIC_BASE_URL is not set");
   });
 });

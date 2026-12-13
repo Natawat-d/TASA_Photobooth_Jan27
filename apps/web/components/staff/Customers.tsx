@@ -9,11 +9,14 @@ import { useStaff } from "./StaffData";
 
 const PAGE = 40;
 
-/** The customer list: search, filter, open a card. `pass` and `find` open one customer directly. */
-export function Customers({ pass = "", find = "" }: { pass?: string; find?: string }) {
+/**
+ * The customer list: search, filter, open a card. `pass` and `find` open one customer
+ * directly; `filter` opens the list on one group (the booth-day page links here that way).
+ */
+export function Customers({ pass = "", find = "", filter: startFilter = "" }: { pass?: string; find?: string; filter?: string }) {
   const { data } = useStaff();
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterKey>("all");
+  const [filter, setFilter] = useState<FilterKey>(() => FILTERS.find((f) => f.key === startFilter)?.key ?? "all");
   const [open, setOpen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [shown, setShown] = useState(PAGE);
@@ -77,7 +80,7 @@ export function Customers({ pass = "", find = "" }: { pass?: string; find?: stri
         />
       )}
 
-      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label="Filter by status">
+      <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible" role="group" aria-label="Filter by status">
         {FILTERS.map((f) => {
           const active = f.key === filter;
           return (

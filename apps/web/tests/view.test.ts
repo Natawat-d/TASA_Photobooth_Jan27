@@ -48,6 +48,13 @@ describe("publicSettings", () => {
 });
 
 describe("myView", () => {
+  it("does not tell the student how the reminder email went: that is for staff", () => {
+    const claim = { ...confirmed(ann, "08:30", 2), reminder_status: "failed", reminder_at: "2027-01-20T08:00:00+07:00" };
+    const view = myView(snapshot({ customers: [ann], claims: [claim] }), "ann@example.com", NOW);
+    expect(view.booking).toMatchObject({ status: "confirmed", reminder_status: "", reminder_at: "" });
+    expect(staffView(snapshot({ customers: [ann], claims: [claim] }), NOW).customers[0].booking).toMatchObject({ reminder_status: "failed" });
+  });
+
   it("tells a signed-in person who has not registered that they have no record", () => {
     const view = myView(snapshot(), "new@example.com", NOW);
     expect(view.customer).toBeNull();

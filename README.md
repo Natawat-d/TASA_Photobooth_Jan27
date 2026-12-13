@@ -22,8 +22,9 @@ It replaces the two Google Forms, the queue page and the dashboard used in May 2
    - Approved: the slot is confirmed and the student gets an email with their pass.
    - Rejected: the student gets an email with the reason. The slot stays theirs for 24 hours
      so they can upload again.
-5. On the day the student shows the QR pass. Staff mark them arrived, start the shoot,
-   record what they bought and mark them done.
+5. On the day the student gets a reminder email about 30 minutes before the slot, and shows
+   the QR pass at the booth. Staff mark them arrived, start the shoot, record what they
+   bought and mark them done.
 6. Afterwards staff send each customer the link to their photos from the staff console.
 
 Two students can never get the same slot: when two people press the same slot at the same
@@ -63,7 +64,9 @@ before opening registration:
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `early_bird_cutoff` | Registrations up to this time get an Early Bird badge. Blank turns it off. |
 | `drive_parent_folder_id` | The Google Drive folder that holds one folder of photos per customer. |
-| `email_…` | The texts of the three emails. Words in `{braces}` are filled in by the site. |
+| `reminder_minutes` | A reminder email goes out about this many minutes before a confirmed slot (30). `0` sends none. |
+| `shoot_minutes` | Length of one shoot in minutes (10). **Booth day** counts down from it. |
+| `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site. |
 
 **Typing the values.**
 
@@ -170,8 +173,11 @@ deployments after changing the password.
   slot, slip, order and pass; edit their details; put them in a slot; add a walk-in.
 - **Slips** — slips waiting to be checked, earliest slot first. Approve or reject with a reason.
 - **Schedule** — every slot of each day and who has it.
-- **Booth day** — the day's queue: who is still to come, waiting, shooting and done, with
-  one-tap buttons. Scanning a student's QR pass with a phone camera opens that customer.
+- **Booth day** — the day's queue, updated by itself about every 20 seconds: who is
+  shooting now and how many minutes are left, who is next, who has not come and must be
+  phoned (with phone and WhatsApp links), and for every booking what they asked for, whether
+  the deposit and the balance are paid, and whether the photos are sent. One-tap buttons
+  move people on. Scanning a student's QR pass with a phone camera opens that customer.
 
 **Emails to customers.** Approving or rejecting a slip emails the customer, at both the
 photo email they gave and the Google account they signed in with. If an email cannot be
@@ -179,6 +185,19 @@ sent, the decision still stands: the Slips page shows it in red under **Just dec
 the customer's card keeps a red notice with a **Send the email again** button until it goes
 through. Tell the customer yourself in the meantime. The Bookings tab records what happened
 in the `email_status` and `email_at` columns.
+
+**Reminder emails.** About `reminder_minutes` (30) before a confirmed slot, the site emails
+the student the time and the link to their pass. A Vercel schedule (`reminders` in
+`apps/web/vercel.json`) looks every 15 minutes between 06:00 and 22:00 Bangkok time, and
+lets reminders out up to 15 minutes early, so they arrive 30 to 45 minutes before the slot.
+An open staff console also looks once a minute, as a second line. Nobody is reminded who is
+already checked in, or whose slot was booked, approved or moved less than 45 minutes before
+it starts. The Bookings tab records it in `reminder_status` and `reminder_at`: `sending`
+(started), `sent`, `test` (email test mode), `failed` (tried again by itself). A `sending`
+that never became `sent` is not sent again, so that nobody gets two; staff see "Reminder may
+not have gone out". To make the site send one again, empty that `reminder_status` cell. To
+stop all reminders, set `reminder_minutes` to `0`, or pause the schedule in the Vercel
+dashboard (project → **Schedules**).
 
 **Photo emails.** Share the Drive folder of photos with the service account as *Viewer* and
 put its ID in `drive_parent_folder_id`. Inside it, make one folder per customer, named with
@@ -312,7 +331,10 @@ Google Cloud project.
 | `npm run live-check` | Checks the real sheet behaves as the app expects, including six people booking one slot at once. Uses the prefixed tabs only. |
 | `npm run drop-test-tabs` | Lists the rehearsal tabs. Add `-- --yes` to delete them. Refuses without a prefix. |
 
-To set up the real tabs: `SHEETS_TAB_PREFIX= npm run setup-sheet`.
+To set up the real tabs: `SHEETS_TAB_PREFIX= SEED_STAFF_EMAILS= SEED_SLOT_DATES= npm run setup-sheet`.
+An empty Slots or Staff tab is filled from `SEED_SLOT_DATES` and `SEED_STAFF_EMAILS`. Setting
+them to nothing on the command line, as above, keeps a practice address from `.env.local`
+out of the real Staff tab.
 
 The warnings are Google Sheets *protected ranges* set to "show a warning": the whole of
 Customers, Bookings and Slips, and row 1 of Settings, Slots and Staff. They stop nobody,
@@ -344,8 +366,22 @@ The Vercel project's root directory is `apps/web`.
 
 ```bash
 cd apps/web
-vercel deploy --prod
+# only when the change adds a column or a setting:
+SHEETS_TAB_PREFIX= SEED_STAFF_EMAILS= SEED_SLOT_DATES= npm run setup-sheet
+npx vercel@latest deploy --prod
 ```
+
+**When a change adds a column to a tab, add it to the real sheet before deploying.** The
+site stops with "The … tab is missing the column …" on every page if its code expects a
+column that row 1 does not have. `setup-sheet` adds missing headers and settings and never
+overwrites a value; the code that is live meanwhile ignores columns it does not know.
+
+Use a current Vercel CLI (`npx vercel@latest`): older ones do not know the `schedules`
+block in `vercel.json`. After deploying, `npx vercel@latest schedules list` should show
+`reminders`. The schedule runs a function that has no public address
+(`app/api/schedules/reminders`); only Vercel's scheduler can call it. Vercel Schedules is a
+beta feature: if it is ever unavailable, reminders still go out while a staff console is
+open.
 
 After changing an environment variable in Vercel, deploy again for it to take effect.
 
@@ -360,7 +396,8 @@ After changing an environment variable in Vercel, deploy again for it to take ef
   the sheet and the warnings are there to stop it happening by accident.
 - A booking is a new row in **Bookings**. If two people claim one slot, the row higher in
   the sheet wins and the other is marked `lost`.
-- Holds run out by time. Nothing has to run in the background.
+- Holds run out by time: nothing has to run for that. The only thing that runs on a timer
+  is the reminder email (see *Reminder emails*).
 - A slip is shrunk in the browser to a small JPEG, then stored as base64 text split across
   cells of one row in **Slips** (a cell holds at most 50,000 characters).
 - Google allows about 60 sheet reads per minute per account. The app answers page views
@@ -384,6 +421,7 @@ After changing an environment variable in Vercel, deploy again for it to take ef
 | "Wrong username or password" on `/staff`, and you are sure it is right | Capitals matter in the password, not in the username. If it was changed, old sessions were signed out: ask the maintainer for the current one. |
 | "Too many wrong tries" on `/staff` | Wait 10 minutes. A Google account in the Staff tab still works meanwhile. |
 | The `/staff` page shows no username and password boxes | `STAFF_USER` or `STAFF_PASSWORD` is not set, or the password is shorter than 12 characters. |
+| No reminder emails go out | Is `reminder_minutes` above 0? Is the `reminders` schedule there and active (`npx vercel@latest schedules list`, or **Schedules** in the Vercel dashboard)? What does `reminder_status` in the Bookings tab say? `failed` points at `GMAIL_USER` / `GMAIL_APP_PASSWORD`. |
 | Approving works but "Email not sent" | Check `GMAIL_USER` and `GMAIL_APP_PASSWORD`. The booking is still confirmed; tell the student. |
 | "No photos folder is set yet" | Fill in `drive_parent_folder_id` and share that folder with the service account. |
 | Google sign-in says "access blocked" | The redirect URI in the Google client does not match the site's address, or the consent screen is still in *Testing*. |

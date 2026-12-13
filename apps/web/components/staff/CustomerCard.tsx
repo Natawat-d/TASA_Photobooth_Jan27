@@ -1,21 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, Pill, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
+import { reminderStuck } from "@/lib/reminders";
+import { paymentOf, phoneLinks } from "@/lib/staffList";
 import { countdown, formatDateTime } from "@/lib/time";
 import type { Settings } from "@/lib/types";
 import type { StaffCustomer } from "@/lib/view";
 import { DetailsForm } from "./DetailsForm";
 import { EmailComposer } from "./EmailComposer";
 import { OrderForm } from "./OrderForm";
+import { PhoneLinks } from "./PhoneLinks";
 import { ProgressButtons } from "./ProgressButtons";
 import { SlipDecision, SlipImage, mailLine, type ClaimReply, type DecisionOutcome } from "./SlipDecision";
 import { SlotAssign } from "./SlotAssign";
 import { useStaff } from "./StaffData";
 
-function Field({ label, value, copyable }: { label: string; value: string; copyable?: boolean }) {
+/** One labelled detail. `below` adds a line under the value (the phone links under a number). */
+function Field({ label, value, copyable, below }: { label: string; value: string; copyable?: boolean; below?: ReactNode }) {
   const [copied, setCopied] = useState(false);
   if (!value) return null;
   const copy = async () => {
@@ -38,6 +42,7 @@ function Field({ label, value, copyable }: { label: string; value: string; copya
           </button>
         )}
       </dd>
+      {below && <dd className="mt-1">{below}</dd>}
     </div>
   );
 }
@@ -199,6 +204,23 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               {resentHere.text}
             </Notice>
           )}
+          {b?.reminder_status === "sent" && (
+            <p className="mt-2 text-xs text-[var(--tasa-muted)]">A reminder email was sent{b.reminder_at ? ` on ${formatDateTime(b.reminder_at)}` : ""}.</p>
+          )}
+          {b?.reminder_status === "test" && <p className="mt-2 text-xs text-[var(--tasa-muted)]">Reminder email not sent: the site is in email test mode.</p>}
+          {/* A reminder that did not go out matters only while the person is still expected. */}
+          {c.status === "confirmed" && b?.reminder_status === "failed" && (
+            <Notice tone="warn" className="mt-2">
+              The reminder email could not be sent{b.reminder_at ? ` (${formatDateTime(b.reminder_at)})` : ""}. The site tries again every few minutes until shortly before the slot. To be
+              sure, phone them.
+            </Notice>
+          )}
+          {c.status === "confirmed" && b && reminderStuck(b.reminder_status, b.reminder_at, now) && (
+            <Notice tone="warn" className="mt-2">
+              The reminder email may not have gone out: the site started sending it{b.reminder_at ? ` at ${formatDateTime(b.reminder_at)}` : ""} and never noted the result. It is not sent
+              again, so that nobody gets it twice. To be sure, phone them.
+            </Notice>
+          )}
 
           <div className="mt-3">
             <ProgressButtons customer={c} />
@@ -219,7 +241,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
           <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <Field label="Google account" value={c.email} />
             <Field label="Email for photos" value={c.photo_email} copyable />
-            <Field label="WhatsApp" value={c.whatsapp} copyable />
+            <Field label="WhatsApp" value={c.whatsapp} copyable below={phoneLinks(c.whatsapp) ? <PhoneLinks number={c.whatsapp} /> : null} />
             <Field label="Student ID" value={c.student_id} />
           </dl>
 
@@ -241,7 +263,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               {c.balance.deposit > 0 ? ` − deposit ${baht(c.balance.deposit)}` : ""}
             </p>
             {c.order_saved_at && (
-              <p className={`mt-1 text-xs font-semibold ${c.balance_paid >= c.balance.due ? "text-emerald-700" : "text-[var(--tasa-red)]"}`}>
+              <p className={`mt-1 text-xs font-semibold ${paymentOf(c).state === "paid" ? "text-emerald-700" : "text-[var(--tasa-red)]"}`}>
                 Paid at the booth: {baht(c.balance_paid)}
                 {c.paid_at ? ` · ${formatDateTime(c.paid_at)}` : ""}
                 {c.o_note ? ` · ${c.o_note}` : ""}
@@ -254,7 +276,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               [
                 ["order", "Order & payment"],
                 ["slot", b ? "Change slot" : "Give a slot"],
-                ["email", c.photo_email_sent_at ? "Photo email ✓" : "Photo email"],
+                ["email", c.photo_email_sent_at ? "Photos sent ✓" : "Photo email"],
                 ["details", "Edit details"],
               ] as [Panel, string][]
             ).map(([key, label]) => (
@@ -272,7 +294,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-[var(--tasa-muted)]/80">
             <span>
               Registered: {formatDateTime(c.created_at)}
-              {c.photo_email_sent_at ? ` · Photos emailed: ${formatDateTime(c.photo_email_sent_at)}` : ""}
+              {c.photo_email_sent_at ? ` · Photos sent: ${formatDateTime(c.photo_email_sent_at)}` : ""}
             </span>
             <span className="flex items-center gap-3 normal-case tracking-normal">
               <a href={`/pass/${c.pass_code}`} target="_blank" rel="noreferrer" className="font-semibold text-[var(--tasa-navy)] underline">

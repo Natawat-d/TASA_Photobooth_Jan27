@@ -3,9 +3,10 @@
 
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
+import { reminderStatusOf } from "./reminders";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, parseIsoMs, slotStartMs } from "./time";
-import type { Claim, ClaimStatus, Customer, EmailStatus, Order, Settings, Status } from "./types";
+import type { Claim, ClaimStatus, Customer, EmailStatus, Order, ReminderStatus, Settings, Status } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -46,6 +47,9 @@ export type Booking = {
   /** How the email about the decision this booking shows went. Empty when there is none. */
   email_status: EmailStatus;
   email_at: string;
+  /** How the reminder shortly before the slot went. Empty when none has been tried. */
+  reminder_status: ReminderStatus;
+  reminder_at: string;
 };
 
 const EMAIL_STATUSES: readonly string[] = ["sent", "failed", "test"];
@@ -61,6 +65,7 @@ function toBooking(claim: Claim | null): Booking | null {
   // The outcome belongs to the decision the booking still shows. Once a new slip is waiting
   // there is no email to speak of, so what happened to an earlier one is not passed on.
   const email_status = noticeKind(claim) ? emailStatusOf(claim.email_status) : "";
+  const reminder_status = reminderStatusOf(claim.reminder_status);
   return {
     claim_id: claim.claim_id,
     date: claim.date,
@@ -73,10 +78,17 @@ function toBooking(claim: Claim | null): Booking | null {
     slip_id: claim.slip_id,
     email_status,
     email_at: email_status ? (claim.email_at ?? "") : "",
+    reminder_status,
+    reminder_at: reminder_status ? (claim.reminder_at ?? "") : "",
   };
 }
 
 // ── student ─────────────────────────────────────────────────────────────────
+
+/** How the reminder went is for staff: the student's own view is given it blank. */
+function forStudent(booking: Booking | null): Booking | null {
+  return booking && { ...booking, reminder_status: "", reminder_at: "" };
+}
 
 export type MyCustomer = Pick<
   Customer,
@@ -133,7 +145,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
       pass_code: c.pass_code,
     },
     status: deriveStatus(c, claim, nowMs),
-    booking: toBooking(claim),
+    booking: forStudent(toBooking(claim)),
     estimate: computeBalance(snap.settings, defaultOrder(snap.settings, c), claim?.status === "confirmed"),
   };
 }

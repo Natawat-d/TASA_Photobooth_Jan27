@@ -103,9 +103,12 @@ console do not need the sheet.
    - Approve: status **Confirmed**. The student gets an email with their QR pass.
    - Reject: status **Slip rejected**. The student gets an email with the reason. The slot
      stays theirs for 24 hours so they can upload a new slip.
-5. On booth day the student shows the QR pass. Staff press **Arrived**, then **Start shoot**,
-   record what the student bought and paid, then press **Done**.
-6. After the shoot, staff send the link to the photos by email.
+5. On booth day, about 30 minutes before the slot, the student gets a reminder email with
+   the link to their pass.
+6. The student shows the QR pass. Staff press **Arrived**, then **Start shoot**, record what
+   the student bought and paid, then press **Done**.
+7. After the shoot, staff send the link to the photos by email. The person's row then shows
+   **Photos sent**.
 
 ---
 
@@ -211,8 +214,9 @@ same pass.
 
 <img src="img/s09-pass.png" alt="The booth pass: the student's name, the status, the slot and a large QR code" width="300">
 
-On booth day, come a few minutes early, show the QR code to TASA staff, and pay the rest at
-the booth. If you are more than 10 minutes late, your slot may be given to someone else.
+About 30 minutes before your slot you get a reminder email with the link to your pass. On
+booth day, come a few minutes early, show the QR code to TASA staff, and pay the rest at the
+booth. If you are more than 10 minutes late, your slot may be given to someone else.
 
 ### If the slip is rejected
 
@@ -288,7 +292,7 @@ staff username and password.
 | **Customers** | Everyone who registered, newest first. Search, filters, cards, **＋ Walk-in**. |
 | **Slips** | Slips waiting to be checked, earliest slot first. The red number on the tab is how many wait. |
 | **Schedule** | Every slot of a day and who has it. |
-| **Booth day** | The list for the booth, with a button for each person. |
+| **Booth day** | The booth's day: who is shooting now, who is next, who to phone, and a row for each person with their button, their money and their photos. |
 
 To update a tab now, press **↻** at the right end of the tabs (see
 [When changes show](#when-changes-show)).
@@ -353,10 +357,11 @@ on the customer's card, with the same buttons.
 1. Open **Customers**.
 2. Type part of a name, email, student ID or phone number in the search box, or press a
    filter: **All**, **Slip to check**, **Confirmed**, **Waiting for deposit** (this includes
-   **Slip rejected**), **No slot**, **At the booth**, **Done**, **No-show / cancelled**.
+   **Slip rejected**), **No slot**, **At the booth**, **Done**, **Done, not paid**, **Photos to
+   send**, **No-show / cancelled**. The number on a filter is how many people it holds.
 3. Press a name to open the card. Press it again to close it.
 
-   <img src="img/t06-customer-card.png" alt="An open customer card: the slot with Deposited, the Arrived and No-show buttons, the contact details, the add-ons asked for, a note, the amount expected at the booth, and the four buttons" width="760">
+   <img src="img/t06-customer-card.png" alt="An open customer card: the slot with Deposited, the lines about the confirmation email and the reminder email, the Arrived and No-show buttons, the contact details with the phone and WhatsApp links, the add-ons asked for, a note, the amount expected at the booth, and the four buttons" width="760">
 
 | Status on the card | Meaning |
 | --- | --- |
@@ -375,14 +380,16 @@ program and student ID, or **Walk-in** for someone staff added.
 
 An open card shows, from top to bottom:
 
-- the slot, and the booth buttons (**Arrived**, **No-show**; see
+- the slot, what happened to the confirmation email and to the
+  [reminder email](#the-reminder-email), and the booth buttons (**Arrived**, **No-show**; see
   [booth day](#check-someone-in));
 - **Payment slip**: the picture (it can take a moment to appear);
-- the Google account, the email for photos, WhatsApp and student ID (**Copy** copies one);
+- the Google account, the email for photos, WhatsApp and student ID (**Copy** copies one).
+  Under a phone number, **☎** phones it and **WhatsApp** opens a chat with it;
 - **Asked for when registering**: the add-ons, and the student's note;
 - **Expected at the booth**: what they should pay at the booth;
 - four buttons: **Order & payment**, **Change slot** (or **Give a slot**), **Photo email**
-  and **Edit details**;
+  (it reads **Photos sent ✓** once the photos are marked as sent) and **Edit details**;
 - at the bottom: **Registered:** with the date, **Open pass** (opens their pass) and
   **Withdraw**.
 
@@ -499,20 +506,117 @@ send it on WhatsApp.
 1. Open https://tasa-photobooth.vercel.app/staff and press **Booth day**.
 2. The page opens on today (or the next booth day). To see another day, press it at the top.
 
-   <img src="img/t12-booth-day-phone.png" alt="The Booth day page on a phone: day buttons, the four counters, and the booked slots with the next button for each person" width="300">
+   <img src="img/t12-booth-day-phone.png" alt="The Booth day page on a phone at 10:52: day buttons, Now shooting with 2 min left, Next with the person who is waiting, the red list Not here yet: phone them with two people, the four counters, the money line, and a walk-in who is done" width="300">
 
-The four numbers are **Still to come** (confirmed, not arrived yet), **Waiting here**,
-**Shooting** and **Done**. **Booked slots** lists everyone with a slot that day, in time
-order, with the status and **To collect …** (or **Paid … of …** once the order is saved).
+From top to bottom, the page shows:
+
+- **Now shooting**, **Next** and **Not here yet: phone them**: the live picture of the booth
+  ([below](#who-is-shooting-and-who-is-next)). These three boxes show only when the day on
+  the screen is today.
+- Four numbers: **Still to come** (confirmed, not arrived yet), **Waiting here**, **Shooting**
+  and **Done**.
+- "Paid at the booth on this day: …": the money saved as paid on that day, and from how many
+  people. Beside it, **Done, not paid** and **Photos to send** open those lists
+  ([After the booth closes](#after-the-booth-closes)).
+- **At the booth without a slot today**: people at the booth with no slot on this day. They
+  stay listed after they are done.
+- **Booked slots**: everyone with a slot that day, in time order.
+
+The page updates by itself about every 20 seconds. So the registration desk, the
+photographer and the photo team can each keep it open on their own phone or laptop, and all
+see the same thing. On a wide screen the boxes stand side by side:
+
+<img src="img/t17-booth-day-wide.png" alt="The Booth day page on a laptop: Now shooting and Next side by side, the red list of people to phone, the four counters and the money line" width="760">
+
+### Who is shooting and who is next
+
+- **Now shooting** shows who is in the shoot, when it started, and a number: **min left**
+  until the shoot should end, counted from the moment **Start shoot** was pressed. When the
+  time is up, the number turns red and counts **min over**. Nothing else happens by itself:
+  press **Done** when the shoot really ends. The length of a shoot is `shoot_minutes` in the
+  Settings tab (10 minutes at hand-over). Extra time that someone bought is not added.
+- **Next** shows who goes in next. People who are already at the booth come first, in the
+  order of their slots. A walk-in, and someone who came after their slot time, stand where
+  they arrived. If nobody is waiting, it shows the next confirmed booking with "Not here
+  yet", the slot, and how long until it starts.
+- **Then:** names the three people after that, and "(here)" marks who is already waiting.
+- Someone with the **Late** mark (more than 10 minutes after their slot) goes to the end of
+  this line: the person to get ready is the one who is still expected. They stay on the list
+  to phone. In the first 10 minutes after their slot, a person is on both: still in line,
+  and on the list to phone.
+- The three boxes show today's people only. Someone left on **Arrived** or **Shooting** from
+  an earlier day is not in them; clear them with **Done** or **Undo** on their row.
+- Press **Start shoot** on the **Next** box when that person goes in. To take someone else
+  first, press **Start shoot** on their own row lower down.
+
+### Phone someone who is not here
+
+**Not here yet: phone them** lists every confirmed person whose slot has started and who has
+not been checked in, with how late they are.
+
+1. Press **☎** with the number to phone them from this phone, or **WhatsApp** to open a chat.
+   "No phone number given" means they left that box empty: open their card (press the name)
+   and write to their email. If they typed something that is not a phone number, for example
+   a LINE ID, it is shown as plain text.
+2. When they arrive, press **Arrived**. If they are not coming, press **No-show**.
+
+The same **☎** and **WhatsApp** links are on every row and on the customer's card.
+
+- A 10-digit number that starts with 0 is read as a Thai number (+66).
+- A number from another country needs its country code, for example +44….
+- When the site cannot tell the country, it shows **☎** only, with the number as typed, and
+  no **WhatsApp** link.
+- If two numbers were typed, the links use the first one.
+
+### What a row shows
+
+<img src="img/t16-booth-day-rows.png" alt="Booked slots on a phone: three Done rows with Owes, Not paid and Paid, and Photos to send or Photos sent; a late row with a red border; a Shooting row; and an Arrived row with Start shoot and Undo" width="300">
+
+Each row has the time, the name (press it to open the card), the status and the next button.
+It also shows:
+
+| On the row | Meaning |
+| --- | --- |
+| **✓ Deposited** | The deposit is approved. |
+| **Late**, and a red border | Confirmed, not arrived, and the slot started more than 10 minutes ago. |
+| "To collect … ฿" | No order is saved yet. This is what they should pay at the booth, from what they asked for when registering. |
+| **Paid … ฿** (green) | The order is saved and paid in full. |
+| **Owes … ฿** (red) | The order is saved, and less was paid than it comes to. |
+| **Not paid · … ฿** (red) | The shoot is done or the order is saved, and nothing is recorded as paid. |
+| **Photos to send** or **Photos sent** | After **Done**: whether the photos are marked as sent ([section 5](#5-after-the-shoot-sending-the-photos)). |
+| "1 luxury frame · 2 extra prints", or "Package only" | What they take on top of the package: from the saved order, or as registered. |
+| **☎** with the number, and **WhatsApp** | Phone them, or open a chat. |
+| "Reminder sent 10:22 AM" | The [reminder email](#the-reminder-email) went out at that time. |
+| **Reminder not sent** (red) | The reminder email failed. The site tries again by itself. |
+| **Reminder may not have gone out** (red) | The site began to send the reminder and could not save the result. It does not send it again, so that nobody gets it twice. If it matters, phone the person. |
 
 People whose deposit is not approved yet (for example **Waiting for deposit** or **Slip
-rejected**) are on the list too, but not counted in **Still to come**. Their **To collect**
-has no deposit taken off. Whether they may shoot is a
-[team decision](#decide-as-a-team-before-the-event).
+rejected**) are on the list too. They are not counted in **Still to come**, not shown under
+**Next**, and not on the list to phone. Their **To collect** has no deposit taken off. Whether
+they may shoot is a [team decision](#decide-as-a-team-before-the-event).
 
-A confirmed person who has not arrived more than 10 minutes after their slot started gets a
-red border and a red **Late** mark. People at the booth with no slot on this day show under
-**At the booth without a slot today**.
+### The reminder email
+
+About 30 minutes before a confirmed slot, the site emails the student by itself: the day and
+time, about how many minutes are left, the link to their pass, and the rule about being
+late. The email goes to their email for photos and to their Google account.
+
+- **When.** The site looks every 15 minutes (at 10, 25, 40 and 55 minutes past the hour), and
+  that look can start up to 15 minutes late. So the email arrives 30 to 45 minutes before
+  the slot; for a slot on a quarter hour, usually about 35. The 30 is `reminder_minutes` in
+  the Settings tab; `0` there switches reminders off.
+- **Who gets none.** Someone who is already checked in. A booking that is not confirmed. A
+  slot that was booked or approved less than 45 minutes before it starts (they were told a
+  moment ago). A slot that staff moved to a time less than 45 minutes away: tell that person
+  yourself.
+- **What staff see.** The booth-day row says "Reminder sent" with the time, and the card
+  says "A reminder email was sent on …". A red **Reminder not sent** means the email failed.
+  The site then tries again by itself every few minutes, until 5 minutes before the slot.
+  A red **Reminder may not have gone out** means the site began to send it and could not
+  save the result; it is not sent again. Both marks go away once the person is checked in.
+- **Very early or late slots.** The site's timer runs from 06:00 to 22:00. For a slot
+  outside those hours, a reminder goes out only while a staff console is open on some device.
+- **The text** is `email_reminder_subject` and `email_reminder_body` in the Settings tab.
 
 ### Check someone in
 
@@ -522,13 +626,14 @@ red border and a red **Late** mark. People at the booth with no slot on this day
 2. Check the card: **Confirmed** with **✓ Deposited** means the deposit is paid. A pass that
    is not confirmed says so under the QR code, for example "Deposit not paid yet — this slot
    is not confirmed." or "Slip rejected — this slot is not confirmed."
-3. Press **Arrived**. The row now shows **Arrived**, with **Start shoot** and **Undo**, and
-   **Waiting here** goes up by one.
+3. Press **Arrived**. The row now shows **Arrived**, with **Start shoot** and **Undo**.
+   **Waiting here** goes up by one, and the person joins the line under **Next**.
 
-   <img src="img/t15-after-arrived.png" alt="The Booth day list on a phone after Arrived was pressed for one person: that row shows the status Arrived and the Start shoot and Undo buttons" width="300">
+   <img src="img/t15-after-arrived.png" alt="Two booth-day rows on a phone: one with the status Arrived and the Start shoot and Undo buttons, and one still Confirmed with the Arrived and No-show buttons" width="300">
 
-4. Press **Start shoot** when the shoot starts, and **Done** when it ends. The same buttons are
-   on the booth-day row and on the card.
+4. Press **Start shoot** when the shoot starts: the person moves to **Now shooting** and the
+   minutes start to count. Press **Done** when it ends. The same buttons are on the
+   booth-day row, in the boxes at the top of the page, and on the card.
 
 ### Take the balance
 
@@ -553,7 +658,13 @@ red border and a red **Late** mark. People at the booth with no slot on this day
 5. Press **Save order**.
 
 The card now shows **Order saved at the booth** and "Paid at the booth: …", green when paid in
-full and red when less.
+full and red when less. On **Booth day** the row shows **Paid … ฿** in green, or **Owes … ฿**
+or **Not paid · … ฿** in red, and the amount is counted in "Paid at the booth on this day".
+
+**Paid** and **Owes** compare the money with the amount that was due when the order was
+saved. After a change that alters the price (a new slot, a withdrawal, new prices in the
+Settings tab), open **Order & payment** and save the order again. A payment counts on the
+day it was first saved: correcting the order on a later day does not move it to that day.
 
 ### No-show, late and undo
 
@@ -573,6 +684,19 @@ The booth-day list shows only people with a slot on that day.
 2. Found, with a slot on another day or no slot: open the card and press **Arrived**. They then
    show under **At the booth without a slot today**.
 3. Not found: add them with **＋ Walk-in**, then press **Arrived**.
+
+### After the booth closes
+
+Under the four numbers on **Booth day**, two links open the follow-up lists in **Customers**.
+The same lists are the filters **Done, not paid** and **Photos to send**.
+
+- **Done, not paid:** everyone whose shoot is done and whose order is not saved as paid in
+  full. Open each card, press **Order & payment**, and save what they paid
+  ([Take the balance](#take-the-balance)). At the end of the day this list should be empty.
+- **Photos to send:** everyone whose shoot is done and whose photos are not marked as sent
+  ([section 5](#5-after-the-shoot-sending-the-photos)).
+
+Both lists count all booth days together, not only the day on the screen.
 
 ---
 
@@ -612,14 +736,15 @@ The email text is in the Settings tab of the sheet. Where the link goes, it has 
 placeholder `[GG drive link]`. When the site finds the customer's folder, it puts the
 folder's link in place of `[GG drive link]`.
 
-1. Find the customer in **Customers** (the **Done** filter helps) and open the card.
+1. Find the customer in **Customers** and open the card. The **Photos to send** filter lists
+   everyone whose shoot is done and whose photos are not marked as sent.
 2. Press **Photo email**. The site fills in **To**, **Subject** and **Message**, and looks for
    the customer's folder. The first line of the form says what it found:
    - "✓ Drive folder found: “…”. Check it is the right person before sending." The link is in
      the message.
    - A red line: no folder. See [No folder found](#no-folder-found).
 
-   <img src="img/t08-photo-email.png" alt="The photo email form in the practice copy: the red line No photos folder is set yet, To with two addresses, Subject, the Message with [GG drive link] still in it, the red warning about it, and the Send email button, which cannot be pressed yet" width="760">
+   <img src="img/t08-photo-email.png" alt="The photo email form in the practice copy: the red line No photos folder is set yet, To with two addresses, Subject, the Message with [GG drive link] still in it, the red warning about it, the Send email button, which cannot be pressed yet, and at the bottom Sent the photos another way? with Mark as sent" width="760">
 
    The practice copy in the picture had no photos folder, so the red line says "No photos
    folder is set yet (drive_parent_folder_id in the Settings tab).", the message still has
@@ -639,10 +764,27 @@ folder's link in place of `[GG drive link]`.
    - **Subject** comes from the Settings tab, for example "TASA-Snap-Studio - Mali Srisuk".
      Read it and the **Message**.
 4. Press **Send email**. The form says "Sent to …" and the button says **Done ✓**. On the card
-   the button becomes **Photo email ✓**.
+   the button becomes **Photos sent ✓**, and the person's row on **Booth day** shows **Photos
+   sent**.
 
-**A second email.** If the customer already has one, the form says "A photo email was already
-sent on … by …". Send another only for a reason, for example a wrong link the first time.
+**A second email.** If the photos are already marked as sent, the form says "The photos were
+marked as sent on … by …". Send another email only for a reason, for example a wrong link the
+first time.
+
+### Photos sent another way
+
+If the customer got their photos without this email (for example a link sent on WhatsApp),
+mark it by hand so that the lists stay right:
+
+1. Open the card and press **Photo email**.
+2. At the bottom of the form, beside "Sent the photos another way?", press **Mark as sent**.
+   No email goes out. The form now says "The photos were marked as sent on … by …".
+
+The line "Sent the photos another way?" shows only for a person whose shoot is **Done**.
+
+Marked by mistake? Press **Mark as not sent** in that line. The form asks once more, because
+this removes the note of who sent the photos and when: press **Yes, mark as not sent**, or
+**Keep it**. The person is then back on the **Photos to send** list.
 
 ### No folder found
 
@@ -705,10 +847,14 @@ only the `value` column.
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `drive_parent_folder_id` | The main photos folder ([Photos folder](#photos-folder)). |
 | `early_bird_cutoff` | Optional: registrations up to this time get **★ Early Bird**. |
+| `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
+| `shoot_minutes` | How many minutes one shoot lasts (10). **Booth day** counts down from it. |
 
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
 give an unpaid slot), `late_minutes` (10), `included_prints` (1) and the `email_…` texts. In
 the email texts, keep the words in `{braces}` and `[GG drive link]`: the site fills them in.
+There are four emails: confirmation (`email_confirm_…`), rejection (`email_reject_…`),
+reminder (`email_reminder_…`) and photos (`email_photo_…`).
 
 - **Numbers:** type digits only, for example `150`, not `150 baht` or `1,500`. If the site
   cannot read a number, it quietly uses its own built-in number instead. So after every
@@ -845,23 +991,27 @@ The site does not decide these. Agree on them and tell every staff member:
   or after a slip was approved by mistake; and who pays it back.
 - **No approved deposit:** whether someone with **Waiting for deposit** or **Slip rejected**
   may shoot if they pay the full price at the booth.
-- **Late arrivals:** what staff do when someone is more than 10 minutes late.
+- **Late arrivals:** what staff do when someone is more than 10 minutes late, and who phones
+  the people on the **Not here yet** list.
+- **Shoot length:** how many minutes one shoot gets. The organiser puts it in `shoot_minutes`.
 - **Wrong amount:** what to do with a slip that shows more than the deposit.
 - **Place and hours:** where the booth is and when it opens each day. Tell students; the site
   does not show it.
 - **Extras:** how long one unit of **Extra time** is, and the prices of Extra time and
   External prints.
-- **People:** who checks slips and how often; who makes the customers' photo folders and by
-  when; who holds the booth phone and the staff password each day.
+- **People:** who checks slips and how often; who makes the customers' photo folders, sends
+  the photo emails and marks them as sent, and by when; who holds the booth phone and the
+  staff password each day.
 
 ### First jobs for a new organiser
 
-**At hand-over (13 December 2026)** the site and the sheet are like this:
+**At hand-over (14 December 2026)** the site and the sheet are like this:
 
 - Registration is **open**: the outgoing team opened it on 13 December 2026.
 - `deposit_amount` is 150. `promptpay_account_name` is set. `promptpay_qr_image` is
   `/promptpay.jpg`, a picture that is part of the site.
 - `contact` is empty.
+- Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10.
 - The **Staff** tab is empty: only the staff username and password open the staff console.
 - The **Slots** tab holds 96 placeholder slots on 20, 21 and 22 January 2027. Nobody has
   checked them against the real booth times yet.
@@ -876,17 +1026,19 @@ Do these in order:
    for slots that already have a name before you change anything.
 4. **Contact:** fill in `contact`, for example the TASA WhatsApp or LINE.
 5. **Prices:** check the prices and the deposit on the home page.
-6. **Sharing:** press **Share** on the sheet and look at **General access**. It must say
+6. **Reminder and shoot length:** read `email_reminder_body` in the Settings tab, and set
+   `shoot_minutes` to the length of one shoot.
+7. **Sharing:** press **Share** on the sheet and look at **General access**. It must say
    **Restricted**. If it says **Anyone with the link**, change it to **Restricted**.
-7. Agree on the list in [Decide as a team](#decide-as-a-team-before-the-event).
-8. **One test booking** from start to finish with your own Google account, before you share
+8. Agree on the list in [Decide as a team](#decide-as-a-team-before-the-event).
+9. **One test booking** from start to finish with your own Google account, before you share
    the link: register, pick a slot, scan the QR with your banking app and check the account
    name (you can stop before paying), upload any picture as the slip, approve it on
    **Slips**, check that the email arrives, and open the pass. Then press **Withdraw** and
    **Yes, withdraw** on your card. Your test stays in the sheet as **Cancelled**; that is
    fine, do not delete the row.
-9. Share the link, group by group ([Busy days](#open-and-close-registration)).
-10. Before the first photo email: set up the [Photos folder](#photos-folder).
+10. Share the link, group by group ([Busy days](#open-and-close-registration)).
+11. Before the first photo email: set up the [Photos folder](#photos-folder).
 
 After the event, follow
 [README: After the event](https://github.com/Natawat-d/TASA_Photobooth_Jan27#after-the-event):
@@ -910,6 +1062,13 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | A student says no email arrived | The email went to spam, or to a wrong address. | See [When an email was not sent](#when-an-email-was-not-sent), last part. |
 | A student cannot sign in: "That Google account could not be used. Please try another one." | Google did not accept that account. | Ask them to use another Google account. |
 | A student cannot sign in: "Sign-in is not set up correctly", or Google says "access blocked" | The site's sign-in setup has a problem. | Tell the maintainer. Meanwhile [add the student as a walk-in](#add-a-walk-in) with their Google account email and give them a slot. |
+| A student says no reminder email came | The slot was booked, approved or moved less than 45 minutes before it started; or the email is in spam or went to a wrong address; or the slot is before 06:00 or after 22:00 and no staff console was open. | The booking is fine, and their pass is on their booking page. See [The reminder email](#the-reminder-email). |
+| A red **Reminder not sent** on a booth-day row | The reminder email failed. | The site tries again by itself. If the slot is near, phone the person with **☎**. |
+| A red **Reminder may not have gone out** | The site began to send the reminder and could not save the result. It is not sent again. | Phone the person with **☎** if they are not here in time. To make the site send it again, the organiser can empty that booking's `reminder_status` cell in the Bookings tab. |
+| A row shows **☎** but no **WhatsApp** link | The site cannot tell which country the number is from. | Phone the number as typed, or ask for it with the country code and correct it with **Edit details**. |
+| A person who paid shows **Owes** | The price changed after the order was saved, or less was paid than the order came to. | Open **Order & payment**, check the numbers and press **Save order**. |
+| **Now shooting** counts **min over** in red | The shoot is longer than `shoot_minutes`. | Nothing happens by itself. Press **Done** when the shoot ends. |
+| **Now shooting** still shows someone who left | Nobody pressed **Done**. | Press **Done** in that box. |
 | Someone at the booth is not on the **Booth day** list | The list shows only people with a slot on that day. | [Someone who is not on the list](#someone-who-is-not-on-the-list). |
 | A staff member sees **This area is for TASA staff** | Their Google account is not in the Staff tab. | Add the exact email shown on that page to the Staff tab; about 5 seconds later they reload the page. Or they sign out and use the staff username and password. |
 | "Wrong username or password." on the staff page | The username or password is not right. | Capitals matter in the password, not in the username. If the password was changed, ask the organiser for the new one. |

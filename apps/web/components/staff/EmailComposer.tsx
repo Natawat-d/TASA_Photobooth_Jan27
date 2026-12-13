@@ -26,6 +26,8 @@ export function EmailComposer({ customer: c, onClose }: { customer: StaffCustome
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState("");
+  const [marking, setMarking] = useState(false);
+  const [askUnmark, setAskUnmark] = useState(false);
 
   const load = useCallback(
     async (fresh: boolean) => {
@@ -75,12 +77,43 @@ export function EmailComposer({ customer: c, onClose }: { customer: StaffCustome
     }
   };
 
+  /** For photos that went out some other way than this email, or a mark set by mistake. */
+  const mark = async (sent: boolean) => {
+    setMarking(true);
+    setError("");
+    try {
+      const out = await api<{ customer: StaffCustomer }>(`/api/staff/customers/${encodeURIComponent(c.id)}`, { method: "PATCH", body: { photos_sent: sent } });
+      putCustomer(out.customer);
+      void refresh(true);
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setMarking(false);
+      setAskUnmark(false);
+    }
+  };
+
   return (
     <div className="mt-3 rounded-xl border-2 border-[var(--tasa-navy)]/20 bg-white p-3">
       {c.photo_email_sent_at && (
         <Notice tone="warn" className="mb-3">
-          A photo email was already sent on {formatDateTime(c.photo_email_sent_at)}
-          {c.photo_email_sent_by ? ` by ${c.photo_email_sent_by}` : ""}.
+          The photos were marked as sent on {formatDateTime(c.photo_email_sent_at)}
+          {c.photo_email_sent_by ? ` by ${c.photo_email_sent_by}` : ""}.{" "}
+          {askUnmark ? (
+            <span className="mt-1 block">
+              This removes the note of who sent them and when.{" "}
+              <button type="button" onClick={() => void mark(false)} disabled={marking || sending} className="font-semibold text-[var(--tasa-red)] underline disabled:opacity-50">
+                {marking ? "Saving…" : "Yes, mark as not sent"}
+              </button>{" "}
+              <button type="button" onClick={() => setAskUnmark(false)} disabled={marking} className="font-semibold text-[var(--tasa-navy)] underline disabled:opacity-50">
+                Keep it
+              </button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setAskUnmark(true)} disabled={marking || sending} className="font-semibold text-[var(--tasa-navy)] underline disabled:opacity-50">
+              Mark as not sent
+            </button>
+          )}
         </Notice>
       )}
 
@@ -134,6 +167,16 @@ export function EmailComposer({ customer: c, onClose }: { customer: StaffCustome
           Close
         </button>
       </div>
+
+      {/* Only for someone whose shoot is over: before that there are no photos to have sent. */}
+      {c.status === "done" && !c.photo_email_sent_at && !result && (
+        <p className="mt-3 border-t border-dashed border-[var(--tasa-cream-deep)] pt-2 text-xs text-[var(--tasa-muted)]">
+          Sent the photos another way?{" "}
+          <button type="button" onClick={() => void mark(true)} disabled={marking || sending} className="font-semibold text-[var(--tasa-navy)] underline disabled:opacity-50">
+            {marking ? "Saving…" : "Mark as sent"}
+          </button>
+        </p>
+      )}
     </div>
   );
 }

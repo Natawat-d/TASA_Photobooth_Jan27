@@ -19,6 +19,12 @@ export type Status =
  */
 export type EmailStatus = "" | "sent" | "failed" | "test";
 
+/**
+ * How the reminder email for a booking went. "sending" is written just before the email
+ * leaves, so that two servers looking at the same moment do not both send it.
+ */
+export type ReminderStatus = "" | "sending" | "sent" | "failed" | "test";
+
 /** One row of the Bookings tab: one attempt to hold one slot. */
 export type Claim = {
   row: number; // 1-based row in the sheet at the time it was read
@@ -41,6 +47,9 @@ export type Claim = {
   // A row read from the sheet always has both, empty until an email is tried.
   email_status: EmailStatus;
   email_at: string; // when that email was tried, Bangkok time
+  // The reminder sent shortly before the slot. Free text in the sheet: see `reminderStatusOf`.
+  reminder_status: string;
+  reminder_at: string; // when the reminder was last tried, Bangkok time
 };
 
 /** One row of the Customers tab. */
@@ -104,6 +113,8 @@ export type Settings = {
   hold_minutes: number;
   reject_hold_hours: number;
   late_minutes: number;
+  reminder_minutes: number;
+  shoot_minutes: number;
   promptpay_account_name: string;
   promptpay_qr_image: string;
   early_bird_cutoff: string;
@@ -115,6 +126,8 @@ export type Settings = {
   email_confirm_body: string;
   email_reject_subject: string;
   email_reject_body: string;
+  email_reminder_subject: string;
+  email_reminder_body: string;
 };
 
 export type Order = {

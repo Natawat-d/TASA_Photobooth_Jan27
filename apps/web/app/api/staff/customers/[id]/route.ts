@@ -1,5 +1,5 @@
 import { HttpError, readJson, route } from "@/lib/http";
-import { progress, saveOrder, setCancelled, updateDetails } from "@/lib/service";
+import { progress, saveOrder, setCancelled, setPhotosSent, updateDetails } from "@/lib/service";
 import { apiStaff } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
 import { detailsPatchInput, orderInput, progressInput } from "@/lib/validate";
@@ -11,6 +11,7 @@ import { staffCustomer } from "@/lib/view";
  *   { order: {…} }            what they bought at the booth and what they paid
  *   { details: {…} }          a correction to their details
  *   { cancelled: true|false } withdraw them, or bring them back
+ *   { photos_sent: true|false } mark their photos as sent by hand, or take the mark off
  */
 export const PATCH = route(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   const viewer = await apiStaff();
@@ -25,6 +26,8 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
     await updateDetails(id, detailsPatchInput.parse(body.details));
   } else if (typeof body.cancelled === "boolean") {
     await setCancelled(id, body.cancelled, viewer.email);
+  } else if (typeof body.photos_sent === "boolean") {
+    await setPhotosSent(id, body.photos_sent, viewer.email);
   } else {
     throw new HttpError(400, "invalid", "Nothing to change.");
   }

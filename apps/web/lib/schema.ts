@@ -91,6 +91,8 @@ export const CLAIM_COLS = [
   "updated_at",
   "email_status",
   "email_at",
+  "reminder_status",
+  "reminder_at",
 ] as const;
 
 export const CLAIM_STATUSES = ["held", "submitted", "confirmed", "lost", "released", "cancelled"] as const;

@@ -214,6 +214,8 @@ export async function bookSlot(
       updated_at: now,
       email_status: "",
       email_at: "",
+      reminder_status: "",
+      reminder_at: "",
     },
     snap,
   );
@@ -400,7 +402,7 @@ export async function saveOrder(
 ): Promise<Customer> {
   void actor;
   const snap = await loadSnapshot({ fresh: true });
-  findCustomer(snap, customerId);
+  const current = findCustomer(snap, customerId);
   const claim = liveClaimOf(snap.claims, customerId, Date.now());
   const balance = computeBalance(snap.settings, order, claim?.status === "confirmed");
   const now = nowIso();
@@ -417,7 +419,9 @@ export async function saveOrder(
       o_note: order.note,
       balance_due: balance.due,
       balance_paid: order.balance_paid,
-      paid_at: order.balance_paid > 0 ? now : "",
+      // The moment a payment was first saved. Saving the order again (a correction, one more
+      // print) keeps it, so the day's takings do not move to the day of the correction.
+      paid_at: order.balance_paid > 0 ? current.paid_at || now : "",
     },
     snap,
   );
@@ -436,4 +440,13 @@ export async function setCancelled(customerId: string, cancelled: boolean, actor
 
 export async function markPhotoEmailSent(customerId: string, actor: string): Promise<Customer> {
   return patchCustomer(customerId, { photo_email_sent_at: nowIso(), photo_email_sent_by: actor });
+}
+
+/**
+ * The photo team marks the photos as sent when they went out some other way than the site's
+ * own photo email (or takes the mark off when it was set by mistake).
+ */
+export async function setPhotosSent(customerId: string, sent: boolean, actor: string): Promise<Customer> {
+  if (sent) return markPhotoEmailSent(customerId, actor);
+  return patchCustomer(customerId, { photo_email_sent_at: "", photo_email_sent_by: "" });
 }

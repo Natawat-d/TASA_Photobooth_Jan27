@@ -83,6 +83,16 @@ export function buildRejectEmail(
   };
 }
 
+/** Sent shortly before a confirmed slot. `minutesLeft` is rounded to the nearest five for the wording. */
+export function buildReminderEmail(settings: Settings, customer: Customer, claim: Claim, baseUrl: string, minutesLeft: number): Mail {
+  const v = { ...values(settings, customer, claim, baseUrl), minutes: Math.max(5, Math.round(minutesLeft / 5) * 5) };
+  return {
+    to: toLine(customer),
+    subject: fillTemplate(settings.email_reminder_subject, v),
+    text: fillTemplate(settings.email_reminder_body, v),
+  };
+}
+
 export { noticeKind } from "./booking";
 
 export const DRIVE_LINK_PLACEHOLDER = "[GG drive link]";
@@ -111,6 +121,10 @@ function transport(): Transporter {
     transporter = nodemailer.createTransport({
       service: "gmail",
       auth: { user: requireEnv("GMAIL_USER"), pass: requireEnv("GMAIL_APP_PASSWORD") },
+      // A mail server that stops answering must fail soon, not hold a request for minutes.
+      connectionTimeout: 15_000,
+      greetingTimeout: 15_000,
+      socketTimeout: 30_000,
     });
   }
   return transporter;

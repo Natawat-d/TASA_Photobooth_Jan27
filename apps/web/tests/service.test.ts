@@ -13,6 +13,7 @@ import {
   rejectClaim,
   releaseSlot,
   saveOrder,
+  setPhotosSent,
   staffReserve,
   submitSlip,
 } from "@/lib/service";
@@ -332,6 +333,46 @@ describe("the day itself", () => {
     expect(unpaid.balance_due).toBe(299);
     expect(unpaid.paid_at).toBe("");
     expect(unpaid.o_note).toBe("pays later");
+  });
+
+  it("keeps the moment a payment was first saved when the order is saved again later", async () => {
+    const order = { all_prints: 1, free_prints: 1, luxury_frames: 0, minimal_frames: 0, extra_time: 0, external_print: 0 };
+    const mya = await signUp("Mya");
+    await staffReserve(mya.id, DAY, "08:30", STAFF, true);
+    const first = await saveOrder(mya.id, { ...order, note: "", balance_paid: 199 }, STAFF);
+    vi.setSystemTime(new Date(Date.now() + 26 * 3600_000)); // the next day: one more print is added
+    const again = await saveOrder(mya.id, { ...order, all_prints: 2, note: "", balance_paid: 239 }, STAFF);
+    expect(again.paid_at).toBe(first.paid_at);
+    expect(again.order_saved_at).not.toBe(first.order_saved_at);
+    // nothing paid after all: there is no payment, so no moment either
+    expect((await saveOrder(mya.id, { ...order, note: "", balance_paid: 0 }, STAFF)).paid_at).toBe("");
+  });
+
+  it("lets the photo team mark the photos as sent by hand, and take the mark off again", async () => {
+    const mya = await signUp("Mya");
+    const marked = await setPhotosSent(mya.id, true, STAFF);
+    expect(marked.photo_email_sent_at).toBe("2027-01-10T10:00:00+07:00");
+    expect(marked.photo_email_sent_by).toBe(STAFF);
+    expect((await state(mya.id)).customer.photo_email_sent_by).toBe(STAFF);
+
+    const cleared = await setPhotosSent(mya.id, false, STAFF);
+    expect(cleared.photo_email_sent_at).toBe("");
+    expect((await state(mya.id)).customer.photo_email_sent_at).toBe("");
+    expect((await state(mya.id)).customer.photo_email_sent_by).toBe("");
+  });
+
+  it("a new booking starts with no reminder noted, also after a move", async () => {
+    const mya = await signUp("Mya");
+    await staffReserve(mya.id, DAY, "08:30", STAFF, true);
+    const row = sheet.findRow(TABS.bookings, "customer_id", mya.id);
+    const header = sheet.tabs.get(TABS.bookings)![0];
+    await sheet.updateCells(TABS.bookings, row, [{ col: header.indexOf("reminder_status"), value: "sent" }]);
+
+    await staffReserve(mya.id, DAY, "08:45", STAFF, true);
+    const { claim } = await state(mya.id);
+    expect(claim?.time).toBe("08:45");
+    expect(claim?.reminder_status).toBe("");
+    expect(claim?.reminder_at).toBe("");
   });
 });
 

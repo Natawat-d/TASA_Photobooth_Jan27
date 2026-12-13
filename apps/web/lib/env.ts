@@ -23,3 +23,16 @@ export const devLoginEnabled = (): boolean =>
 
 export const googleSignInConfigured = (): boolean =>
   Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+
+/**
+ * The site's public address when no request is being answered (a scheduled run): the one in
+ * PUBLIC_BASE_URL, else the production address Vercel gives the project. Links in emails are
+ * built from it, so with neither set this throws instead of sending a link that goes nowhere.
+ */
+export function publicOrigin(): string {
+  const fixed = process.env.PUBLIC_BASE_URL?.trim().replace(/\/+$/, "");
+  if (fixed) return fixed;
+  const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  if (vercel) return `https://${vercel}`;
+  throw new Error("PUBLIC_BASE_URL is not set");
+}

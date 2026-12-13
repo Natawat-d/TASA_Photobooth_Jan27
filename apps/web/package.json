@@ -16,6 +16,7 @@
     "drop-test-tabs": "tsx --env-file=.env.local scripts/drop-test-tabs.ts"
   },
   "dependencies": {
+    "@vercel/schedules": "0.0.4",
     "google-auth-library": "^11.4.0",
     "next": "^16.5.1",
     "next-auth": "5.0.0-beta.32",

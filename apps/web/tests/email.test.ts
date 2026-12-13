@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { buildConfirmEmail, buildPhotoDraft, buildRejectEmail, parseRecipients, recipientsOf, sendMail } from "@/lib/email";
+import { buildConfirmEmail, buildPhotoDraft, buildRejectEmail, buildReminderEmail, parseRecipients, recipientsOf, sendMail } from "@/lib/email";
 import { parseSettings } from "@/lib/settings";
 import { makeClaim, makeCustomer } from "./factories";
 
@@ -129,4 +129,30 @@ describe("isEmail", () => {
       expect(isEmail(address)).toBe(false);
     },
   );
+});
+
+describe("buildReminderEmail", () => {
+  it("names the slot, how long is left, and links to the pass", () => {
+    const mail = buildReminderEmail(settings, customer, claim, BASE, 31);
+    expect(mail.to).toBe("ann@personal.example, ann@ait.example");
+    expect(mail.subject).toBe("Reminder: your TASA Snap Studio slot is today at 1:15 PM");
+    expect(mail.text).toContain("Dear Ann Lee,");
+    expect(mail.text).toContain("Wed 20 Jan at 1:15 PM, in about 30 minutes.");
+    expect(mail.text).toContain("https://booth.example/pass/PASS123");
+    expect(mail.text).toContain("more than 10 minutes late");
+  });
+  it("rounds the minutes to the nearest five, and never says zero", () => {
+    expect(buildReminderEmail(settings, customer, claim, BASE, 43).text).toContain("about 45 minutes");
+    expect(buildReminderEmail(settings, customer, claim, BASE, 38).text).toContain("about 40 minutes");
+    expect(buildReminderEmail(settings, customer, claim, BASE, 2).text).toContain("about 5 minutes");
+  });
+  it("uses the wording from Settings", () => {
+    const own = parseSettings([
+      { key: "email_reminder_subject", value: "See you at {time}, {name}" },
+      { key: "email_reminder_body", value: "{day} {time} / {minutes} / {pass_link} / {late_minutes}" },
+    ]);
+    const mail = buildReminderEmail(own, customer, claim, BASE, 30);
+    expect(mail.subject).toBe("See you at 1:15 PM, Ann Lee");
+    expect(mail.text).toBe("Wed 20 Jan 1:15 PM / 30 / https://booth.example/pass/PASS123 / 10");
+  });
 });

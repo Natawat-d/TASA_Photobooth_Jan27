@@ -1,15 +1,42 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "functions": {
+    "app/api/schedules/reminders/route.ts": {
+      "experimentalTriggers": [
+        {
+          "type": "schedule/v1beta"
+        }
+      ]
+    }
+  },
+  "schedules": {
+    "reminders": {
+      "schedule": "10,25,40,55 6-21 * * *",
+      "timezone": "Asia/Bangkok",
+      "function": "api/schedules/reminders"
+    }
+  },
   "redirects": [
     {
       "source": "/",
-      "has": [{ "type": "host", "value": "tasa-photobooth-jan27.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "tasa-photobooth-jan27.vercel.app"
+        }
+      ],
       "destination": "https://tasa-photobooth.vercel.app/",
       "permanent": false
     },
     {
       "source": "/:path(.*)",
-      "has": [{ "type": "host", "value": "tasa-photobooth-jan27.vercel.app" }],
+      "has": [
+        {
+          "type": "host",
+          "value": "tasa-photobooth-jan27.vercel.app"
+        }
+      ],
       "destination": "https://tasa-photobooth.vercel.app/:path",
       "permanent": false
     }
