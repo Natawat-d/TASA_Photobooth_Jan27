@@ -1,0 +1,925 @@
+# TASA Snap Studio: team manual
+
+How to run the graduation photo booth website in January 2027: for staff before the event,
+for staff on booth day, and for the organiser. A new organiser starts with the
+[Hand-over card](#hand-over-card) and [First jobs](#first-jobs-for-a-new-organiser).
+
+## Contents
+
+1. [Start here](#1-start-here)
+2. [What a student does](#2-what-a-student-does)
+3. [Staff: before the event](#3-staff-before-the-event)
+4. [Staff: on booth day](#4-staff-on-booth-day)
+5. [After the shoot: sending the photos](#5-after-the-shoot-sending-the-photos)
+6. [Organiser: running the sheet](#6-organiser-running-the-sheet)
+7. [When something goes wrong](#7-when-something-goes-wrong)
+
+---
+
+## 1. Start here
+
+TASA Snap Studio is one website for the whole photo booth. Students sign in with a Google
+account, register, pick a time slot and pay a deposit by PromptPay. Staff check the payment
+slips, run the booth on the day, and send each customer the link to their photos. All the
+data is in one Google Sheet, the Database sheet (in this manual: "the sheet"). The organiser
+sets dates, prices and texts in the sheet; nobody needs to change any code for that.
+
+| What | Address |
+| --- | --- |
+| Student site | https://tasa-photobooth.vercel.app |
+| Staff console | https://tasa-photobooth.vercel.app/staff |
+| Project README (the full reference) | https://github.com/Natawat-d/TASA_Photobooth_Jan27 |
+| This manual, online and as a PDF to print (`TASA-photo-booth-manual.pdf`) | https://github.com/Natawat-d/TASA_Photobooth_Jan27/tree/main/docs/manual |
+
+### Hand-over card
+
+This manual names two people by their job. Each word has one meaning everywhere:
+
+- **The organiser** runs the sheet: dates, prices, the staff list, and opening and closing
+  registration.
+- **The maintainer** can change the code of the site and its settings on Vercel (the service
+  that runs the site).
+
+The outgoing team fills in this card by hand on the printed copy, or sends it privately.
+**Never write it into this file**: this file is public on GitHub.
+
+| | Name and how to reach them |
+| --- | --- |
+| Organiser | ______________________________ |
+| Maintainer | ______________________________ |
+| Where the staff username and password are kept | ______________________________ |
+| Who shares the Database sheet with you | ______________________________ |
+
+**The Database sheet** is a Google Sheet named "Database" in the association's Google Drive.
+To give a new organiser access, the previous organiser opens it, presses **Share**, types the
+new organiser's Google account, chooses **Editor**, and confirms. Staff who only use the staff
+console do not need the sheet.
+
+### Words used in this manual
+
+| Word | Meaning |
+| --- | --- |
+| Slip | The screenshot of the bank transfer. The student uploads it to show they paid. |
+| Deposit | The part of the price paid when booking. It counts toward the price. |
+| Hold, held | A slot kept for one student for a short time while they pay. |
+| PromptPay | Thai bank transfer by QR code. |
+| QR pass | The student's booth ticket: a page with a QR code. |
+| Staff console | The staff part of the site, at `/staff`. |
+| Tab | A named page: **Customers**, **Slips**, **Schedule**, **Booth day** in the staff console, or the names at the bottom of the sheet. |
+| Filter | A button that shows only the people with one status. |
+| Walk-in | A customer that staff add by hand, without the student registering. |
+| Early Bird | A mark for people who registered before a date the organiser sets. |
+| Placeholder | Words that stand in for something the site or you must fill in, for example `[GG drive link]`. |
+| Service account | The site's own Google account (a robot). Its address ends in `iam.gserviceaccount.com`. |
+| Restricted | Google's sharing setting where only the people listed can open a file. |
+
+### About the pictures
+
+- Many buttons show their words in CAPITAL letters (for example **HOLD THIS SLOT**). This
+  manual writes them in normal letters, in **bold**.
+- The pictures come from a practice copy of the site, with made-up people, slips and
+  PromptPay QR. **The amounts in the pictures are examples.** The real amounts come from the
+  Settings tab of the sheet, and the site always shows the real ones.
+- Emails were switched off in the practice copy, so some pictures say "test mode". On the
+  real site the emails are sent.
+
+### When changes show
+
+- Your own action shows on your screen at once. You never need to wait or reload after it.
+- Someone else's change (a student, another staff member, or an edit in the sheet) takes up
+  to about 5 seconds to reach the site. After that:
+  - the staff console shows it at its next update, about every 20 seconds, or at once when
+    you press **↻**;
+  - a student's booking page updates by itself while a slip is being checked;
+  - any other page shows it when you reload the page.
+
+### The journey of a booking
+
+1. The student signs in with Google and registers. Status: **No slot yet**.
+2. The student picks a free slot. The site holds it for 15 minutes. Status: **Waiting for
+   deposit**.
+3. The student pays the deposit by PromptPay and uploads the slip. Status: **Slip to check**.
+4. Staff check the slip on the **Slips** tab.
+   - Approve: status **Confirmed**. The student gets an email with their QR pass.
+   - Reject: status **Slip rejected**. The student gets an email with the reason. The slot
+     stays theirs for 24 hours so they can upload a new slip.
+5. On booth day the student shows the QR pass. Staff press **Arrived**, then **Start shoot**,
+   record what the student bought and paid, then press **Done**.
+6. After the shoot, staff send the link to the photos by email.
+
+---
+
+## 2. What a student does
+
+This section speaks to the student, so you can copy any part of it into a message. The
+student needs a Google account and a phone or a computer.
+
+### What a student needs to know
+
+- **Price and deposit:** the home page shows the package price, the deposit, the add-ons and
+  what the package includes.
+- **Dates and times:** the slot page shows every day and every free time.
+- **Place and opening hours of the booth:** these are not on the site. Tell students
+  yourself (see [Decide as a team](#decide-as-a-team-before-the-event)).
+
+### Sign in and register
+
+1. Open https://tasa-photobooth.vercel.app. The page shows the package, the add-on prices and
+   **How it works**.
+
+   <img src="img/s01-home.png" alt="The home page: the base package price, the add-on prices, the Sign in to register button and How it works" width="300">
+
+2. Press **Sign in to register**.
+3. Press **Sign in with Google** and choose your Google account.
+
+   <img src="img/s02-signin.png" alt="The sign-in page with the Sign in with Google button" width="300">
+
+4. Fill in the **Register** form:
+   - **Full name**, **Student ID**, and **Program** (**Master's degree**, **Ph.D.** or
+     **Other**).
+   - **Email for your photos**: your digital photos are sent here. A personal (non-AIT)
+     email is best, because it keeps working after you graduate.
+   - **WhatsApp number**, with the country code and without the first 0: 081 234 5678
+     becomes +66812345678.
+   - **Add-ons (optional)**: press **+** once for each frame or extra print you want. The box
+     below shows the **Total**, the **Deposit to book a slot** and what you **Pay at the
+     booth**. You can still change your add-ons at the booth.
+   - **Anything we should know? (optional)**, for example a group you are shooting with.
+5. Tick the box to agree that TASA keeps your details and your payment slip.
+6. Press **Register and pick a slot**.
+
+   <img src="img/s03-register.png" alt="The filled-in Register form with one luxury frame and one extra print, the total, and the Register and pick a slot button" width="300">
+
+### Pick a time slot
+
+1. Press a day at the top. Each day shows how many slots are free.
+2. Press a time marked **Free**. It turns red and says **Selected**. (**Taken** belongs to
+   someone else. **Closed** is not open for booking.)
+3. Press **Hold this slot** at the bottom of the screen.
+
+   <img src="img/s04-pick-slot.png" alt="The Pick your time slot page: day buttons, a grid of times, one time selected, and the Hold this slot button at the bottom" width="300">
+
+The slot is now held for you for 15 minutes while you pay, and the pay page opens. If someone
+took the slot a moment before you, the page says "Sorry, someone just took that slot. Please
+pick another one."
+
+### Pay the deposit and upload the slip
+
+The **Pay the deposit** page shows your slot and the time you have left.
+
+1. Under **Step 1 · Pay by PromptPay**, scan the QR code with your banking app and pay the
+   amount shown. Before you pay, check that your banking app shows the account name that is
+   written under the QR code.
+
+   <img src="img/s05-pay.png" alt="The Pay the deposit page: the held slot with the time left, the deposit amount, the PromptPay QR code and the account name" width="300">
+
+2. In your banking app, take a screenshot of the transfer slip.
+3. Back on the site, under **Step 2 · Upload your slip**, press **Choose a picture** and choose
+   the screenshot. The site shows the picture and **Ready to upload**.
+4. Press **Send my slip**.
+
+   <img src="img/s06-slip-chosen.png" alt="The chosen slip picture with Ready to upload and the Send my slip button" width="300">
+
+**The time limit.** Send the slip before the time on the page reaches 0:00. If the time runs
+out, the page says "Your hold on … has run out." and the slot goes back to everyone. If you
+already paid, press **Pick a slot again**, choose a slot, and upload the same slip. Once the
+slip is sent, the time limit stops: the slot stays yours while TASA checks it.
+
+### Wait for the check
+
+After you send the slip, your booking page says **Slip received — being checked**. A TASA
+member checks the slip. You get an email when it is confirmed, and the page updates by
+itself. You do not need to do anything else.
+
+<img src="img/s07-waiting.png" alt="The booking page after the upload: Slip received — being checked" width="300">
+
+To send a different picture, press **Upload a different slip**. To see your booking later,
+open the site and sign in again: the booking page always shows where you are. Emails go to
+your email for photos and to the Google account you signed in with. No email? Look in the
+spam folder, then contact TASA.
+
+### Get the pass
+
+When TASA approves the slip, you get an email that your slot is confirmed, with a link to your
+pass. Your booking page shows **Your slot** with **✓ Deposited**, and **Your pass**: a QR
+code.
+
+<img src="img/s08-confirmed.png" alt="The booking page when confirmed: Your slot with Deposited, and Your pass with a QR code and the Open my pass button" width="300">
+
+Press **Open my pass** to show the pass on the whole screen. The link in the email opens the
+same pass.
+
+<img src="img/s09-pass.png" alt="The booth pass: the student's name, the status, the slot and a large QR code" width="300">
+
+On booth day, come a few minutes early, show the QR code to TASA staff, and pay the rest at
+the booth. If you are more than 10 minutes late, your slot may be given to someone else.
+
+### If the slip is rejected
+
+You get an email with the reason. Your booking page says **We could not accept your slip.**
+with the reason, and the slot is **Still held for you** for 24 hours.
+
+<img src="img/s10-rejected.png" alt="The booking page after a rejection: the reason, Still held for you with the time left, and the Upload a new slip button" width="300">
+
+1. Press **Upload a new slip**.
+2. Choose the right picture and press **Send my slip**.
+
+Do this before the time on the page runs out, or the slot goes back to everyone.
+
+### Change, give up or edit
+
+- While your slot is held and you have not sent a slip, your booking page has **Change slot**
+  and **Give up slot**. Picking another slot gives up the first one.
+- After your slot is confirmed you cannot change it yourself. Contact TASA.
+- To change your details, press **Edit** next to **Your details**, then **Save my details**.
+
+### If the site shows a message
+
+- "The system is busy right now. Please try again in a few seconds.": wait a little and try
+  again.
+- "You are doing that too often. Please wait a minute, then try again.": wait one minute.
+- You cannot sign in with Google: contact TASA. Staff can register you by hand.
+
+---
+
+## 3. Staff: before the event
+
+### Sign in to the staff console
+
+There are two ways in, on the same page. Which one to use:
+
+- **Your own Google account**, if the organiser has put it in the Staff tab
+  ([Add a staff member](#add-a-staff-member)). Use this when you can: the sheet then records
+  that it was you.
+- **The staff username and password**: one pair for the whole team, for the booth phone and
+  for helpers. The organiser gives it to you privately; it is never written in this manual.
+  Do not pass it on.
+
+1. Open https://tasa-photobooth.vercel.app/staff. The page says **Sign in to continue**.
+
+   <img src="img/t00-staff-signin.png" alt="The staff sign-in page: the Username and Password boxes and the Sign in button, then the Sign in with Google button" width="300">
+
+2. Sign in in one of two ways:
+   - Type the **Username** and **Password** and press **Sign in**. Capitals matter in the
+     password, not in the username.
+   - Or press **Sign in with Google**. The next page is the same as the student sign-in page
+     (picture in [Sign in and register](#sign-in-and-register)): press **Sign in with
+     Google** there and choose your account.
+3. The console opens on the **Customers** tab.
+
+   <img src="img/t01-customers.png" alt="The staff console on the Customers tab: the four tabs, the search box, the Walk-in button, the filters and the list of customers" width="760">
+
+**Careful:** 8 wrong passwords from one internet connection lock the password sign-in for 10
+minutes. Everyone on the same Wi-Fi is one connection, so at the booth one person's mistakes
+lock out the whole team. People already signed in are not affected, and a Google account in
+the Staff tab still works. If you are not sure of the password, ask; do not guess.
+
+The staff username and password open only the staff console. To book a slot for yourself,
+sign out and sign in with Google.
+
+If you see **This area is for TASA staff**, the Google account you used is not in the Staff
+tab. The page shows its email: send it to the organiser, or press **Sign out** and use the
+staff username and password.
+
+### The four tabs
+
+| Tab | What it shows |
+| --- | --- |
+| **Customers** | Everyone who registered, newest first. Search, filters, cards, **＋ Walk-in**. |
+| **Slips** | Slips waiting to be checked, earliest slot first. The red number on the tab is how many wait. |
+| **Schedule** | Every slot of a day and who has it. |
+| **Booth day** | The list for the booth, with a button for each person. |
+
+To update a tab now, press **↻** at the right end of the tabs (see
+[When changes show](#when-changes-show)).
+
+On **Schedule**, press a day at the top. Each box is one slot: the time, its state and the
+name. The colour key shows **Confirmed**, **Slip to check**, **Held, unpaid** and **Free**.
+A slot whose slip was rejected shows as **Held, unpaid**. A slot the organiser closed shows
+**Closed** (it is not in the colour key). Press a box with a name to open that person's card.
+
+<img src="img/t05-schedule.png" alt="The Schedule tab: day buttons, the colour key, and one box per slot with the time, the state and the name" width="760">
+
+### Check payment slips
+
+Do this often: a student gets the pass only after you approve.
+
+1. Open **Slips**. The line under **Slips to check** gives the deposit amount and the account
+   name a correct slip shows.
+2. Look at each slip. Press the picture to open it full size. Check:
+   - the **amount** is exactly the deposit;
+   - the money went **to** that account name;
+   - the **date** is recent;
+   - the **reference number** is not on another slip you have seen. Two slips with the same
+     reference are one transfer: approve only one.
+
+   (The practice slips in the pictures are made-up copies, so they share one reference.)
+
+   <img src="img/t02-slips.png" alt="The Slips to check page: the amount and account name at the top, and one card per slip with the picture and the Approve and Reject buttons" width="760">
+
+3. If everything is right, press **✓ Approve**.
+
+   **Careful:** there is no button to take an approval back. If you approve by mistake, see
+   [When something goes wrong](#7-when-something-goes-wrong).
+
+4. If something is wrong, press **Reject…**. Under **Why is the slip rejected? The customer
+   sees this.**, press a ready reason or type your own, then press **Reject slip**. (**Back**
+   closes the box.) For an amount that is too high, follow what the team decided
+   ([Decide as a team](#decide-as-a-team-before-the-event)).
+
+   **Careful:** the student gets the email with your reason at once. Reject only when you are
+   sure, and write the reason in simple words.
+
+   <img src="img/t03-reject.png" alt="The reject box: the question, four ready reasons, the reason text, and the Reject slip and Back buttons" width="760">
+
+After each decision the slip moves to **Just decided** at the top of the page. Each line says
+**Confirmed.** or **Rejected. The slot stays held so they can upload again.**, then what
+happened to the email. On the real site the line is:
+
+- green, **Email sent to …**: the student has the email;
+- red, with the student's WhatsApp number: the email failed. See
+  [When an email was not sent](#when-an-email-was-not-sent).
+
+<img src="img/t04-decided.png" alt="The Just decided list after approving three slips and rejecting one, each with a line about the email" width="760">
+
+In the picture the lines are yellow and say "Email not sent: the site is in email test mode.",
+because it is the practice copy. **Dismiss** removes one line and **Dismiss all** removes the
+rest (when there are red lines, it says **Dismiss all but failed emails** and keeps them). The
+list is cleared when you leave the page. A waiting slip also shows
+on the customer's card, with the same buttons.
+
+### Find a customer and read the card
+
+1. Open **Customers**.
+2. Type part of a name, email, student ID or phone number in the search box, or press a
+   filter: **All**, **Slip to check**, **Confirmed**, **Waiting for deposit** (this includes
+   **Slip rejected**), **No slot**, **At the booth**, **Done**, **No-show / cancelled**.
+3. Press a name to open the card. Press it again to close it.
+
+   <img src="img/t06-customer-card.png" alt="An open customer card: the slot with Deposited, the Arrived and No-show buttons, the contact details, the add-ons asked for, a note, the amount expected at the booth, and the four buttons" width="760">
+
+| Status on the card | Meaning |
+| --- | --- |
+| **No slot yet** | Registered, no slot. |
+| **Waiting for deposit** | Holds a slot, has not sent a slip yet. |
+| **Slip to check** | Sent a slip. It waits on the **Slips** tab. |
+| **Slip rejected** | The slip was rejected. The slot is held while they upload a new one. |
+| **Confirmed** | Deposit approved. The slot is theirs. |
+| **Arrived**, **Shooting**, **Done** | Booth day: waiting at the booth, in the shoot, finished. |
+| **No-show** | Marked as not arrived. |
+| **Cancelled** | Withdrawn by staff. |
+
+Next to the name: **★ Early Bird**, **✓ Deposited** (the deposit is approved), the day and
+time of the slot, and a red **Email not sent** when an email failed. Under the name: the
+program and student ID, or **Walk-in** for someone staff added.
+
+An open card shows, from top to bottom:
+
+- the slot, and the booth buttons (**Arrived**, **No-show**; see
+  [booth day](#check-someone-in));
+- **Payment slip**: the picture (it can take a moment to appear);
+- the Google account, the email for photos, WhatsApp and student ID (**Copy** copies one);
+- **Asked for when registering**: the add-ons, and the student's note;
+- **Expected at the booth**: what they should pay at the booth;
+- four buttons: **Order & payment**, **Change slot** (or **Give a slot**), **Photo email**
+  and **Edit details**;
+- at the bottom: **Registered:** with the date, **Open pass** (opens their pass) and
+  **Withdraw**.
+
+To correct someone's details, use **Edit details**, not the sheet.
+
+### Change or cancel a slot
+
+Use this when a student asks to move (they cannot change a confirmed slot themselves) or no
+longer wants the slot. The site sends no email when you move, give or cancel a slot: tell the
+student yourself.
+
+**To move:**
+
+1. Open the card and press **Change slot**.
+2. Choose the **Day** and a **Free time**. A time marked "(closed to students)" can still be
+   used by staff.
+3. Press **Move to this slot**. (**Close** closes the box.)
+
+<img src="img/t14-change-slot.png" alt="A customer card with the Change slot box open: Day, Free time, the deposit tick box, the Move to this slot and Close buttons, and Cancel this booking" width="760">
+
+A confirmed booking stays confirmed, and a waiting slip stays waiting. For a confirmed
+booking the tick box is already ticked, as in the picture: leave it as it is. For anyone
+else, tick it only when you have seen that the deposit is paid. The old slot becomes free.
+Their booking page and pass show the new time.
+
+**To cancel:**
+
+1. Open the card, press **Change slot**, then **Cancel this booking** at the bottom of the
+   box.
+2. The box asks "Cancel the booking for …? The slot becomes free for others." Press **Yes,
+   cancel booking** (or **Keep it**).
+
+**Careful:** the slot is free for anyone at once. Cancelling gives no money back; refunds are
+a [team decision](#decide-as-a-team-before-the-event).
+
+The person then has **No slot yet**. They can pick a new slot themselves.
+
+**If the person is not coming at all**, press **Withdraw** at the bottom of the card, then
+**Yes, withdraw**. Their slot becomes free and their status is **Cancelled**; their record
+stays. **Bring back** undoes this, but does not give the slot back: give them a slot again.
+
+### Add a walk-in
+
+Use this for a person who did not register on the site.
+
+1. In **Customers**, press **＋ Walk-in**. (While the form is open, this button says
+   **Close**.)
+2. Fill in **Full name**: it is the only box you must fill. Add what else you know. Type
+   WhatsApp with +66 like students do; search finds a number in either form. **Google account
+   email** is optional: if they later sign in with that Google account, they see this
+   booking. If **Email for photos** is empty, the Google account email is used.
+3. Press **Add customer**. The form closes and their card opens, with **No slot yet** and
+   **Walk-in**.
+
+   <img src="img/t09-walk-in.png" alt="The walk-in form: Full name, Student ID, Program, Google account email, Email for photos, WhatsApp, the add-ons, Notes and the Add customer button" width="760">
+
+Then give them a slot (next section), or on booth day press **Arrived** on their card. If the
+site says "Someone is already registered with that email.", search for that email instead.
+
+### Give a slot to someone who paid another way
+
+Use this for someone who cannot book on the site: for example a walk-in, someone who paid the
+deposit to TASA in another way, or someone the site told they changed their slot or uploaded a
+slip too many times.
+
+1. Find the person in **Customers** and open the card. If they are not there, add them first
+   ([Add a walk-in](#add-a-walk-in)).
+2. Press **Give a slot**, and choose the **Day** and a **Free time**.
+3. If you have seen that the deposit is paid, tick **The deposit is already paid — confirm the
+   slot now.** If you leave it empty, the slot is held for 24 hours while they pay on the
+   site.
+4. Press **Put in this slot**.
+
+   <img src="img/t10-give-slot.png" alt="The Give a slot box on a walk-in's card: Day, Free time, the ticked box The deposit is already paid — confirm the slot now, and the Put in this slot button" width="760">
+
+**Careful:** tick the box only when the deposit is really paid. A ticked box makes the booking
+**Confirmed** with **✓ Deposited**, and the deposit is taken off the amount to collect at the
+booth.
+
+### When an email was not sent
+
+Approving or rejecting always saves your decision, even when the email fails. A failed email
+shows as a red line under **Just decided** and as a red **Email not sent** mark on the card.
+The open card has a red box that says what the student does not know yet, with their
+WhatsApp number.
+
+<img src="img/t13-email-failed.png" alt="A customer card with the red Email not sent mark and the red box with the WhatsApp number and the Send the email again button" width="760">
+
+1. Tell the student yourself, for example on WhatsApp: that the slot is confirmed, or that the
+   slip was rejected, why, and until when the slot is held.
+2. Press **Send the email again**. If it works, the red box goes away. If it says "Tried
+   again just now: the email still could not be sent.", tell the maintainer: the email
+   account the site sends from must be checked.
+
+**A student says no email arrived, but the card shows no red mark:** the email was sent. Ask
+them to look in the spam folder. Check the two addresses on the card; fix a wrong one with
+**Edit details**. To give them the pass now, press **Open pass**, copy the page's address and
+send it on WhatsApp.
+
+---
+
+## 4. Staff: on booth day
+
+### Before the booth opens
+
+- Sign in to the staff console on the booth phone before the booth opens. People already
+  signed in are not affected if the password sign-in gets locked.
+- Know who holds the staff password today, and that at least one person can sign in with a
+  Google account from the Staff tab.
+- Charge the phone, and check that its camera opens links from QR codes.
+
+### Open the booth-day list
+
+1. Open https://tasa-photobooth.vercel.app/staff and press **Booth day**.
+2. The page opens on today (or the next booth day). To see another day, press it at the top.
+
+   <img src="img/t12-booth-day-phone.png" alt="The Booth day page on a phone: day buttons, the four counters, and the booked slots with the next button for each person" width="300">
+
+The four numbers are **Still to come** (confirmed, not arrived yet), **Waiting here**,
+**Shooting** and **Done**. **Booked slots** lists everyone with a slot that day, in time
+order, with the status and **To collect …** (or **Paid … of …** once the order is saved).
+
+People whose deposit is not approved yet (for example **Waiting for deposit** or **Slip
+rejected**) are on the list too, but not counted in **Still to come**. Their **To collect**
+has no deposit taken off. Whether they may shoot is a
+[team decision](#decide-as-a-team-before-the-event).
+
+A confirmed person who has not arrived more than 10 minutes after their slot started gets a
+red border and a red **Late** mark. People at the booth with no slot on this day show under
+**At the booth without a slot today**.
+
+### Check someone in
+
+1. The student shows the QR pass. Scan it with the phone camera and open the link: their card
+   opens in **Customers**. (If the phone is not signed in, sign in first; you come back to the
+   card.) You can also press their name in **Booth day**.
+2. Check the card: **Confirmed** with **✓ Deposited** means the deposit is paid. A pass that
+   is not confirmed says so under the QR code, for example "Deposit not paid yet — this slot
+   is not confirmed." or "Slip rejected — this slot is not confirmed."
+3. Press **Arrived**. The row now shows **Arrived**, with **Start shoot** and **Undo**, and
+   **Waiting here** goes up by one.
+
+   <img src="img/t15-after-arrived.png" alt="The Booth day list on a phone after Arrived was pressed for one person: that row shows the status Arrived and the Start shoot and Undo buttons" width="300">
+
+4. Press **Start shoot** when the shoot starts, and **Done** when it ends. The same buttons are
+   on the booth-day row and on the card.
+
+### Take the balance
+
+1. Open the person's card (press their name in **Booth day**) and press **Order & payment**.
+   The form starts from what they asked for when registering.
+2. Correct the numbers with **−** and **+**:
+   - **All prints**: every printed photo they take home. For more prints, raise this number.
+   - **Free prints**: how many of those the package includes. Leave it as it is.
+   - The site charges each print above the free ones as an extra print.
+   - **Luxury frames** and **Minimal frames**.
+   - **Extra time** (each **+** is one unit of extra shooting time) and **External prints**
+     (prints of photos not taken at the booth). Their price is in the Settings tab and is
+     0 ฿ until the organiser sets it.
+3. The box below adds it up and takes off the deposit if it was approved (**Deposit paid**, or
+   **No deposit paid** when it was not). **To collect now** is the money to take.
+
+   <img src="img/t07-order.png" alt="The Order and payment form: the counts, the total less the deposit, To collect now, Paid at the booth with the In full button, Note, and Save order" width="760">
+
+4. Take the money. Type the amount in **Paid at the booth (฿)**, or press **In full**. Add a
+   **Note** if something needs explaining. If the amount is not the amount to collect, a
+   warning says so.
+5. Press **Save order**.
+
+The card now shows **Order saved at the booth** and "Paid at the booth: …", green when paid in
+full and red when less.
+
+### No-show, late and undo
+
+- If a confirmed person does not come, press **No-show**. This does not free their slot.
+- If they come later, press **Undo**, then **Arrived**.
+- **Undo** steps back once: it removes the last step (**No-show**, **Done**, **Start shoot**
+  or **Arrived**).
+- Students are told that if they are more than 10 minutes late, their slot may be given to
+  someone else. The site only shows the **Late** mark; what staff then do is a
+  [team decision](#decide-as-a-team-before-the-event).
+
+### Someone who is not on the list
+
+The booth-day list shows only people with a slot on that day.
+
+1. Search for the person in **Customers** (name, phone, email or student ID).
+2. Found, with a slot on another day or no slot: open the card and press **Arrived**. They then
+   show under **At the booth without a slot today**.
+3. Not found: add them with **＋ Walk-in**, then press **Arrived**.
+
+---
+
+## 5. After the shoot: sending the photos
+
+### How it works
+
+Each customer gets one email with the link to their own Google Drive folder of photos.
+
+- **The main photos folder.** One folder in Google Drive holds all the photos. The organiser
+  makes it once and connects it to the site ([Photos folder](#photos-folder)).
+- **One folder per customer, made by the team.** After the shoot, the person who uploads a
+  customer's photos makes a new folder **directly inside the main photos folder** (not inside
+  another folder) and puts the photos in it. The site never makes or changes folders.
+- **The folder's name.** Use the customer's full name exactly as on their card, for example
+  `Mali Srisuk`. Capitals do not matter, and words after the name are fine
+  (`Mali Srisuk 20 Jan`). Do not use a nickname or only the first name.
+- **The link.** The site finds the folder by its name and puts the folder's link into the
+  email. The customer opens that link, so the folder must be shared with them.
+
+### Share a customer's folder
+
+In Google Drive:
+
+1. Right-click the customer's folder → **Share** → **Share**.
+2. Under **General access**, change **Restricted** to **Anyone with the link**. Keep the role
+   **Viewer**.
+3. Press **Done**.
+
+Share each customer's folder on its own. Do not change the sharing of the main photos folder.
+To test the link, open it in a private (incognito) browser window: if you see the photos
+there, the customer can too.
+
+### Send the email
+
+The email text is in the Settings tab of the sheet. Where the link goes, it has the
+placeholder `[GG drive link]`. When the site finds the customer's folder, it puts the
+folder's link in place of `[GG drive link]`.
+
+1. Find the customer in **Customers** (the **Done** filter helps) and open the card.
+2. Press **Photo email**. The site fills in **To**, **Subject** and **Message**, and looks for
+   the customer's folder. The first line of the form says what it found:
+   - "✓ Drive folder found: “…”. Check it is the right person before sending." The link is in
+     the message.
+   - A red line: no folder. See [No folder found](#no-folder-found).
+
+   <img src="img/t08-photo-email.png" alt="The photo email form in the practice copy: the red line No photos folder is set yet, To with two addresses, Subject, the Message with [GG drive link] still in it, the red warning about it, and the Send email button, which cannot be pressed yet" width="760">
+
+   The practice copy in the picture had no photos folder, so the red line says "No photos
+   folder is set yet (drive_parent_folder_id in the Settings tab).", the message still has
+   `[GG drive link]`, and **Send email** is pale because it cannot be pressed.
+
+3. Check before you send:
+   - The folder named in the first line is this customer. Open the link in the **Message**
+     and look at the photos.
+
+     **Careful:** the site picks the folder whose name is closest to the customer's name. If
+     the customer's own folder is missing or named differently, a folder that shares one
+     word (for example the same first name) can be picked. Never send without opening the
+     folder.
+
+   - **To** has the customer's email for photos and their Google account, separated by a
+     comma.
+   - **Subject** comes from the Settings tab, for example "TASA-Snap-Studio - Mali Srisuk".
+     Read it and the **Message**.
+4. Press **Send email**. The form says "Sent to …" and the button says **Done ✓**. On the card
+   the button becomes **Photo email ✓**.
+
+**A second email.** If the customer already has one, the form says "A photo email was already
+sent on … by …". Send another only for a reason, for example a wrong link the first time.
+
+### No folder found
+
+**While `[GG drive link]` is in the message**, a red warning says "The placeholder [GG drive
+link] is still in the message. Replace it with the Drive link before sending." and **Send
+email** cannot be pressed. The red line at the top says why there is no link:
+
+- "No Drive folder is named like this customer yet. Paste the link yourself, or create the
+  folder and look again." Make or rename the customer's folder as in
+  [How it works](#how-it-works), share it, then press **Look again**. Or paste the link
+  yourself (below).
+- "No photos folder is set yet (drive_parent_folder_id in the Settings tab)." or "The photos
+  folder could not be read. …": the organiser must connect the main photos folder
+  ([Photos folder](#photos-folder)). Meanwhile, paste the link yourself.
+
+**To paste the link yourself:** in Google Drive, right-click the customer's folder →
+**Share** → **Copy link**. In the **Message**, select the words `[GG drive link]` and paste.
+
+### The wrong folder was found
+
+1. In the **Message**, select the whole wrong link and delete it.
+2. In Google Drive, right-click the right folder → **Share** → **Copy link**, and paste it
+   where the wrong link was.
+3. Open the new link to check it, then send.
+4. Rename the customer's folder to their name as on the card, so the site finds it next time.
+
+---
+
+## 6. Organiser: running the sheet
+
+### Open the sheet
+
+Open the Database sheet from your Google Drive (see the [Hand-over card](#hand-over-card) if
+you cannot). The tab names are at the bottom of the screen; press one to open it.
+
+| Tab | What it holds | Who edits it |
+| --- | --- | --- |
+| **Settings** | Prices, PromptPay details, email texts, open or closed. Columns: `key`, `value`, `description`. | You |
+| **Slots** | One row per time slot. Columns: `date`, `time`, `open`. | You |
+| **Staff** | The Google accounts allowed into the staff console. Columns: `email`, `name`. | You |
+| **Customers** | One row per person. | Only the site |
+| **Bookings** | One row per slot booking, with its status. | Only the site |
+| **Slips** | The payment slip pictures, stored as text. | Only the site |
+
+After an edit, check the result on the site ([When changes show](#when-changes-show)).
+
+### The Settings tab
+
+Each row is one setting: its name is in column `key`, what it is in `description`. Change
+only the `value` column.
+
+| Setting (`key`) | What to put in `value` |
+| --- | --- |
+| `registration_open` | `yes` to open, `no` to close ([details](#open-and-close-registration)). |
+| `package_price`, `package_description` | The price and what the package includes. |
+| `deposit_amount` | The deposit paid when booking. |
+| `price_minimal_frame`, `price_luxury_frame`, `price_extra_print` | Add-on prices. |
+| `price_extra_time`, `price_external_print` | Booth-day extras. 0 until you set them. |
+| `promptpay_account_name`, `promptpay_qr_image` | The account name students should see, and where the QR picture is ([PromptPay QR](#promptpay-qr)). |
+| `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
+| `drive_parent_folder_id` | The main photos folder ([Photos folder](#photos-folder)). |
+| `early_bird_cutoff` | Optional: registrations up to this time get **★ Early Bird**. |
+
+You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
+give an unpaid slot), `late_minutes` (10), `included_prints` (1) and the `email_…` texts. In
+the email texts, keep the words in `{braces}` and `[GG drive link]`: the site fills them in.
+
+- **Numbers:** type digits only, for example `150`, not `150 baht` or `1,500`. If the site
+  cannot read a number, it quietly uses its own built-in number instead. So after every
+  change, open the home page and check the prices.
+- **`early_bird_cutoff`:** copy this example and change only the date and time:
+  `2027-01-10T23:59:59+07:00`. The `+07:00` at the end means Bangkok time; keep it.
+
+### PromptPay QR
+
+`promptpay_qr_image` tells the site where the QR picture is:
+
+- A value that starts with `/`, such as `/promptpay.jpg`, is a picture that is part of the
+  site itself. Only the maintainer can replace it.
+- Or use a picture on Google Drive, without the maintainer:
+  1. Save the TASA account's PromptPay QR as a picture (bank apps can show and save the QR
+     for receiving money). Upload it to Google Drive.
+  2. Right-click it → **Share** → **Share**. Under **General access** choose **Anyone with
+     the link**, then **Done**.
+  3. Right-click it → **Share** → **Copy link**. The link looks like
+     `https://drive.google.com/file/d/FILE_ID/view?…`. `FILE_ID` is the part between `/d/`
+     and `/view`.
+  4. In `value`, type `https://lh3.googleusercontent.com/d/` followed by that `FILE_ID`.
+     A normal Drive link does not work here.
+
+**Careful:** a wrong QR sends deposits to the wrong account. After any change, open the pay
+page (in a test booking), scan the QR with your banking app, and check the account name the
+app shows. You can stop there, before paying.
+
+### Photos folder
+
+The site reads the main photos folder with its service account. Set it up once:
+
+1. Open the sheet and press **Share**. In the list of people, find the address that ends in
+   `iam.gserviceaccount.com`, and copy it. Close the box without changing anything.
+2. In Google Drive, make a new folder for the photos.
+3. Right-click it → **Share** → **Share**. Paste the address, choose **Viewer**, and
+   confirm.
+4. Open the folder. Its address in the browser ends with `/folders/` and a long code. Copy
+   the code.
+5. In the Settings tab, paste the code in the `value` of `drive_parent_folder_id`.
+
+The team then makes the customers' folders inside it ([How it works](#how-it-works)).
+
+### Add a staff member
+
+1. Open the sheet and press the **Staff** tab at the bottom.
+2. In the first empty row, type the Google account they sign in with under `email` (for
+   example an address that ends in `@gmail.com`), and their name under `name`.
+3. About 5 seconds later, they open (or reload) https://tasa-photobooth.vercel.app/staff and
+   sign in with Google.
+
+Anyone on this list can see every customer's details and slips, so keep it short and delete
+the row when someone leaves the team. Put at least the organisers' Google accounts here: then
+there is always a second way in if the password sign-in is locked.
+
+### The staff username and password
+
+The pair is not in the sheet. The outgoing team hands it over privately, and the
+[Hand-over card](#hand-over-card) says where it is kept. Give it to each staff member in a
+private message. Never put it in the sheet, a group chat or a shared document.
+
+**Change the password** when someone leaves the team, after the event, and whenever it may
+have leaked. This is a job for the maintainer, on vercel.com:
+
+1. Open the project of the site → **Settings** → **Environment Variables**.
+2. Find `STAFF_PASSWORD` and press **Edit**.
+3. Type a new value made by a computer: long and random, at least 12 characters, with no
+   words, names or years. (A password manager can make one. With fewer than 12 characters
+   the password sign-in switches off.)
+4. Press **Save**.
+5. Open **Deployments**, then the latest one, and press **Redeploy**. The new password works
+   when this finishes.
+
+Everyone who signed in with the old password is signed out at once. Then update the place
+where the team keeps the password, and tell the staff privately. (The username is
+`STAFF_USER`, changed the same way. Older copies of the site keep the old password, so keep
+Vercel's **Deployment Protection** on, as the README says.)
+
+### Add or close slots
+
+In the **Slots** tab, one row is one slot: `date` typed like `2027-01-20`, `time` like `08:30`
+(24-hour clock: 1:30 PM is `13:30`), and `open` as `yes` or `no`.
+
+- Add a row to add a slot.
+- Set `open` to `no` to hide a slot from students. Staff can still put someone in it.
+- Before you change or delete a row, look at that slot on **Schedule**. If it shows a name,
+  someone has booked it: move them first with [Change slot](#change-or-cancel-a-slot) and
+  tell them.
+- A row the site cannot read is skipped without a warning. After editing, check every day on
+  **Schedule**.
+
+### Rules for editing the sheet safely
+
+The site finds a person's row in **Customers**, **Bookings** or **Slips** and then writes to
+it. If the rows move in that moment, the write lands on someone else's row.
+
+**Careful:** in Customers, Bookings and Slips, never sort, insert or delete rows, and never
+move columns, while the site is in use.
+
+- To see the data sorted or filtered, use **Data → Filter views → Create new filter view**. It
+  changes only what you see. The normal sort and filter change the sheet for everyone.
+- Do not change what the site wrote, above all the code columns such as `id` and `status`.
+  Fix details with **Edit details** and free a slot with **Cancel this booking**, in the staff
+  console. Never delete a row to free a slot.
+- Add your own columns only to the right of the existing ones. Keep row 1 (the headers) as it
+  is in every tab.
+- The sheet warns you before you change Customers, Bookings or Slips, or row 1 of the other
+  tabs. If you did not mean to change anything, cancel.
+- Keep the sheet's sharing **Restricted**: only the team and the service account. It holds
+  names, phone numbers and payment slips.
+
+### Open and close registration
+
+In the Settings tab, type exactly `yes` in the `value` of `registration_open` to open, and
+`no` to close. Do not delete this row: without it, the site counts registration as open.
+
+While it is closed, the home page says "Registration is closed right now." Nobody can
+register, pick or change a slot on the site. A student who already holds a slot can still
+upload a slip, and staff can still give slots.
+
+**Busy days.** Google lets the site read the sheet only about 60 times a minute, for
+everyone together. Each student needs a few reads, so a few hundred students spread over an
+hour is fine, but a hundred in the same few minutes is not: some will see "The system is
+busy right now". So do not send the link to everyone at the same minute. Send it to one
+group first (for example one program or one class), and to the next group a little later.
+For a bigger limit, the maintainer must ask Google at least a week ahead
+([README: Busy days](https://github.com/Natawat-d/TASA_Photobooth_Jan27#busy-days-googles-limit)).
+
+### Decide as a team before the event
+
+The site does not decide these. Agree on them and tell every staff member:
+
+- **Refunds:** whether a deposit is paid back when a booking is cancelled, after a no-show,
+  or after a slip was approved by mistake; and who pays it back.
+- **No approved deposit:** whether someone with **Waiting for deposit** or **Slip rejected**
+  may shoot if they pay the full price at the booth.
+- **Late arrivals:** what staff do when someone is more than 10 minutes late.
+- **Wrong amount:** what to do with a slip that shows more than the deposit.
+- **Place and hours:** where the booth is and when it opens each day. Tell students; the site
+  does not show it.
+- **Extras:** how long one unit of **Extra time** is, and the prices of Extra time and
+  External prints.
+- **People:** who checks slips and how often; who makes the customers' photo folders and by
+  when; who holds the booth phone and the staff password each day.
+
+### First jobs for a new organiser
+
+**At hand-over (13 December 2026)** the site and the sheet are like this:
+
+- Registration is **open**: the outgoing team opened it on 13 December 2026.
+- `deposit_amount` is 150. `promptpay_account_name` is set. `promptpay_qr_image` is
+  `/promptpay.jpg`, a picture that is part of the site.
+- `contact` is empty.
+- The **Staff** tab is empty: only the staff username and password open the staff console.
+- The **Slots** tab holds 96 placeholder slots on 20, 21 and 22 January 2027. Nobody has
+  checked them against the real booth times yet.
+
+Do these in order:
+
+1. Get **Editor** access to the sheet ([Hand-over card](#hand-over-card)).
+2. **Staff tab:** add your own Google account and the other organisers' first, then the staff
+   ([Add a staff member](#add-a-staff-member)).
+3. **Slots:** check the placeholder slots against the real dates and times, and fix them
+   ([Add or close slots](#add-or-close-slots)). Registration is open, so look on **Schedule**
+   for slots that already have a name before you change anything.
+4. **Contact:** fill in `contact`, for example the TASA WhatsApp or LINE.
+5. **Prices:** check the prices and the deposit on the home page.
+6. **Sharing:** press **Share** on the sheet and look at **General access**. It must say
+   **Restricted**. If it says **Anyone with the link**, change it to **Restricted**.
+7. Agree on the list in [Decide as a team](#decide-as-a-team-before-the-event).
+8. **One test booking** from start to finish with your own Google account, before you share
+   the link: register, pick a slot, scan the QR with your banking app and check the account
+   name (you can stop before paying), upload any picture as the slip, approve it on
+   **Slips**, check that the email arrives, and open the pass. Then press **Withdraw** and
+   **Yes, withdraw** on your card. Your test stays in the sheet as **Cancelled**; that is
+   fine, do not delete the row.
+9. Share the link, group by group ([Busy days](#open-and-close-registration)).
+10. Before the first photo email: set up the [Photos folder](#photos-folder).
+
+After the event, follow
+[README: After the event](https://github.com/Natawat-d/TASA_Photobooth_Jan27#after-the-event):
+keep a private copy of the sheet if the association needs a record, delete the rows of the
+Slips tab (keep row 1), and empty the Staff tab. Then have the
+[staff password changed](#the-staff-username-and-password).
+
+---
+
+## 7. When something goes wrong
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| "The system is busy right now. Please try again in a few seconds." | Too many people at the same minute. | Wait up to a minute and try again. If it happens often, share the link in groups ([Busy days](#open-and-close-registration)). |
+| "You are doing that too often. Please wait a minute, then try again." | One account changed its registration, slot or slip more than 10 times in a minute. | Wait one minute, then try again. |
+| A page that says **Something went wrong**, with **Try again** | The page could not load. | Press **Try again** after a few seconds. If it keeps happening, tell the maintainer. |
+| A student says they paid, but the slot is gone | The time ran out before the slip was sent, and the slot went back to everyone. | Ask them to sign in, press **Pick a slot again**, choose a slot and upload the same slip. If they cannot, check their payment and [give a slot](#give-a-slot-to-someone-who-paid-another-way) with the box ticked. |
+| A slip was approved by mistake | There is no button to take an approval back. The student already has the confirmation email. | On the card: **Change slot** → **Cancel this booking** → **Yes, cancel booking**. At once: **Give a slot**, the same time, box empty, **Put in this slot**. The slot is free between the two steps, so be quick; if someone takes it, choose another time. It is now held 24 hours for a new slip. Tell the student yourself. |
+| A slip was rejected by mistake | The student got the rejection email. The slot is still held for 24 hours. | Ask the student to press **Upload a new slip** and send the same slip again. Then approve it. |
+| A red **Email not sent** mark, or a red line in **Just decided** | Your decision is saved, but the student was not told. | Tell the student yourself, then press **Send the email again** ([details](#when-an-email-was-not-sent)). |
+| A student says no email arrived | The email went to spam, or to a wrong address. | See [When an email was not sent](#when-an-email-was-not-sent), last part. |
+| A student cannot sign in: "That Google account could not be used. Please try another one." | Google did not accept that account. | Ask them to use another Google account. |
+| A student cannot sign in: "Sign-in is not set up correctly", or Google says "access blocked" | The site's sign-in setup has a problem. | Tell the maintainer. Meanwhile [add the student as a walk-in](#add-a-walk-in) with their Google account email and give them a slot. |
+| Someone at the booth is not on the **Booth day** list | The list shows only people with a slot on that day. | [Someone who is not on the list](#someone-who-is-not-on-the-list). |
+| A staff member sees **This area is for TASA staff** | Their Google account is not in the Staff tab. | Add the exact email shown on that page to the Staff tab; about 5 seconds later they reload the page. Or they sign out and use the staff username and password. |
+| "Wrong username or password." on the staff page | The username or password is not right. | Capitals matter in the password, not in the username. If the password was changed, ask the organiser for the new one. |
+| "Too many wrong tries. Please wait 10 minutes, then try again." | 8 wrong tries from one internet connection (one Wi-Fi). | Wait 10 minutes. People already signed in are not affected, and a Google account in the Staff tab still works. |
+| The staff page has no **Username** and **Password** boxes | The shared sign-in is switched off. | Use a Google account from the Staff tab, and tell the maintainer. |
+| "That pass does not belong to anyone in the sheet." after scanning | The code on that pass matches nobody. | Search for the person by name in **Customers**. |
+| "You have uploaded a slip too many times" or "You have changed your slot too many times" | One account can upload at most 10 slips and book at most 40 times. | Check their payment and [give a slot](#give-a-slot-to-someone-who-paid-another-way). |
+| "This picture could not be opened" or "This picture is too detailed to upload" | The site could not read the slip picture. | Ask the student to choose a screenshot of the slip. |
+| "The PromptPay QR is not on the site yet.", or a broken QR picture on the pay page | `promptpay_qr_image` is empty or wrong. | Organiser: fix it ([PromptPay QR](#promptpay-qr)). |
+| A slot is missing on the site | The site cannot read its row, or `open` is not `yes`. | Check the row in the Slots tab ([Add or close slots](#add-or-close-slots)). |
+| "No photos folder is set yet" or "The photos folder could not be read" | The main photos folder is not connected. | Organiser: [Photos folder](#photos-folder). |
+| "The … tab is missing the column …" | Someone changed row 1 of a tab. | Put the header back as it was, or tell the maintainer. |
+| A red line under the tabs ending "The list below may be out of date." | The console could not update the list. | Wait, then press **↻**. |

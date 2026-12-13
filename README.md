@@ -320,6 +320,24 @@ and the site's own writes are not affected. Their descriptions start with `TASA 
 which is how the script knows not to add them twice. A sheet set up with an older version
 has none: run the command once more to add them.
 
+### Rebuilding the manual's PDF
+
+The manual is written in [docs/manual/README.md](docs/manual/README.md). The PDF beside it is
+made from that file, so make it again after every edit. You need Node.js and Google Chrome:
+
+```bash
+cd docs/manual/tools
+npm install
+npm run build        # writes out/manual.html
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new \
+  --no-pdf-header-footer --print-to-pdf="$PWD/../TASA-photo-booth-manual.pdf" \
+  "file://$PWD/out/manual.html"
+```
+
+On Windows or Linux, use the path of Chrome on that computer. The pictures are in
+`docs/manual/img`; they come from a practice copy of the site (the `test_` tabs) with made-up
+people, never from real customers.
+
 ### Deploy
 
 The Vercel project's root directory is `apps/web`.

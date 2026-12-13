@@ -1,0 +1,12 @@
+{
+  "name": "tasa-manual-tools",
+  "private": true,
+  "type": "module",
+  "description": "Turns docs/manual/README.md into the page that Chrome prints to PDF.",
+  "scripts": {
+    "build": "node build-manual.mjs ../README.md out"
+  },
+  "dependencies": {
+    "marked": "^15.0.12"
+  }
+}
