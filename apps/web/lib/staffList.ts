@@ -1,6 +1,7 @@
 // Searching and grouping the customer list in the staff console. Pure.
 
 import { readRefNo } from "./deposit";
+import { paidOf } from "./orderPay";
 import { shootMinutesFor } from "./products";
 import { parseIsoMs, slotStartMs, todayBangkok } from "./time";
 import type { Settings, Status } from "./types";
@@ -19,14 +20,16 @@ export type Payment = { state: "open" | "unpaid" | "part" | "paid"; owed: number
 export function paymentOf(c: StaffCustomer): Payment {
   if (!c.order_saved_at) return { state: "open", owed: c.balance.due };
   const due = c.balance_due;
-  if (c.balance_paid >= due) return { state: "paid", owed: 0 };
-  return { state: c.balance_paid > 0 ? "part" : "unpaid", owed: due - c.balance_paid };
+  const paid = paidOf(c);
+  if (paid >= due) return { state: "paid", owed: 0 };
+  return { state: paid > 0 ? "part" : "unpaid", owed: due - paid };
 }
 
 /** `statuses` narrows by step of the journey; `also`, when given, must hold as well. */
 export const FILTERS: { key: FilterKey; label: string; statuses: Status[] | null; also?: (c: StaffCustomer) => boolean }[] = [
   { key: "all", label: "All", statuses: null },
-  { key: "slips", label: "Slip to check", statuses: ["slip_submitted"] },
+  // A deposit slip, or a slip for the rest of the order
+  { key: "slips", label: "Slip to check", statuses: null, also: (c) => c.status === "slip_submitted" || c.pay_status === "waiting" },
   { key: "confirmed", label: "Confirmed", statuses: ["confirmed"] },
   { key: "unpaid", label: "Waiting for deposit", statuses: ["slot_held", "slip_rejected"] },
   { key: "no_slot", label: "Not booked", statuses: ["registered"] },
@@ -96,10 +99,10 @@ export function boothExtras(list: StaffCustomer[], day: string): StaffCustomer[]
     .sort((a, b) => a.arrived_at.localeCompare(b.arrived_at) || a.name.localeCompare(b.name));
 }
 
-/** What was saved as paid at the booth on a day, and by how many people. */
+/** What was paid for orders on a day, at the booth or by an approved slip, and by how many people. */
 export function collectedOn(list: StaffCustomer[], day: string): { amount: number; people: number } {
-  const payers = list.filter((c) => c.balance_paid > 0 && c.paid_at.slice(0, 10) === day);
-  return { amount: payers.reduce((sum, c) => sum + c.balance_paid, 0), people: payers.length };
+  const payers = list.filter((c) => paidOf(c) > 0 && c.paid_at.slice(0, 10) === day);
+  return { amount: payers.reduce((sum, c) => sum + paidOf(c), 0), people: payers.length };
 }
 
 /** A confirmed customer who has not arrived although their slot started more than `lateMinutes` ago. */

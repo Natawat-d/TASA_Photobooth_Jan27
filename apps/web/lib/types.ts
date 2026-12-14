@@ -104,7 +104,23 @@ export type Customer = {
   /** The station staff last moved them to: a station id, "finished", or empty. See `placeOf`. */
   station: string;
   station_at: string;
+  /**
+   * The rest of the order paid by PromptPay: the latest slip the customer sent for it, the
+   * amount it should show (what they owed when they sent it), and what staff decided.
+   */
+  pay_slip_id: string;
+  pay_amount: number;
+  pay_status: OrderSlipStatus;
+  pay_sent_at: string;
+  pay_reason: string;
+  pay_decided_by: string;
+  pay_decided_at: string;
+  /** Every approved slip for the order, added up. Kept apart from `balance_paid`, which staff type. */
+  paid_transfer: number;
 };
+
+/** Where the latest slip for the rest of the order stands. Empty until one is sent. */
+export type OrderSlipStatus = "" | "waiting" | "approved" | "rejected";
 
 /** A prop or a pose the team offers. One row of the Choices tab, without its picture. */
 export type ChoiceKind = "prop" | "pose";

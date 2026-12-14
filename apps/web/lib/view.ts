@@ -4,13 +4,14 @@
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { choiceImageUrl } from "./choices";
 import { earlyBirdOf, needsDeposit, type EarlyBird } from "./deposit";
+import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, type Product, type ProductInfo } from "./products";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, slotStartMs } from "./time";
-import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, Place, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
+import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -170,6 +171,8 @@ export type MyView = {
   /** What students can book now: the studio session, and the outdoor one when it is open. */
   products: ProductInfo[];
   early_bird: EarlyBird;
+  /** The order staff saved at the booth and the money for it; null before they register. */
+  payment: OrderPayment | null;
 };
 
 export function findByEmail(snap: Snapshot, email: string): Customer | null {
@@ -181,7 +184,7 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
   const start = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings), products: productsOnOffer(snap.settings) };
   const c = findByEmail(snap, email);
-  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs) };
+  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const product = claim?.product ?? "studio";
   const base = { ...start, product: productInfo(snap.settings, product) };
@@ -203,8 +206,10 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
     },
     status: deriveStatus(c, claim, nowMs),
     booking: forStudent(toBooking(claim, snap.settings)),
-    estimate: computeBalance(pricesFor(snap.settings, product), startingOrder(snap.settings, c, product), claim?.status === "confirmed"),
+    // Once staff save an order at the booth, that order; before, what they asked for.
+    estimate: computeBalance(pricesFor(snap.settings, product), savedOrder(snap.settings, c, product), claim?.status === "confirmed"),
     early_bird: earlyBirdOf(snap.settings, claim, nowMs),
+    payment: orderPaymentOf(c),
   };
 }
 
@@ -270,6 +275,9 @@ export type PassView = {
   photos_sent: boolean;
   /** Whether the live queue board is on, so the page can link to it. */
   board_open: boolean;
+  /** What is still owed for the order staff saved, and where their slip for it stands. */
+  owed: number;
+  order_slip: OrderSlipStatus;
 };
 
 /** What the QR pass shows. Reached by a secret code, so it carries no contact details. */
@@ -299,6 +307,8 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     has_choices: offered,
     photos_sent: Boolean(c.photo_email_sent_at),
     board_open: snap.settings.board_open,
+    owed: owedOf(c),
+    order_slip: c.pay_status,
   };
 }
 
@@ -401,7 +411,7 @@ export function staffView(snap: Snapshot, nowMs: number): StaffView {
     settings: snap.settings,
     customers: snap.customers.map((c) => staffCustomer(snap, c, nowMs, live)),
     slots,
-    slips_waiting: slots.filter((s) => s.state === "submitted").length,
+    slips_waiting: slots.filter((s) => s.state === "submitted").length + snap.customers.filter((c) => c.pay_status === "waiting").length,
     choices: snap.choices.map(toChoiceView),
     stations: live.map(toStationView),
     // A second check-out someone typed into the sheet is not in use either, but it is not

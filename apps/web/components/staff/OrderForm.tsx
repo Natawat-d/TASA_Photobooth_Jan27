@@ -31,6 +31,8 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
 
   const deposited = c.booking?.status === "confirmed";
   const balance = computeBalance(pricesFor(settings, c.booking?.product ?? "studio"), order, deposited);
+  // Approved transfer slips are already paid; the box below is for money taken at the booth.
+  const toCollect = Math.max(0, balance.due - c.paid_transfer);
   const paidNumber = Number(paid) || 0;
 
   const save = async () => {
@@ -79,10 +81,16 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
             <span>{deposited ? "Deposit paid" : "No deposit paid"}</span>
             <span className="tabular-nums">− {baht(balance.deposit)}</span>
           </li>
+          {c.paid_transfer > 0 && (
+            <li className="flex justify-between text-emerald-700">
+              <span>Paid by transfer slip</span>
+              <span className="tabular-nums">− {baht(c.paid_transfer)}</span>
+            </li>
+          )}
         </ul>
         <p className="mt-2 flex items-baseline justify-between border-t border-[var(--tasa-cream-deep)] pt-2 font-bold text-[var(--tasa-navy)]">
           <span>To collect now</span>
-          <span className="text-2xl tabular-nums text-[var(--tasa-red)]">{baht(balance.due)}</span>
+          <span className="text-2xl tabular-nums text-[var(--tasa-red)]">{baht(toCollect)}</span>
         </p>
       </div>
 
@@ -93,7 +101,7 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
           </label>
           <div className="mt-1 flex gap-2">
             <input id={`${c.id}-paid`} inputMode="numeric" value={paid} onChange={(e) => setPaid(e.target.value.replace(/\D/g, ""))} placeholder="0" className={inputClass} />
-            <button type="button" onClick={() => setPaid(String(balance.due))} className={`${btn.small} shrink-0`}>
+            <button type="button" onClick={() => setPaid(String(toCollect))} className={`${btn.small} shrink-0`}>
               In full
             </button>
           </div>
@@ -106,9 +114,14 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
         </div>
       </div>
 
-      {paidNumber > 0 && paidNumber !== balance.due && (
+      {paidNumber > 0 && paidNumber !== toCollect && (
         <Notice tone="warn" className="mt-2">
-          The amount paid ({baht(paidNumber)}) is not the amount to collect ({baht(balance.due)}).
+          The amount paid ({baht(paidNumber)}) is not the amount to collect ({baht(toCollect)}).
+        </Notice>
+      )}
+      {c.pay_status === "waiting" && (
+        <Notice tone="warn" className="mt-2">
+          {c.name || "The customer"} sent a transfer slip for {baht(c.pay_amount)}. Check it on this card or in Slips before you take money, so they do not pay twice.
         </Notice>
       )}
       {error && (

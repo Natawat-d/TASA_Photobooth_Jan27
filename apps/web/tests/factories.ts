@@ -70,6 +70,14 @@ export function makeCustomer(over: Partial<Customer> = {}): Customer {
     picked_at: "",
     station: "",
     station_at: "",
+    pay_slip_id: "",
+    pay_amount: 0,
+    pay_status: "",
+    pay_sent_at: "",
+    pay_reason: "",
+    pay_decided_by: "",
+    pay_decided_at: "",
+    paid_transfer: 0,
     ...over,
   };
 }

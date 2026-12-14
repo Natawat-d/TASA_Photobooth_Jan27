@@ -291,6 +291,24 @@ the booth. If you do not choose, TASA staff ask you at the booth.
 4. When the pass says "It is your turn at the camera. Smile!", it is your turn.
 5. After the last station the pass says "All done." Your photos come by email.
 
+### Pay for your order at the booth
+
+When TASA staff save your order at the booth (for example a frame or an extra print), your
+booking page shows **Your order, as saved at the booth** instead of the estimate, and at the
+top **Payment for your order** with what is **Still to pay**. Your pass says it too.
+
+<img src="img/s15-order-owed.png" alt="The top of the booking page: Payment for your order, Still to pay 229 baht, the line that staff saved the order, and the button Pay 229 baht by PromptPay, above the confirmed slot" width="300">
+
+You can pay the staff at the booth, or by PromptPay:
+
+1. Press **Pay … ฿ by PromptPay**.
+2. Pay the amount shown with your banking app, by the QR code, and check the account name.
+3. Press **Choose a picture**, choose the screenshot of the slip, and press **Send my slip**.
+
+Your booking page then says **Slip received — being checked**. When TASA accepts it, it says
+**Paid in full ✓**. If the slip is not accepted, the page says why: press **Upload a new
+slip** and send the right one. No email is sent about this slip: look at your booking page.
+
 ### If the slip is rejected
 
 You get an email with the reason. Your booking page says **We could not accept your slip.**
@@ -368,7 +386,7 @@ staff username and password.
 | Tab | What it shows |
 | --- | --- |
 | **Customers** | Everyone who registered, newest first. Search, filters, cards, **＋ Walk-in**. |
-| **Slips** | Slips waiting to be checked, earliest slot first. The red number on the tab is how many wait. |
+| **Slips** | Slips waiting to be checked: deposit slips, earliest slot first, and [slips for the order](#check-a-slip-for-the-order). The red number on the tab is how many wait. |
 | **Schedule** | Every slot of a day and who has it, for one session at a time. |
 | **Booth day** | The booth's day as a list: who is shooting now, who is next, who to phone, and a row for each person with their button, their money and their photos. |
 | **Stations** | The booth's day as a board: one column for each station and one card for each customer. Also where you [set up the stations](#set-up-the-stations). |
@@ -757,8 +775,8 @@ From top to bottom, the page shows:
   the screen is today.
 - Four numbers: **Still to come** (confirmed, not arrived yet), **Waiting here**, **Shooting**
   and **Done**.
-- "Paid at the booth on this day: …": the money saved as paid on that day, and from how many
-  people. Beside it, **Done, not paid** and **Photos to send** open those lists
+- "Paid at the booth on this day: …": the money saved as paid on that day, typed in or by an
+  approved slip for the order, and from how many people. Beside it, **Done, not paid** and **Photos to send** open those lists
   ([After the booth closes](#after-the-booth-closes)).
 - **At the booth without a slot today**: people at the booth with no slot on this day. They
   stay listed after they are done.
@@ -1043,13 +1061,44 @@ button **See the live queue board** on their pass. Staff find the link at the to
 5. Press **Save order**.
 
 The card now shows **Order saved at the booth** and "Paid at the booth: …", green when paid in
-full and red when less. On **Booth day** the row shows **Paid … ฿** in green, or **Owes … ฿**
+full and red when less.
+
+**Saving the order tells the customer.** Their booking page and their pass now show the saved
+order and what is **Still to pay**, and offer to pay it by PromptPay. Nothing else happens: no
+email, and no money moves by itself. If they pay by PromptPay, their slip appears on the
+**Slips** tab ([Check a slip for the order](#check-a-slip-for-the-order)). So when you add
+something, either take the money and type it in **Paid at the booth**, or tell them to pay
+by PromptPay on their phone. Do not do both: if a slip for the order is waiting, the form says
+so in yellow. On **Booth day** the row shows **Paid … ฿** in green, or **Owes … ฿**
 or **Not paid · … ฿** in red, and the amount is counted in "Paid at the booth on this day".
 
 **Paid** and **Owes** compare the money with the amount that was due when the order was
 saved. After a change that alters the price (a new slot, a withdrawal, new prices in the
 Settings tab), open **Order & payment** and save the order again. A payment counts on the
 day it was first saved: correcting the order on a later day does not move it to that day.
+
+### Check a slip for the order
+
+A customer who pays the rest of their order by PromptPay sends a slip from their phone. It
+appears in two places: under **Slips for the order** on the **Slips** tab, and on their card
+(the card's head says **Order slip to check**; the booth-day row says **Slip to check**).
+
+<img src="img/t27-order-slips.png" alt="The Slips tab with Slips for the order: a card with the customer's name, reference number, the line Slip for the order, should show 229 baht, the slip picture, and the Approve and Reject buttons" width="760">
+
+1. Check the slip as you check a deposit slip
+   ([Check payment slips](#check-payment-slips)), but against the amount after "Slip for the
+   order · should show": what they owed when they sent it.
+2. Press **✓ Approve**. The amount counts as paid: the card shows "by transfer slip: … ฿",
+   **Order & payment** shows **Paid by transfer slip**, and the booth-day row shows **Paid**.
+   The customer's page says **Paid in full ✓**.
+3. If it is wrong, press **Reject…**, choose or type the reason, and press **Reject slip**. The
+   customer sees the reason on their page and can send a new slip. Nothing they owe changes.
+
+(The practice slip in the picture shows 150 ฿, so a real slip like it would be rejected.)
+
+No email is sent for these slips. If the order was changed after the slip was sent, the card
+says so in yellow, with what they owe now: approving adds the amount on the slip, and the rest
+is still owed.
 
 ### No-show, late and undo
 
@@ -1598,6 +1647,9 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | "No booking has the reference number TS-…" | The number was typed wrong, or that booking was cancelled. | Ask them to show the number. If it is right, search for the person by name. |
 | A student says they registered and have no reference number | Registering gives none. The number comes when the deposit is approved. | Look at the card: if it says **Slip to check**, check the slip. If it says **Not booked** or **Waiting for deposit**, ask them to sign in, pick a slot and pay. |
 | A student asks why they are not Early Bird | They registered in time, but the deposit was sent later or not at all; or the slip is not approved yet. | [Early Bird](#early-bird). |
+| "This slip was replaced or decided a moment ago. Please look again." | The customer sent a new slip for the order, or another staff member decided on it. | Press **↻**, then check the slip that is there now. |
+| A customer says "There is nothing to pay right now." | Their order is paid in full, or staff have not saved an order yet. | Open **Order & payment** on their card and check it. |
+| A customer says "Please pay the deposit for your slot first." | Their booking is not confirmed, so the slip for the order is refused. | Check their deposit first ([Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit)). |
 | "That pass does not belong to anyone in the sheet." after scanning | The code on that pass matches nobody. | Search for the person by name in **Customers**. |
 | "You have uploaded a slip too many times" or "You have changed your slot too many times" | One account can upload at most 10 slips and book at most 40 times. | Check their payment and [give a slot](#give-a-slot-to-someone-who-paid-another-way). |
 | "This picture could not be opened" or "This picture is too detailed to upload" | The site could not read the slip picture. | Ask the student to choose a screenshot of the slip. |

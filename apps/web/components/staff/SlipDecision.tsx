@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
+import type { StaffCustomer } from "@/lib/view";
 import { useStaff } from "./StaffData";
 
 /** What the server says happened to the customer's email. */
@@ -127,5 +128,86 @@ export function SlipImage({ slipId, className = "" }: { slipId: string; classNam
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt="Payment slip" loading="lazy" onError={() => setFailed(true)} className={`mx-auto rounded-lg border-2 border-[var(--tasa-cream-deep)] bg-white ${className}`} />
     </a>
+  );
+}
+
+const ORDER_REASONS = ["The amount is not the amount owed.", "The slip cannot be read.", "This is not a payment slip.", "The payment went to a different account."];
+
+export const ORDER_DECISION_LINE = {
+  approve: "Payment for the order accepted.",
+  reject: "Slip for the order rejected. They see the reason on their booking page.",
+} as const;
+
+/**
+ * Approve or reject the customer's slip for the rest of the order. No email is sent: the
+ * customer sees the result on their booking page and their pass. `slipId` is the slip on
+ * screen, so a slip sent after it is never approved by mistake.
+ */
+export function OrderSlipDecision({ customerId, slipId, onDecided }: { customerId: string; slipId: string; onDecided?: (action: "approve" | "reject") => void }) {
+  const { putCustomer, refresh } = useStaff();
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+
+  const decide = async (action: "approve" | "reject") => {
+    setBusy(action);
+    setError("");
+    try {
+      const out = await api<{ customer: StaffCustomer }>(`/api/staff/customers/${encodeURIComponent(customerId)}`, {
+        method: "PATCH",
+        body: { order_slip: action === "approve" ? { action, slip_id: slipId } : { action, slip_id: slipId, reason } },
+      });
+      onDecided?.(action);
+      putCustomer(out.customer);
+      void refresh(true);
+    } catch (e) {
+      setError(messageOf(e));
+      void refresh(true);
+    } finally {
+      setBusy("");
+    }
+  };
+
+  return (
+    <div>
+      {error && (
+        <Notice tone="error" className="mb-2">
+          {error}
+        </Notice>
+      )}
+      {!rejecting ? (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => void decide("approve")} disabled={Boolean(busy)} className={`${btn.navy} flex-1 !bg-emerald-600 enabled:hover:!bg-emerald-700`}>
+            {busy === "approve" ? "Saving…" : "✓ Approve"}
+          </button>
+          <button type="button" onClick={() => setRejecting(true)} disabled={Boolean(busy)} className={`${btn.ghost} flex-1`}>
+            Reject…
+          </button>
+        </div>
+      ) : (
+        <div className="rounded-xl border-2 border-[var(--tasa-red)]/30 bg-white p-3">
+          <label htmlFor={`order-reason-${customerId}`} className="text-sm font-semibold text-[var(--tasa-navy)]">
+            Why is the slip rejected? The customer sees this.
+          </label>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {ORDER_REASONS.map((r) => (
+              <button key={r} type="button" onClick={() => setReason(r)} className={btn.small}>
+                {r}
+              </button>
+            ))}
+          </div>
+          <textarea id={`order-reason-${customerId}`} rows={2} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} className={`${inputClass} mt-2`} />
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => void decide("reject")} disabled={Boolean(busy) || !reason.trim()} className={`${btn.primary} flex-1`}>
+              {busy === "reject" ? "Rejecting…" : "Reject slip"}
+            </button>
+            <button type="button" onClick={() => setRejecting(false)} disabled={Boolean(busy)} className={btn.ghost}>
+              Back
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

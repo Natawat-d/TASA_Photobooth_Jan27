@@ -19,7 +19,7 @@ import { PhoneLinks } from "./PhoneLinks";
 import { PicksPanel } from "./PicksPanel";
 import { MoveButtons } from "./MoveButtons";
 import { ProgressButtons } from "./ProgressButtons";
-import { SlipDecision, SlipImage, mailLine, type ClaimReply, type DecisionOutcome } from "./SlipDecision";
+import { OrderSlipDecision, SlipDecision, SlipImage, mailLine, type ClaimReply, type DecisionOutcome } from "./SlipDecision";
 import { SlotAssign } from "./SlotAssign";
 import { useStaff } from "./StaffData";
 
@@ -147,6 +147,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             {b && <TimeslotBadge day={b.day_label} slot={b.time_label} />}
             <OutdoorBadge product={b?.product} />
             {emailStatus === "failed" && <Pill tone="red">Email not sent</Pill>}
+            {c.pay_status === "waiting" && <Pill tone="gold">Order slip to check</Pill>}
           </div>
           <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[b?.ref_no, c.program, c.student_id, c.source === "walk-in" ? "Walk-in" : ""].filter(Boolean).join(" • ")}</p>
         </div>
@@ -276,6 +277,21 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             </div>
           )}
 
+          {c.pay_slip_id && c.pay_status === "waiting" && (
+            <div className="mt-4">
+              <Eyebrow>Slip for the order · should show {baht(c.pay_amount)}</Eyebrow>
+              <SlipImage slipId={c.pay_slip_id} className="mt-2 max-h-96" />
+              <div className="mt-2">
+                <OrderSlipDecision customerId={c.id} slipId={c.pay_slip_id} />
+              </div>
+            </div>
+          )}
+          {c.pay_status === "rejected" && paymentOf(c).owed > 0 && (
+            <p className="mt-3 text-xs text-[var(--tasa-muted)]">
+              Their last slip for the order was rejected{c.pay_reason ? `: ${c.pay_reason}` : "."} They can send a new one from their booking page.
+            </p>
+          )}
+
           <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
             <Field label="Google account" value={c.email} />
             <Field label="Email for photos" value={c.photo_email} copyable />
@@ -303,6 +319,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             {c.order_saved_at && (
               <p className={`mt-1 text-xs font-semibold ${paymentOf(c).state === "paid" ? "text-emerald-700" : "text-[var(--tasa-red)]"}`}>
                 Paid at the booth: {baht(c.balance_paid)}
+                {c.paid_transfer > 0 ? ` · by transfer slip: ${baht(c.paid_transfer)}` : ""}
                 {c.paid_at ? ` · ${formatDateTime(c.paid_at)}` : ""}
                 {c.o_note ? ` · ${c.o_note}` : ""}
               </p>

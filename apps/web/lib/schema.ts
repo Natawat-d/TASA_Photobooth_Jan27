@@ -66,6 +66,14 @@ export const CUSTOMER_COLS = [
   "picked_at",
   "station",
   "station_at",
+  "pay_slip_id",
+  "pay_amount",
+  "pay_status",
+  "pay_sent_at",
+  "pay_reason",
+  "pay_decided_by",
+  "pay_decided_at",
+  "paid_transfer",
 ] as const;
 
 export const CUSTOMER_NUMBER_COLS = new Set<string>([
@@ -80,6 +88,8 @@ export const CUSTOMER_NUMBER_COLS = new Set<string>([
   "o_external_print",
   "balance_due",
   "balance_paid",
+  "pay_amount",
+  "paid_transfer",
 ]);
 
 export const CLAIM_COLS = [

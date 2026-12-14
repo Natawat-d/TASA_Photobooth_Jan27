@@ -4,6 +4,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, type SlotKey } from "./booking";
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
 import { REF_MAX, REF_MIN, needsDeposit, newRefNo } from "./deposit";
+import { owedOf } from "./orderPay";
 import { computeBalance } from "./pricing";
 import { pricesFor, productInfo, type Product } from "./products";
 import { parseSlipUpload } from "./slips";
@@ -87,6 +88,7 @@ function blankCustomer(): Omit<Customer, "row"> {
     o_all_prints: 0, o_free_prints: 0, o_luxury_frames: 0, o_minimal_frames: 0, o_extra_time: 0,
     o_external_print: 0, o_note: "", balance_due: 0, balance_paid: 0, paid_at: "", photo_email_sent_at: "",
     photo_email_sent_by: "", updated_at: "", picks: "", picked_at: "", station: "", station_at: "",
+    pay_slip_id: "", pay_amount: 0, pay_status: "", pay_sent_at: "", pay_reason: "", pay_decided_by: "", pay_decided_at: "", paid_transfer: 0,
   };
 }
 
@@ -739,11 +741,66 @@ export async function saveOrder(
       balance_due: balance.due,
       balance_paid: order.balance_paid,
       // The moment a payment was first saved. Saving the order again (a correction, one more
-      // print) keeps it, so the day's takings do not move to the day of the correction.
-      paid_at: order.balance_paid > 0 ? current.paid_at || now : "",
+      // print) keeps it, so the day's takings do not move to the day of the correction. An
+      // approved transfer slip is a payment too, and the form never changes it.
+      paid_at: order.balance_paid + current.paid_transfer > 0 ? current.paid_at || now : "",
     },
     snap,
   );
+}
+
+// ── paying the rest of the order by slip ────────────────────────────────────
+
+/**
+ * The customer sends a PromptPay slip for what they still owe on the order staff saved. It
+ * waits for staff like a deposit slip. A new slip replaces one that is still waiting.
+ */
+export async function submitOrderSlip(customerId: string, upload: string): Promise<Customer> {
+  const bytes = parseSlipUpload(upload); // throws before anything is read or written
+  const check = (snap: Snapshot): number => {
+    const c = findCustomer(snap, customerId);
+    const claim = liveClaimOf(snap.claims, customerId, Date.now());
+    if (claim && claim.status !== "confirmed") {
+      throw new ServiceError("deposit_first", "Please pay the deposit for your slot first.", 409);
+    }
+    const owed = owedOf(c);
+    if (owed <= 0) throw new ServiceError("nothing_owed", "There is nothing to pay right now.", 409);
+    return owed;
+  };
+
+  const snap = await loadSnapshot({ fresh: true });
+  check(snap);
+  if ((snap.slipCounts.get(customerId) ?? 0) >= MAX_SLIPS_PER_CUSTOMER) throw tooMany("uploaded a slip");
+  const slipId = newId("P");
+  const sentAt = nowIso();
+  await insertSlip({ slip_id: slipId, customer_id: customerId, claim_id: "order", created_at: sentAt, bytes });
+
+  // Staff may have taken the money, or changed the order, while the picture was uploading.
+  const after = await loadSnapshot({ fresh: true });
+  const owed = check(after);
+  return patchCustomer(
+    customerId,
+    { pay_slip_id: slipId, pay_amount: owed, pay_status: "waiting", pay_sent_at: sentAt, pay_reason: "", pay_decided_by: "", pay_decided_at: "" },
+    after,
+  );
+}
+
+/**
+ * Staff accept or reject the latest slip for the order. `slipId` is the slip they looked at:
+ * when the customer has sent another one since, or it was decided already, nothing changes.
+ */
+export async function decideOrderSlip(customerId: string, slipId: string, action: "approve" | "reject", reason: string, actor: string): Promise<Customer> {
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  if (!slipId || c.pay_slip_id !== slipId || c.pay_status !== "waiting") {
+    throw new ServiceError("slip_changed", "This slip was replaced or decided a moment ago. Please look again.", 409);
+  }
+  const now = nowIso();
+  const decided = { pay_decided_by: actor, pay_decided_at: now };
+  if (action === "reject") {
+    return patchCustomer(customerId, { ...decided, pay_status: "rejected", pay_reason: reason.trim() || "The slip could not be accepted." }, snap);
+  }
+  return patchCustomer(customerId, { ...decided, pay_status: "approved", pay_reason: "", paid_transfer: c.paid_transfer + c.pay_amount, paid_at: c.paid_at || now }, snap);
 }
 
 /** Staff withdraw a customer entirely (or bring them back). Their slot is freed. */

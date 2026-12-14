@@ -200,7 +200,8 @@ deployments after changing the password.
 
 - **Customers** — search by name, email, phone or student ID. Open a person to see their
   slot, slip, order and pass; edit their details; put them in a slot; add a walk-in.
-- **Slips** — slips waiting to be checked, earliest slot first. Approve or reject with a reason.
+- **Slips** — slips waiting to be checked: deposit slips, earliest slot first, and slips for
+  the rest of an order. Approve or reject with a reason.
 - **Schedule** — every slot of each day and who has it, for the studio or the outdoor session.
 - **Booth day** — the day's queue, updated by itself about every 20 seconds: who is
   shooting now and how many minutes are left, who is next, who has not come and must be
@@ -228,6 +229,21 @@ Paying brings two things:
 - **Early Bird**, when the deposit was sent by `early_bird_cutoff`. The site goes by the
   moment the slip arrived (`deposit_at` in **Bookings**), not by when staff checked it. After
   a rejected slip, the new slip's time counts. Staff add the free print to the order by hand.
+
+**The rest of the order.** Before the booth, a student's booking page shows an estimate from
+the add-ons they asked for. Once staff press **Save order** in **Order & payment**, the page
+shows that order instead: the lines, the deposit, what was paid and what is still to pay.
+While something is owed, the booking page and the pass offer **Pay … ฿ by PromptPay**
+(`/pay/order`): the student pays by the same PromptPay QR and uploads a slip. It waits under
+**Slips for the order** on the Slips tab and on the customer's card, with the amount it should
+show. Approving adds that amount to `paid_transfer`; rejecting shows the reason to the
+student, who can send another. No email goes out for these slips. Money typed in **Paid at
+the booth** (`balance_paid`) and approved slips (`paid_transfer`) are kept apart, so saving
+the order again never wipes a transfer. The columns in **Customers**: `pay_slip_id`,
+`pay_amount` (what the slip should show: what was owed when it was sent), `pay_status`
+(`waiting`, `approved` or `rejected`), `pay_sent_at`, `pay_reason`, `pay_decided_by`,
+`pay_decided_at` and `paid_transfer`. The picture is a row in **Slips** whose `slip_id` starts
+with `P-` and whose `claim_id` is `order`.
 
 **Two sessions.** A slot belongs to the studio session or to the outdoor session (the
 `product` column of the Slots tab), and each session has its own price and deposit. The

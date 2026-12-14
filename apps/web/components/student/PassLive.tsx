@@ -8,6 +8,7 @@ import { QueueNumber } from "@/components/booth/QueueNumber";
 import { Eyebrow, Notice, SlotPanel, StatusPill, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { MAX_PICKS } from "@/lib/choices";
+import { baht } from "@/lib/labels";
 import type { PassView } from "@/lib/view";
 import { RefNumber } from "./RefNumber";
 
@@ -145,6 +146,19 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
         )}
         {LINE[pass.status] && <Notice tone="warn">{LINE[pass.status]}</Notice>}
         {headline && <Notice tone="ok">{headline}</Notice>}
+        {pass.order_slip === "waiting" ? (
+          <Notice tone="info">Your slip for the order is being checked.</Notice>
+        ) : (
+          pass.owed > 0 && (
+            <Notice tone="warn">
+              <strong>Still to pay: {baht(pass.owed)}.</strong> Pay the staff at the booth, or{" "}
+              <Link href="/pay/order" className="font-semibold underline">
+                pay by PromptPay
+              </Link>
+              .
+            </Notice>
+          )
+        )}
 
         {pass.at !== null && (atBooth || confirmed) && (
           <div>

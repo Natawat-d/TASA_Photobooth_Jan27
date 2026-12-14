@@ -1,0 +1,50 @@
+// The money for the order at the booth: what staff saved, what was paid at the booth, what came
+// in by PromptPay slips, and what is still owed. Pure: no sheet access.
+
+import type { Customer, OrderSlipStatus } from "./types";
+
+type Money = Pick<Customer, "balance_paid" | "paid_transfer">;
+type Saved = Money & Pick<Customer, "order_saved_at" | "balance_due">;
+
+/** Everything paid for the order: typed in at the booth, plus approved transfer slips. */
+export function paidOf(c: Money): number {
+  return c.balance_paid + c.paid_transfer;
+}
+
+/** What is still owed for the saved order. Nothing is asked for before staff save one. */
+export function owedOf(c: Saved): number {
+  if (!c.order_saved_at) return 0;
+  return Math.max(0, c.balance_due - paidOf(c));
+}
+
+/** A cell of the `pay_status` column, read leniently. Anything else is treated as no slip. */
+export function readOrderSlipStatus(cell: string): OrderSlipStatus {
+  const s = cell.trim().toLowerCase();
+  return s === "waiting" || s === "approved" || s === "rejected" ? s : "";
+}
+
+/** What the customer is told about paying for their order. */
+export type OrderPayment = {
+  /** Staff have saved an order: the amounts below are real, not an estimate. */
+  saved: boolean;
+  due: number;
+  paid: number;
+  owed: number;
+  slip: OrderSlipStatus;
+  /** What the latest slip should show. */
+  slip_amount: number;
+  /** Why the latest slip was not accepted. */
+  reason: string;
+};
+
+export function orderPaymentOf(c: Saved & Pick<Customer, "pay_status" | "pay_amount" | "pay_reason">): OrderPayment {
+  return {
+    saved: Boolean(c.order_saved_at),
+    due: c.order_saved_at ? c.balance_due : 0,
+    paid: paidOf(c),
+    owed: owedOf(c),
+    slip: c.pay_status,
+    slip_amount: c.pay_status ? c.pay_amount : 0,
+    reason: c.pay_status === "rejected" ? c.pay_reason : "",
+  };
+}

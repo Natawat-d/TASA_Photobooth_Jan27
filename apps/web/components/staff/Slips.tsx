@@ -2,15 +2,27 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { QueueNumber } from "@/components/booth/QueueNumber";
 import { Eyebrow, Notice, OutdoorBadge, TimeslotBadge, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
 import { PRODUCTS, depositWords, productInfo } from "@/lib/products";
+import { paymentOf } from "@/lib/staffList";
 import type { StaffCustomer } from "@/lib/view";
-import { DECISION_LINE, SlipDecision, SlipImage, mailLine, type DecisionOutcome } from "./SlipDecision";
+import { DECISION_LINE, ORDER_DECISION_LINE, OrderSlipDecision, SlipDecision, SlipImage, mailLine, type DecisionOutcome } from "./SlipDecision";
 import { useStaff } from "./StaffData";
 
 /** A decision made on this page. Its slip leaves the list below at once, so what happened is kept here. */
-export type Decided = { key: number; customerId: string; name: string; day: string; slot: string; whatsapp: string; outcome: DecisionOutcome };
+export type Decided = {
+  key: number;
+  customerId: string;
+  name: string;
+  day: string;
+  slot: string;
+  whatsapp: string;
+  outcome: DecisionOutcome;
+  /** In place of the usual words, for a slip that was not a deposit. */
+  line?: string;
+};
 
 // A decision whose email could not be sent is never cleared in bulk: someone has to read it.
 const emailFailed = (d: Decided) => mailLine(d.outcome.email).tone === "error";
@@ -45,7 +57,7 @@ export function JustDecided({ entries, onDismiss, onDismissRest }: { entries: De
                   </button>
                 </div>
                 <p className="mt-1">
-                  {DECISION_LINE[d.outcome.action]} {mail.text}
+                  {d.line ?? DECISION_LINE[d.outcome.action]} {mail.text}
                 </p>
                 {mail.tone === "error" && (
                   <p className="mt-1 font-semibold">
@@ -79,17 +91,21 @@ export function Slips() {
   // outdoor slip can be waiting even after the team has closed outdoor to new bookings.
   const products = PRODUCTS.map((p) => productInfo(data.settings, p)).filter((p) => p.open || waiting.some((c) => c.booking!.product === p.id));
 
-  const keep = (c: StaffCustomer, outcome: DecisionOutcome) =>
+  // Slips for the rest of the order, oldest first.
+  const orders = data.customers.filter((c) => c.pay_status === "waiting").sort((a, b) => a.pay_sent_at.localeCompare(b.pay_sent_at));
+
+  const keep = (c: StaffCustomer, outcome: DecisionOutcome, line?: string) =>
     setDecided((list) => [
-      { key: (list[0]?.key ?? 0) + 1, customerId: c.id, name: c.name, day: c.booking?.day_label ?? "", slot: c.booking?.time_label ?? "", whatsapp: c.whatsapp, outcome },
+      { key: (list[0]?.key ?? 0) + 1, customerId: c.id, name: c.name, day: c.booking?.day_label ?? "", slot: c.booking?.time_label ?? "", whatsapp: c.whatsapp, outcome, line },
       ...list,
     ]);
 
   return (
     <>
       <h1 className="text-xl font-bold text-[var(--tasa-navy)]">Slips to check</h1>
+      {(waiting.length > 0 || orders.length === 0) && (
       <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-        Check that each slip shows a transfer of <strong>{depositWords(products)}</strong>
+        Check that each deposit slip shows a transfer of <strong>{depositWords(products)}</strong>
         {data.settings.promptpay_account_name ? (
           <>
             {" "}
@@ -98,6 +114,7 @@ export function Slips() {
         ) : null}
         . Approving confirms the slot and emails the customer.
       </p>
+      )}
 
       <JustDecided
         entries={decided}
@@ -105,10 +122,53 @@ export function Slips() {
         onDismissRest={() => setDecided((list) => list.filter(emailFailed))}
       />
 
+      {orders.length > 0 && (
+        <section className="mt-6" aria-label="Slips for the order">
+          <h2 className="text-lg font-bold text-[var(--tasa-navy)]">Slips for the order</h2>
+          <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+            Customers paying the rest of their order at the booth. Each card says the amount. Approving counts the money as paid; no email is sent.
+          </p>
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+            {orders.map((c) => {
+              const owedNow = paymentOf(c).owed;
+              return (
+                <li key={c.pay_slip_id} className="rounded-2xl border-2 border-[var(--tasa-cream-deep)] bg-white p-4 shadow-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <QueueNumber no={c.queue_no} size="sm" />
+                    <h3 className="text-lg font-bold text-[var(--tasa-navy)]">{c.name}</h3>
+                  </div>
+                  <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.booking?.ref_no, c.program, c.student_id, c.whatsapp].filter(Boolean).join(" • ")}</p>
+                  <Eyebrow className="mt-3">Slip for the order · should show {baht(c.pay_amount)}</Eyebrow>
+                  {owedNow !== c.pay_amount && (
+                    <Notice tone="warn" className="mt-2">
+                      The order changed after this slip was sent: they owe {baht(owedNow)} now. Approving adds {baht(c.pay_amount)}.
+                    </Notice>
+                  )}
+                  <SlipImage slipId={c.pay_slip_id} className="mt-2 max-h-[28rem]" />
+                  <div className="mt-3">
+                    <OrderSlipDecision
+                      customerId={c.id}
+                      slipId={c.pay_slip_id}
+                      onDecided={(action) => keep(c, { claimId: "", action, email: null }, ORDER_DECISION_LINE[action])}
+                    />
+                  </div>
+                  <Link href={`/staff?find=${encodeURIComponent(c.id)}`} className="mt-3 inline-block text-xs font-semibold text-[var(--tasa-navy)] underline">
+                    Open customer
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {orders.length > 0 && waiting.length > 0 && <h2 className="mt-6 text-lg font-bold text-[var(--tasa-navy)]">Deposit slips</h2>}
       {waiting.length === 0 ? (
+        orders.length > 0 ? null : (
         <div className="mt-4 rounded-2xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-10 text-center text-sm text-[var(--tasa-muted)]">
           No slips are waiting. New ones appear here by themselves.
         </div>
+        )
       ) : (
         <ul className="mt-4 grid gap-4 sm:grid-cols-2">
           {waiting.map((c) => (

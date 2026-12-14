@@ -11,6 +11,7 @@ import { countdown } from "@/lib/time";
 import type { MyView } from "@/lib/view";
 import { useServerNow } from "../useServerNow";
 import { EarlyBirdNote } from "./EarlyBirdNote";
+import { OrderLines, PaymentDue } from "./OrderMoney";
 import { RefNumber } from "./RefNumber";
 import { Steps } from "./Steps";
 
@@ -35,13 +36,17 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   }, []);
 
   const status = view.status;
+  // After the shoot, staff may still save the order, and a slip for it may be waiting.
+  const pay = view.payment;
+  const moneyOpen = Boolean(pay && (!pay.saved || pay.owed > 0 || pay.slip === "waiting"));
+  const watched = Boolean(status && (WATCHED.has(status) || (status === "done" && moneyOpen)));
   useEffect(() => {
-    if (!status || !WATCHED.has(status)) return;
+    if (!watched) return;
     const poll = setInterval(() => {
       if (document.visibilityState === "visible") void refresh();
     }, POLL_MS);
     return () => clearInterval(poll);
-  }, [status, refresh]);
+  }, [watched, refresh]);
 
   // The QR code is drawn on the server. When the reference number arrives while this page is
   // open, ask for the page again so that the code carries it.
@@ -93,6 +98,8 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
       )}
 
       <div className="mt-4 space-y-3">
+        <PaymentDue view={view} />
+
         {status === "registered" && (
           <Card>
             <Eyebrow>Next step</Eyebrow>
@@ -248,30 +255,9 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
               ))}
           </dl>
           {view.estimate && (
-            <div className="mt-4 border-t border-[var(--tasa-cream-deep)] pt-3 text-sm">
-              <ul className="space-y-1">
-                {view.estimate.lines.map((line) => (
-                  <li key={line.label} className="flex justify-between">
-                    <span>
-                      {line.label}
-                      {line.qty > 1 ? ` × ${line.qty}` : ""}
-                    </span>
-                    <span className="tabular-nums">{baht(line.amount)}</span>
-                  </li>
-                ))}
-                <li className={`flex justify-between ${view.estimate.deposit > 0 ? "text-emerald-700" : "text-[var(--tasa-muted)]"}`}>
-                  <span>
-                    Deposit{" "}
-                    {view.estimate.deposit > 0 ? "paid" : status === "slip_submitted" ? "(being checked)" : "(paid when you book)"}
-                  </span>
-                  <span className="tabular-nums">− {deposit}</span>
-                </li>
-              </ul>
-              <p className="mt-2 flex justify-between border-t border-[var(--tasa-cream-deep)] pt-2 font-bold text-[var(--tasa-navy)]">
-                <span>To pay at the booth</span>
-                <span className="tabular-nums">{baht(Math.max(0, view.estimate.total - view.product.deposit))}</span>
-              </p>
-              <p className="mt-1 text-xs text-[var(--tasa-muted)]">An estimate. You can change your add-ons at the booth.</p>
+            <div className="mt-4 border-t border-[var(--tasa-cream-deep)] pt-3">
+              {view.payment?.saved && <Eyebrow className="mb-2">Your order, as saved at the booth</Eyebrow>}
+              <OrderLines view={view} />
             </div>
           )}
         </Card>

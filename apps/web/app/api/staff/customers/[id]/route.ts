@@ -1,14 +1,15 @@
 import { HttpError, readJson, route } from "@/lib/http";
-import { moveCustomer, progress, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
+import { decideOrderSlip, moveCustomer, progress, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
 import { apiStaff } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
-import { detailsPatchInput, moveInput, orderInput, picksInput, progressInput } from "@/lib/validate";
+import { detailsPatchInput, moveInput, orderInput, orderSlipInput, picksInput, progressInput } from "@/lib/validate";
 import { staffCustomer } from "@/lib/view";
 
 /**
  * Changes one customer. The body holds exactly one of:
  *   { progress: { action } }  arrive / start / done / no_show / undo
  *   { order: {…} }            what they bought at the booth and what they paid
+ *   { order_slip: { action, slip_id, reason? } }  approve or reject their slip for the rest of the order
  *   { details: {…} }          a correction to their details
  *   { cancelled: true|false } withdraw them, or bring them back
  *   { photos_sent: true|false } mark their photos as sent by hand, or take the mark off
@@ -26,6 +27,9 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
     await progress(id, progressInput.parse(body.progress).action, viewer.email);
   } else if (body.order !== undefined) {
     await saveOrder(id, orderInput.parse(body.order), viewer.email);
+  } else if (body.order_slip !== undefined) {
+    const input = orderSlipInput.parse(body.order_slip);
+    await decideOrderSlip(id, input.slip_id, input.action, input.action === "reject" ? input.reason : "", viewer.email);
   } else if (body.details !== undefined) {
     await updateDetails(id, detailsPatchInput.parse(body.details));
   } else if (typeof body.cancelled === "boolean") {

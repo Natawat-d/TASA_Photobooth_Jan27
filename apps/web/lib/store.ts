@@ -16,6 +16,7 @@ import {
   headerIndex,
   tabTitle,
 } from "./schema";
+import { readOrderSlipStatus } from "./orderPay";
 import { PRODUCTS, productOf, readProduct } from "./products";
 import { parseBool, parseCount, parseSettings } from "./settings";
 import { createRestSheets, colLetter, tabRange, type SheetsApi } from "./sheets";
@@ -419,6 +420,7 @@ function rowToCustomer(cells: string[], cols: Cols, row: number): Customer | nul
   }
   out.id = id;
   out.email = get("email").trim().toLowerCase();
+  out.pay_status = readOrderSlipStatus(get("pay_status"));
   return out as unknown as Customer;
 }
 
