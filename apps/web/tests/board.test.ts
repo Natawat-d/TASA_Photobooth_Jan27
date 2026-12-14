@@ -241,8 +241,8 @@ describe("the public board", () => {
     expect(board.stations).toEqual([
       { name: "Gown", kind: "step", people: [{ no: "07", name: "" }] },
       { name: "Props", kind: "choose", people: [{ no: "06", name: "" }] },
-      // whoever is in front of the camera is in `shooting`, not here
-      { name: "Photo", kind: "shoot", people: [{ no: "05", name: "" }] },
+      // whoever is in front of the camera is shown here too, first and marked, then who waits for it
+      { name: "Photo", kind: "shoot", people: [{ no: "04", name: "", at_camera: true }, { no: "05", name: "" }] },
       { name: "Prints", kind: "step", people: [{ no: "03", name: "" }] },
       { name: "Check out", kind: "checkout", people: [{ no: "01", name: "" }] },
     ]);

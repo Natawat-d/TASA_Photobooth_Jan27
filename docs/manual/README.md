@@ -987,7 +987,9 @@ button **See the live queue board** on their pass. Staff find the link at the to
 - **Now at the camera:** the number that is shooting, and about how many minutes are left.
 - **Next for the photo:** the people still to shoot, in order. People already at the camera
   station come first and say **Ready**. The others say which station they are at.
-- **Where everyone is:** each station after the check-in desk, with the numbers at it.
+- **Where everyone is:** each station after the check-in desk, with the numbers at it. At the
+  camera station the number in front of the camera comes first, marked **At the camera**
+  (it is also in **Now at the camera**), then the numbers waiting for it.
 - **Booked next:** the slot times of the next confirmed bookings who are not here yet.
 - **Finished today:** how many people are through.
 - A small blue **Outdoor** under a number means that person is booked for the outdoor
@@ -1409,7 +1411,9 @@ In the **Slots** tab, one row is one slot: `date` typed like `2026-12-16`, `time
   time, one in each session. If one crew does both sessions, give the two sessions
   different times.
 - Add a row to add a slot.
-- Set `open` to `no` to hide a slot from students. Staff can still put someone in it.
+- Set `open` to `no` to hide a slot from students. Staff can still put someone in it. A day
+  whose slots are all `no` is not shown to students at all: use this for a rehearsal day
+  (15 December 2026 was one, for the staff to try the whole booth).
 - Before you change or delete a row, look at that slot on **Schedule**. If it shows a name,
   someone has booked it: move them first with [Change slot](#change-or-cancel-a-slot) and
   tell them.

@@ -114,6 +114,21 @@ describe("slotsView", () => {
     ]);
   });
 
+  it("leaves out a day whose slots are all closed to students, such as a staff rehearsal day", () => {
+    const rehearsal = "2027-01-12";
+    const slots = [
+      ...snapshot().slots,
+      { date: rehearsal, time: "09:00", open: false, product: "studio" as const },
+      { date: rehearsal, time: "09:20", open: false, product: "studio" as const },
+    ];
+    expect(slotsView(snapshot({ slots }), "c-ann", NOW).products[0].days.map((d) => d.date)).toEqual([DAY]);
+    // A student staff put in one of those slots still sees that day, with their slot.
+    const theirs = snapshot({ slots, customers: [ann], claims: [{ ...confirmed(ann, "09:00", 2), date: rehearsal }] });
+    const days = slotsView(theirs, "c-ann", NOW).products[0].days;
+    expect(days.map((d) => d.date)).toEqual([rehearsal, DAY]);
+    expect(days[0].slots.map((s) => s.state)).toEqual(["mine", "closed"]);
+  });
+
   it("marks the viewer's own slot", () => {
     const view = slotsView(snap, "c-ben", NOW);
     expect(view.products[0].days[0].slots[0].state).toBe("mine");

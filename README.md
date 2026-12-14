@@ -132,7 +132,9 @@ One row per slot: `date`, `time`, `open` (`yes` or `no`) and `product` (`studio`
   staff console and check that every slot of both sessions is there.
 - To write the whole grid again, see [Change the slots](#change-the-slots).
 - Add a row to add a slot. Delete a row only if nobody has booked it.
-- Set `open` to `no` to hide a slot from students. Staff can still put someone in it.
+- Set `open` to `no` to hide a slot from students. Staff can still put someone in it. A day
+  whose slots are all `no` is left out of the students' slot picker: that is how a staff
+  rehearsal day works (15 Dec 2026 had one).
 
 ### Staff tab
 

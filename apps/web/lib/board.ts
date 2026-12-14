@@ -56,6 +56,8 @@ export type BoardPerson = {
   name: string;
   /** Set only for someone booked for the outdoor session, so the board can say so beside the number. */
   outdoor?: true;
+  /** Set only in the camera station's card, for whoever is in front of the camera now. */
+  at_camera?: true;
 };
 
 /**
@@ -80,8 +82,9 @@ export type PublicBoard = {
    */
   next: (BoardPerson & { station: string; ready: boolean })[];
   /**
-   * Every station after check-in, in order, with the people there. At the camera these are
-   * the people waiting for it: whoever is in front of it is in `shooting`.
+   * Every station after check-in, in order, with the people there. At the camera, whoever is
+   * in front of it comes first, marked `at_camera` (they are in `shooting` too), then the
+   * people waiting for it.
    */
   stations: { name: string; kind: StationKind; people: BoardPerson[] }[];
   /** The next booked slots nobody has checked in for yet. */
@@ -139,7 +142,7 @@ export function boardView(snap: Snapshot, nowMs: number): PublicBoard {
     stations: rest.map(({ station, people }) => ({
       name: station.name,
       kind: station.kind,
-      people: people.filter((c) => c.status !== "shooting").map(who),
+      people: people.map((c) => (c.status === "shooting" ? { ...who(c), at_camera: true as const } : who(c))),
     })),
     // The people already late are left to the staff, who phone them.
     expected: checkin.people

@@ -221,7 +221,8 @@ export type SlotsView = { products: SlotProduct[] };
 
 /**
  * The booking grid for a student: for each product on offer, which slots are free. Never who
- * holds the others. A product with no slot left to show is left out.
+ * holds the others. A day whose slots are all closed (a staff rehearsal day, say) is left out
+ * unless the student holds one of them, and so is a product with no slot left to show.
  */
 export function slotsView(snap: Snapshot, customerId: string | null, nowMs: number): SlotsView {
   const states = slotStates(snap.slots, snap.claims, nowMs);
@@ -237,6 +238,7 @@ export function slotsView(snap: Snapshot, customerId: string | null, nowMs: numb
       list.push({ time: s.time, label: formatTime(s.time), state });
       days.set(s.date, list);
     }
+    for (const [date, list] of days) if (list.every((x) => x.state === "closed")) days.delete(date);
     if (days.size === 0) continue;
     products.push({
       ...info,
