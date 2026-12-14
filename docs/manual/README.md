@@ -64,10 +64,11 @@ console do not need the sheet.
 | --- | --- |
 | Session | The kind of shoot a slot is for. There are two: the **Studio session** at the booth and the **Outdoor session** on campus. Each has its own slots, its own price and its own deposit. A person books one of them. |
 | Slip | The screenshot of the bank transfer. The student uploads it to show they paid. |
-| Deposit | The part of the price paid when booking. It counts toward the price. Each session has its own. |
+| Deposit | The part of the price paid when booking. It counts toward the price. Each session has its own. Without a paid deposit there is no booking. |
+| Reference number | `TS-` and six digits, for example TS-482715. The site gives it when the deposit is approved. The customer tells it to staff at the booth, or shows its QR code. |
 | Hold, held | A slot kept for one student for a short time while they pay. |
 | PromptPay | Thai bank transfer by QR code. |
-| QR pass | The student's booth ticket: a page with a QR code. |
+| QR pass | The student's booth ticket: a page with the reference number and its QR code. |
 | Staff console | The staff part of the site, at `/staff`. |
 | Tab | A named page: **Customers**, **Slips**, **Schedule**, **Booth day**, **Stations**, **Props** in the staff console, or the names at the bottom of the sheet. |
 | Station | One stop of the booth day, for example the check-in desk or the camera. Customers walk through the stations in order. |
@@ -76,7 +77,7 @@ console do not need the sheet.
 | Props and poses | The things to hold (a cap, flowers) and the ways to stand that a customer can choose for the photo. |
 | Filter | A button that shows only the people with one status. |
 | Walk-in | A customer that staff add by hand, without the student registering. |
-| Early Bird | A mark for people who registered before a date the organiser sets. |
+| Early Bird | A mark for people who sent their deposit before a date the organiser sets, and whose deposit was approved. Registering alone does not count. |
 | Placeholder | Words that stand in for something the site or you must fill in, for example `[GG drive link]`. |
 | Service account | The site's own Google account (a robot). Its address ends in `iam.gserviceaccount.com`. |
 | Restricted | Google's sharing setting where only the people listed can open a file. |
@@ -112,22 +113,29 @@ console do not need the sheet.
 
 ### The journey of a booking
 
-1. The student signs in with Google and registers. Status: **No slot yet**.
+1. The student signs in with Google and registers. Status: **Not booked**.
+   Registering keeps no slot.
 2. The student chooses a session (when both are open) and picks a free slot. The site holds
    it for 15 minutes. Status: **Waiting for deposit**.
 3. The student pays the deposit by PromptPay and uploads the slip. Status: **Slip to check**.
 4. Staff check the slip on the **Slips** tab.
-   - Approve: status **Confirmed**. The student gets an email with their QR pass.
+   - Approve: status **Confirmed**. The student gets a **reference number**, and an email with
+     that number and the link to their QR pass.
    - Reject: status **Slip rejected**. The student gets an email with the reason. The slot
      stays theirs for 24 hours so they can upload a new slip.
 5. On booth day, 20 to 45 minutes before the slot, the student gets a reminder email with
    the link to their pass.
-6. The student shows the QR pass. Staff press **Arrived**: the student gets a queue number
-   and goes to the first station. Staff send them on from station to station (at hand-over:
-   props and pose, photo, check out), press **Start shoot** and **Done** at the camera, and
-   record what the student bought and paid.
+6. The student tells staff the reference number, or shows the QR code. Staff press
+   **Arrived**: the student gets a queue number and goes to the first station. Staff send them
+   on from station to station (at hand-over: props and pose, photo, check out), press **Start
+   shoot** and **Done** at the camera, and record what the student bought and paid.
 7. After the shoot, staff send the link to the photos by email. The person's row then shows
    **Photos sent**.
+
+**No deposit, no booking.** A person who registered and paid nothing has no slot, no reference
+number and no Early Bird, and the site does not let staff check them in. They can still pick
+a slot and pay. Only a [walk-in](#add-a-walk-in) without a slot can be checked in without a
+deposit: they pay everything at the booth.
 
 ---
 
@@ -151,10 +159,11 @@ student needs a Google account and a phone or a computer.
 ### Sign in and register
 
 1. Open https://tasa-photobooth.vercel.app. The page shows the **Sign in to register**
-   button, the poster, each session with its price and the add-on prices. Further down is
+   button, until when you can pay the deposit to be Early Bird, the poster, each session with
+   its price and the add-on prices. Further down is
    **How it works**.
 
-   <img src="img/s01-home.png" alt="The top of the home page: the Sign in to register button, the event poster with the line Tap the poster to see it full size, then the Studio session and the Outdoor session with their prices, the add-on prices and the Sign in to register button again" width="300">
+   <img src="img/s01-home.png" alt="The top of the home page: the Sign in to register button, the Early Bird note that says to pay the deposit by 15 December, the event poster with the line Tap the poster to see it full size, then the Studio session and the Outdoor session with their prices, the add-on prices and the Sign in to register button again" width="300">
 
 2. Press **Sign in to register**.
 3. Press **Sign in with Google** and choose your Google account.
@@ -174,7 +183,8 @@ student needs a Google account and a phone or a computer.
      add-ons at the booth.
    - **Anything we should know? (optional)**, for example a group you are shooting with.
 5. Tick the box to agree that TASA keeps your details and your payment slip.
-6. Press **Register and pick a slot**.
+6. Press **Register and pick a slot**. Registering does not book a slot: your slot is booked
+   when TASA has approved your deposit.
 
    <img src="img/s03-register.png" alt="The filled-in Register form with the two kinds of session, one luxury frame and one extra print, the total with each session, and the Register and pick a slot button" width="300">
 
@@ -232,24 +242,26 @@ spam folder, then contact TASA.
 
 ### Get the pass
 
-When TASA approves the slip, you get an email that your slot is confirmed, with a link to your
-pass. Your booking page shows **Your slot** with **✓ Deposited**, and **Your pass**: a QR
+When TASA approves the slip, you get an email that your slot is confirmed, with your
+**reference number** and a link to your pass. Your booking page shows **Your slot** with
+**✓ Deposited**, and **Your pass**: the reference number, for example **TS-482715**, and its QR
 code.
 
-<img src="img/s08-confirmed.png" alt="The booking page when confirmed: Your slot with Deposited, and Your pass with a QR code and the Open my pass button" width="300">
+<img src="img/s08-confirmed.png" alt="The booking page when confirmed: Your slot with Deposited, and Your pass with the reference number, its QR code and the Open my pass button" width="300">
 
 Press **Open my pass** to show the pass on the whole screen. The link in the email opens the
 same pass.
 
-<img src="img/s09-pass.png" alt="The booth pass: the student's name, the status Confirmed, the slot, the list of stations under On the day with Start here on the first one, the button See the live queue board, and a large QR code" width="300">
+<img src="img/s09-pass.png" alt="The booth pass: the student's name, the status Confirmed, the slot, the list of stations under On the day with Start here on the first one, the button See the live queue board, the reference number and a large QR code" width="300">
 
 Under **On the day** the pass lists the stations of the booth, in the order you will walk
 through them. **Start here** marks the first one, the check-in desk.
 
 Between 20 and 45 minutes before your slot you get a reminder email with the link to your
 pass. On
-booth day, come a few minutes early, show the QR code to TASA staff, and pay the rest at the
-booth. If you are more than 10 minutes late, your slot may be given to someone else.
+booth day, come a few minutes early, tell TASA staff your reference number or show them the
+QR code, and pay the rest at the booth. If you are more than 10 minutes late, your slot may be
+given to someone else.
 
 ### Choose your props and pose
 
@@ -265,8 +277,8 @@ the booth. If you do not choose, TASA staff ask you at the booth.
 
 ### On booth day: your number and the stations
 
-1. Show the QR code to TASA staff at the check-in desk. They check you in, and your pass now
-   shows **Your queue number**, for example **10**.
+1. At the check-in desk, tell TASA staff your reference number or show them the QR code. They
+   check you in, and your pass now shows **Your queue number**, for example **10**.
 
    <img src="img/s11-pass-number.png" alt="The booth pass after check-in: queue number 10, the line You are at: Gown fitting. Next: Props table., the list of stations with You are here, and the button See the live queue board" width="300">
 
@@ -392,8 +404,9 @@ Do this often: a student gets the pass only after you approve.
    - the **amount** is exactly the amount after "should show";
    - the money went **to** that account name;
    - the **date** is recent;
-   - the **reference number** is not on another slip you have seen. Two slips with the same
-     reference are one transfer: approve only one.
+   - the bank's own **reference number** on the slip is not on another slip you have seen. Two
+     slips with the same one are one transfer: approve only one. (This is not the `TS-` number
+     the site gives.)
 
    (The practice slips in the pictures are made-up copies, so they share one reference, and
    all show 150 ฿. In the picture, Fah's outdoor slip should show 200 ฿ and does not: a real
@@ -435,9 +448,10 @@ on the customer's card, with the same buttons.
 ### Find a customer and read the card
 
 1. Open **Customers**.
-2. Type part of a name, email, student ID or phone number in the search box, or press a
-   filter: **All**, **Slip to check**, **Confirmed**, **Waiting for deposit** (this includes
-   **Slip rejected**), **No slot**, **At the booth**, **Done**, **Done, not paid**, **Photos to
+2. Type a reference number, or part of a name, email, student ID or phone number, in the
+   search box. For a reference number the six digits are enough: `482715` finds TS-482715. Or
+   press a filter: **All**, **Slip to check**, **Confirmed**, **Waiting for deposit** (this includes
+   **Slip rejected**), **Not booked**, **At the booth**, **Done**, **Done, not paid**, **Photos to
    send**, **No-show / cancelled**. The number on a filter is how many people it holds.
 3. Press a name to open the card. Press it again to close it.
 
@@ -445,19 +459,21 @@ on the customer's card, with the same buttons.
 
 | Status on the card | Meaning |
 | --- | --- |
-| **No slot yet** | Registered, no slot. |
+| **Not booked** | Registered only: no slot and no deposit. |
 | **Waiting for deposit** | Holds a slot, has not sent a slip yet. |
 | **Slip to check** | Sent a slip. It waits on the **Slips** tab. |
 | **Slip rejected** | The slip was rejected. The slot is held while they upload a new one. |
-| **Confirmed** | Deposit approved. The slot is theirs. |
+| **Confirmed** | Deposit approved. The slot is theirs, and they have a reference number. |
 | **Arrived**, **Shooting**, **Done** | Booth day: waiting at the booth, in the shoot, finished. |
 | **No-show** | Marked as not arrived. |
 | **Cancelled** | Withdrawn by staff. |
 
-Next to the name: **★ Early Bird**, **✓ Deposited** (the deposit is approved), the day and
+Next to the name: **★ Early Bird** (their deposit came in time, see
+[Early Bird](#early-bird)), **✓ Deposited** (the deposit is approved), the day and
 time of the slot, a blue **☼ Outdoor** when the slot is for the outdoor session, and a red
 **Email not sent** when an email failed. Under the name: the
-program and student ID, or **Walk-in** for someone staff added.
+program and student ID, or **Walk-in** for someone staff added, and the reference number once
+there is one.
 
 An open card shows, from top to bottom:
 
@@ -523,7 +539,8 @@ yourself." Collect or give back the difference by hand, and write it in the **No
 **Careful:** the slot is free for anyone at once. Cancelling gives no money back; refunds are
 a [team decision](#decide-as-a-team-before-the-event).
 
-The person then has **No slot yet**. They can pick a new slot themselves.
+The person is then **Not booked**, and their reference number is gone. They can pick a new slot
+themselves; a new booking gets a new number.
 
 **If the person is not coming at all**, press **Withdraw** at the bottom of the card, then
 **Yes, withdraw**. Their slot becomes free and their status is **Cancelled**; their record
@@ -539,12 +556,14 @@ Use this for a person who did not register on the site.
    WhatsApp with +66 like students do; search finds a number in either form. **Google account
    email** is optional: if they later sign in with that Google account, they see this
    booking. If **Email for photos** is empty, the Google account email is used.
-3. Press **Add customer**. The form closes and their card opens, with **No slot yet** and
+3. Press **Add customer**. The form closes and their card opens, with **Not booked** and
    **Walk-in**.
 
    <img src="img/t09-walk-in.png" alt="The walk-in form: Full name, Student ID, Program, Google account email, Email for photos, WhatsApp, the add-ons, Notes and the Add customer button" width="760">
 
-Then give them a slot (next section), or on booth day press **Arrived** on their card. If the
+Then give them a slot (next section), or on booth day press **Arrived** on their card: a walk-in
+without a slot needs no deposit, and pays everything at the booth. Once a walk-in has a slot,
+the deposit rule is the same as for everyone. If the
 site says "Someone is already registered with that email.", search for that email instead.
 
 ### Give a slot to someone who paid another way
@@ -566,6 +585,37 @@ slip too many times.
 **Careful:** tick the box only when the deposit is really paid. A ticked box makes the booking
 **Confirmed** with **✓ Deposited**, and the deposit of that session is taken off the amount to
 collect at the booth.
+
+The person now has a reference number: it is on the card. The site sends no email when you give
+a slot, so tell them the number yourself.
+
+### Confirm a held slot whose deposit came another way
+
+Use this when someone already holds a slot (**Waiting for deposit** or **Slip rejected**) and
+pays in cash, or shows you the transfer on their phone.
+
+1. Find the person in **Customers** and open the card.
+2. Press **The deposit is paid…**.
+3. The box asks "Have you seen …'s deposit?" Press **Yes, confirm the slot** (or **Not yet**).
+
+<img src="img/t25-deposit-paid.png" alt="The card of someone who holds a slot: a red line that they cannot be checked in without a deposit, and the box that asks whether you have seen the deposit, with the buttons Yes, confirm the slot and Not yet" width="760">
+
+The same slot is now **Confirmed**. The person gets a reference number and the confirmation
+email, as when you approve a slip.
+
+### Early Bird
+
+**★ Early Bird** marks the people who get the offer on the poster: 1 free printed photo. The site
+gives the mark by itself when both are true:
+
+- the deposit was sent by the time in `early_bird_cutoff` (at hand-over: the end of 15 December
+  2026). What counts is when the student sent the slip, not when you approved it. When staff
+  confirm a slot without a slip, it is that moment;
+- the deposit is approved.
+
+Someone who only registered does not have it. The site tells students this on the home page, on
+the pay page and on their booking page. The free print is not added by itself: see
+[Take the balance](#take-the-balance).
 
 ### When an email was not sent
 
@@ -778,6 +828,7 @@ It also shows:
 | **Owes … ฿** (red) | The order is saved, and less was paid than it comes to. |
 | **Not paid · … ฿** (red) | The shoot is done or the order is saved, and nothing is recorded as paid. |
 | **Photos to send** or **Photos sent** | After **Done**: whether the photos are marked as sent ([section 5](#5-after-the-shoot-sending-the-photos)). |
+| "TS-482715" | Their reference number, once the deposit is approved. |
 | "1 luxury frame · 2 extra prints", or "Package only" | What they take on top of the package: from the saved order, or as registered. |
 | A number in a dark box, for example **07** | Their [queue number](#queue-numbers), once they are checked in. |
 | Small pictures with names, or "No props, no special pose" | The props and pose chosen for them. |
@@ -789,14 +840,16 @@ It also shows:
 
 People whose deposit is not approved yet (for example **Waiting for deposit** or **Slip
 rejected**) are on the list too. They are not counted in **Still to come**, not shown under
-**Next**, and not on the list to phone. Their **To collect** has no deposit taken off. Whether
-they may shoot is a [team decision](#decide-as-a-team-before-the-event).
+**Next**, and not on the list to phone. Their **To collect** has no deposit taken off. Their row
+says **No deposit** or **Check the slip first** and has no **Arrived** button: see
+[Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit).
 
 ### The reminder email
 
 Between 20 and 45 minutes before a confirmed slot, the site emails the student by itself: the
-day and time, the session, about how many minutes are left, the link to their pass, and the
-rule about being late. The email goes to their email for photos and to their Google account.
+day and time, the session, about how many minutes are left, their reference number, the link to
+their pass, and the rule about being late. The email goes to their email for photos and to
+their Google account.
 
 - **When.** The site looks every 15 minutes, on the quarter hours, and that look can start
   up to 15 minutes late. At each look it emails everyone whose slot starts within the next
@@ -846,10 +899,11 @@ What is in each column, and the buttons on its cards:
 - Press a person's name to open a window with everything for that person: the status, **Now
   at:** with their station, the buttons, **Props & pose**, **Order & payment**, **Photo
   email**, and **Open the full card**. **Undo** is in this window, not on the card.
-- The first column lists confirmed bookings only. A walk-in, or someone whose deposit is not
-  approved, is not on the board until they are checked in: find them in **Customers** or
-  **Booth day** and press **Arrived**
-  ([Someone who is not on the list](#someone-who-is-not-on-the-list)).
+- The first column lists confirmed bookings only. A walk-in without a slot is not on the board
+  until they are checked in: find them in **Customers** and press **Arrived**
+  ([Someone who is not on the list](#someone-who-is-not-on-the-list)). Someone whose deposit is
+  not approved cannot be checked in
+  ([what to do](#someone-who-has-not-paid-the-deposit)).
 - Under the name, a card says the slot time, for example "11:10 AM slot". For the outdoor
   session it says "11:10 AM slot · outdoor".
 - The board updates by itself about every 20 seconds. Press **↻** to update it now.
@@ -936,12 +990,20 @@ button **See the live queue board** on their pass. Staff find the link at the to
 
 ### Check someone in
 
-1. The student shows the QR pass. Scan it with the phone camera and open the link: their card
-   opens in **Customers**. (If the phone is not signed in, sign in first; you come back to the
-   card.) You can also press their name in **Booth day**.
+1. Find their card in one of these ways:
+   - **The reference number.** The student tells you the number, for example TS-482715. Type it
+     in the search box in **Customers** (the six digits are enough) and press the name.
+   - **The QR code.** Scan it with the phone camera and open the link: their card opens in
+     **Customers**. (If the phone is not signed in, sign in first; you come back to the card.)
+   - **The name.** Press it in **Booth day**. Check that the number on the card is the number
+     they have.
+
+   <img src="img/t26-search-ref.png" alt="The Customers tab on a phone: the six digits of a reference number typed in the search box, and the one card it finds, with the status, Early Bird, Deposited, the slot and the reference number" width="300">
+
 2. Check the card: **Confirmed** with **✓ Deposited** means the deposit is paid. A pass that
-   is not confirmed says so under the QR code, for example "Deposit not paid yet — this slot
-   is not confirmed." or "Slip rejected — this slot is not confirmed."
+   is not confirmed has no reference number and says so under the QR code, for example
+   "Deposit not paid yet — this slot is not confirmed." or "Slip rejected — this slot is not
+   confirmed."
 3. Press **Arrived**. The person gets a [queue number](#queue-numbers) and is now at the first
    station after the check-in desk. The row now shows **Arrived**, with **Start shoot** and
    **Undo**. **Waiting here** goes up by one, and the person joins the line under **Next**.
@@ -960,8 +1022,8 @@ button **See the live queue board** on their pass. Staff find the link at the to
    - **All prints**: every printed photo they take home. For more prints, raise this number.
    - **Free prints**: how many of those the session includes: 1 for the studio session,
      0 for the outdoor session. Leave it as it is, except for a free print the team
-     promised: the poster gives one free printed photo to people who registered on 14 or
-     15 December (the **★ Early Bird** mark). For them, add 1 to **All prints** and 1 to
+     promised: people with the **★ Early Bird** mark, who sent their deposit by the end of
+     15 December, get one free printed photo. For them, add 1 to **All prints** and 1 to
      **Free prints**, so that print is not charged.
    - The site charges each print above the free ones as an extra print.
    - **Luxury frames** and **Minimal frames**.
@@ -1003,10 +1065,27 @@ day it was first saved: correcting the order on a later day does not move it to 
 
 The booth-day list shows only people with a slot on that day.
 
-1. Search for the person in **Customers** (name, phone, email or student ID).
-2. Found, with a slot on another day or no slot: open the card and press **Arrived**. They then
+1. Search for the person in **Customers** (reference number, name, phone, email or student ID).
+2. Found, with a confirmed slot on another day: open the card and press **Arrived**. They then
    show under **At the booth without a slot today**.
-3. Not found: add them with **＋ Walk-in**, then press **Arrived**.
+3. Found, but **Not booked**: they registered and never paid. See the next section.
+4. Not found: add them with **＋ Walk-in**, then press **Arrived**. They pay everything at the
+   booth.
+
+### Someone who has not paid the deposit
+
+The site does not check in a person whose deposit is not approved. There is no **Arrived** button,
+and a red line says why. Their card shows one of these:
+
+| On the card | What to do |
+| --- | --- |
+| **Slip to check** | Check the slip on the card and press **✓ Approve**. Then press **Arrived**. |
+| **Waiting for deposit** or **Slip rejected** | Take the deposit, then press [**The deposit is paid…**](#confirm-a-held-slot-whose-deposit-came-another-way). Then press **Arrived**. |
+| **Not booked** | If there is a free slot and they pay the deposit now, press [**Give a slot**](#give-a-slot-to-someone-who-paid-another-way) with the box ticked. Then press **Arrived**. |
+
+If they do not pay, they have no booking: the slot is for someone else. Whether you offer a free
+slot to someone who comes without a deposit is a
+[team decision](#decide-as-a-team-before-the-event).
 
 ### After the booth closes
 
@@ -1175,7 +1254,8 @@ only the `value` column.
 | `promptpay_account_name`, `promptpay_qr_image` | The account name students should see, and where the QR picture is ([PromptPay QR](#promptpay-qr)). |
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `drive_parent_folder_id` | The main photos folder ([Photos folder](#photos-folder)). |
-| `early_bird_cutoff` | Optional: registrations up to this time get **★ Early Bird**. |
+| `early_bird_cutoff` | Optional: deposits sent up to this time get **★ Early Bird** once they are approved ([Early Bird](#early-bird)). Empty: no Early Bird. |
+| `early_bird_offer` | What Early Bird people get, in a few words: `1 free printed photo`. Students see it in the sentence "pay your deposit by … and get …". Empty: the site does not mention the offer. |
 | `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | How many minutes one studio shoot (10) and one outdoor shoot (20) last. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public [queue board](#the-queue-board-for-customers); `no` switches it off. |
@@ -1184,8 +1264,10 @@ only the `value` column.
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
 give an unpaid slot), `late_minutes` (10), `included_prints` (1) and the `email_…` texts. In
 the email texts, keep the words in `{braces}` and `[GG drive link]`: the site fills them in.
-`{product}` becomes "Studio session" or "Outdoor session". There are four emails: confirmation (`email_confirm_…`), rejection (`email_reject_…`),
-reminder (`email_reminder_…`) and photos (`email_photo_…`).
+`{product}` becomes "Studio session" or "Outdoor session", and `{ref}` the reference number: keep
+`{ref}` in the confirmation and the reminder. There are four emails: confirmation
+(`email_confirm_…`), rejection (`email_reject_…`), reminder (`email_reminder_…`) and photos
+(`email_photo_…`).
 
 - **Numbers:** type digits only, for example `150`, not `150 baht` or `1,500`. If the site
   cannot read a number, it quietly uses its own built-in number instead. So after every
@@ -1381,8 +1463,9 @@ The site does not decide these. Agree on them and tell every staff member:
 
 - **Refunds:** whether a deposit is paid back when a booking is cancelled, after a no-show,
   or after a slip was approved by mistake; and who pays it back.
-- **No approved deposit:** whether someone with **Waiting for deposit** or **Slip rejected**
-  may shoot if they pay the full price at the booth.
+- **No deposit on the day:** the site does not check in anyone without an approved deposit.
+  Decide whether staff may take the deposit at the booth and give such a person a free slot
+  ([Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit)).
 - **Late arrivals:** what staff do when someone is more than 10 minutes late, and who phones
   the people on the **Not here yet** list.
 - **Shoot length:** the slots are 20 minutes apart. As on the poster, a studio shoot is 10
@@ -1393,8 +1476,10 @@ The site does not decide these. Agree on them and tell every staff member:
   gives none), on which hours it is shot, and whether its crew works at the same time as the
   studio crew. The Slots tab offers both sessions at the same times. If one crew does both,
   delete the outdoor rows or the studio rows that clash.
-- **Early bird:** what the free printed photo on the poster means for each session, and that
-  staff add it by hand in **Order & payment** ([Take the balance](#take-the-balance)).
+- **Early bird:** the poster says "register" on 14 or 15 December; the site gives it for a
+  deposit sent by the end of 15 December, and says so to students. Agree on what the free
+  printed photo means for each session, and that staff add it by hand in **Order & payment**
+  ([Take the balance](#take-the-balance)).
 - **Stations:** which stations the booth has, in which order, and who stands at each.
 - **Props and poses:** what you offer, and who brings the props. If you offer none, remove
   the Props & pose station.
@@ -1422,7 +1507,8 @@ The site does not decide these. Agree on them and tell every staff member:
   studio deposit: the poster gives no outdoor deposit, so check it with the team.
   `outdoor_included_prints` is 0.
 - `early_bird_cutoff` is the end of 15 December 2026: the poster's early-bird days are 14
-  and 15 December. `price_external_print` is 50, as on the poster. `price_extra_time` is 0.
+  and 15 December. `early_bird_offer` is `1 free printed photo`, as on the
+  poster. `price_external_print` is 50, as on the poster. `price_extra_time` is 0.
 - `contact` is empty.
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and
   `outdoor_shoot_minutes` is 20.
@@ -1465,7 +1551,8 @@ Do these in order:
 12. **One test booking** from start to finish with your own Google account, before you share
    the link: register, pick a slot, scan the QR with your banking app and check the account
    name (you can stop before paying), upload any picture as the slip, approve it on
-    **Slips**, check that the email arrives, and open the pass. Then press **Withdraw** and
+    **Slips**, check that the email arrives with a reference number, type that number in the
+    search box of **Customers**, and open the pass. Then press **Withdraw** and
     **Yes, withdraw** on your card. Your test stays in the sheet as **Cancelled**; that is
     fine, do not delete the row.
 13. Share the link, group by group ([Busy days](#open-and-close-registration)).
@@ -1506,6 +1593,11 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | "Wrong username or password." on the staff page | The username or password is not right. | Capitals matter in the password, not in the username. If the password was changed, ask the organiser for the new one. |
 | "Too many wrong tries. Please wait 10 minutes, then try again." | 8 wrong tries from one internet connection (one Wi-Fi). | Wait 10 minutes. People already signed in are not affected, and a Google account in the Staff tab still works. |
 | The staff page has no **Username** and **Password** boxes | The shared sign-in is switched off. | Use a Google account from the Staff tab, and tell the maintainer. |
+| A person has no **Arrived** button, and a red line says "No deposit" | Their deposit is not approved. | [Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit). |
+| "… has not paid the deposit. Accept their slip, or give them a slot with "The deposit is already paid" ticked. Then check them in." | Another staff member cancelled or changed the booking while your screen was open. | Press **↻**, open the card and look at the status. |
+| "No booking has the reference number TS-…" | The number was typed wrong, or that booking was cancelled. | Ask them to show the number. If it is right, search for the person by name. |
+| A student says they registered and have no reference number | Registering gives none. The number comes when the deposit is approved. | Look at the card: if it says **Slip to check**, check the slip. If it says **Not booked** or **Waiting for deposit**, ask them to sign in, pick a slot and pay. |
+| A student asks why they are not Early Bird | They registered in time, but the deposit was sent later or not at all; or the slip is not approved yet. | [Early Bird](#early-bird). |
 | "That pass does not belong to anyone in the sheet." after scanning | The code on that pass matches nobody. | Search for the person by name in **Customers**. |
 | "You have uploaded a slip too many times" or "You have changed your slot too many times" | One account can upload at most 10 slips and book at most 40 times. | Check their payment and [give a slot](#give-a-slot-to-someone-who-paid-another-way). |
 | "This picture could not be opened" or "This picture is too detailed to upload" | The site could not read the slip picture. | Ask the student to choose a screenshot of the slip. |

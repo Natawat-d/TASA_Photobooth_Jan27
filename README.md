@@ -508,10 +508,21 @@ The Vercel project's root directory is `apps/web`.
 
 ```bash
 cd apps/web
-# only when the change adds a tab, a column or a setting:
-SHEETS_TAB_PREFIX= SEED_STAFF_EMAILS= SEED_SLOT_DATES= npm run setup-sheet
 npx vercel@latest deploy --prod
 ```
+
+When the change adds a tab, a column or a setting, use these three steps instead. The new
+version is built first and waits; the sheet is changed a few seconds before it goes live:
+
+```bash
+cd apps/web
+npx vercel@latest deploy --prod --skip-domain        # prints the new version's own address
+SHEETS_TAB_PREFIX= SEED_STAFF_EMAILS= SEED_SLOT_DATES= npm run setup-sheet
+npx vercel@latest promote <that address>
+```
+
+Do not open the new version's own address before `setup-sheet` has run: its pages fail until
+the sheet has the new columns.
 
 **When a change adds a tab or a column, add it to the real sheet before deploying.** The
 site stops on every page ("The … tab is missing the column …", or a plain error page for a
@@ -519,7 +530,7 @@ missing tab) if its code expects a tab or a column the sheet does not have. `set
 adds missing tabs, headers and settings and never overwrites a value; the code that is live
 meanwhile ignores tabs and columns it does not know. One exception: `setup-sheet` replaces an
 email text that nobody has changed with the newer default text. Run it right before the
-deploy, at a quiet time, so that the older code does not send an email with a word in
+new version goes live, at a quiet time, so that the older code does not send an email with a word in
 `{braces}` it cannot fill in.
 
 Do not roll back to a version from before 14 December 2026. That code knows one kind of
