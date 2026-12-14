@@ -12,6 +12,8 @@ const TABS = [
   { href: "/staff/slips", label: "Slips" },
   { href: "/staff/schedule", label: "Schedule" },
   { href: "/staff/today", label: "Booth day" },
+  { href: "/staff/stations", label: "Stations" },
+  { href: "/staff/props", label: "Props" },
 ];
 
 export function StaffNav() {
@@ -29,8 +31,8 @@ export function StaffNav() {
   return (
     <div className="border-b border-[var(--tasa-cream-deep)] bg-white/80 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 min-[430px]:px-4">
-        {/* Four tabs and the refresh button must fit a 360 px phone with a two-digit slip count. */}
-        <nav aria-label="Staff views" className="flex min-w-0 gap-0.5 overflow-x-auto sm:gap-1">
+        {/* Six tabs: two rows of three on a phone, so none is hidden off the edge; one row from a tablet up. */}
+        <nav aria-label="Staff views" className="grid min-w-0 flex-1 grid-cols-3 sm:flex sm:flex-none sm:gap-1">
           {TABS.map((tab) => {
             const active = tab.href === "/staff" ? path === "/staff" : path.startsWith(tab.href);
             return (
@@ -38,7 +40,7 @@ export function StaffNav() {
                 key={tab.href}
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-1 whitespace-nowrap border-b-4 px-1 py-3 text-[12.5px] font-semibold transition min-[430px]:gap-1.5 min-[430px]:px-2 min-[430px]:text-sm sm:px-3 ${active ? "border-[var(--tasa-red)] text-[var(--tasa-navy)]" : "border-transparent text-[var(--tasa-muted)] hover:text-[var(--tasa-navy)]"}`}
+                className={`flex items-center justify-center gap-1 whitespace-nowrap border-b-4 px-1 py-2 text-[12.5px] font-semibold transition min-[430px]:gap-1.5 min-[430px]:text-sm sm:justify-start sm:px-3 sm:py-3 ${active ? "border-[var(--tasa-red)] text-[var(--tasa-navy)]" : "border-transparent text-[var(--tasa-muted)] hover:text-[var(--tasa-navy)]"}`}
               >
                 {tab.label}
                 {tab.href === "/staff/slips" && waiting > 0 && (

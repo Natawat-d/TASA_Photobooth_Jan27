@@ -2,9 +2,12 @@
 
 One website for the whole photo booth: students register, pick a time slot, pay the deposit
 and get a QR pass; staff check slips, run the queue on the day and send the photo links.
+On booth day every customer gets a queue number, staff see who is at which station, and a
+public queue board shows which number is at the camera.
 
 - Live site: https://tasa-photobooth.vercel.app
 - Staff console: https://tasa-photobooth.vercel.app/staff
+- Queue board for a screen at the booth (public, no sign-in): https://tasa-photobooth.vercel.app/board
 - Database: one Google Sheet. There is no other database.
 - Team manual, with pictures of every screen: [docs/manual/README.md](docs/manual/README.md)
   (the same manual as a PDF to print or send: [docs/manual/TASA-photo-booth-manual.pdf](docs/manual/TASA-photo-booth-manual.pdf)).
@@ -23,8 +26,10 @@ It replaces the two Google Forms, the queue page and the dashboard used in May 2
    - Rejected: the student gets an email with the reason. The slot stays theirs for 24 hours
      so they can upload again.
 5. On the day the student gets a reminder email about 30 minutes before the slot, and shows
-   the QR pass at the booth. Staff mark them arrived, start the shoot, record what they
-   bought and mark them done.
+   the QR pass at the booth. Staff mark them arrived: they get a queue number and walk
+   through the stations of the booth (at hand-over: check in, props and pose, photo, check
+   out). Staff send them on from station to station, start and end the shoot, and record
+   what they bought.
 6. Afterwards staff send each customer the link to their photos from the staff console.
 
 Two students can never get the same slot: when two people press the same slot at the same
@@ -42,6 +47,9 @@ Everything the team needs to change is in the sheet. No code changes are needed.
 | **Customers** | One row per person | The site only (change a person's details in the staff console) |
 | **Bookings** | One row per slot claim, with its status | The site only |
 | **Slips** | Payment slip images stored as text | The site only |
+| **Choices** | The props and poses customers can choose, with their pictures stored as text | The site only (use **Props** in the staff console) |
+| **Queue** | One line per person per booth day: the order of the queue numbers | The site only |
+| **Stations** | The stations of the booth day and their order | The site only (use **Edit stations** in the staff console) |
 
 Changes in the sheet show on the site within a few seconds. Before you change anything,
 read the [rules for editing the sheet](#rules-for-editing-the-sheet).
@@ -66,6 +74,8 @@ before opening registration:
 | `drive_parent_folder_id` | The Google Drive folder that holds one folder of photos per customer. |
 | `reminder_minutes` | A reminder email goes out about this many minutes before a confirmed slot (30). `0` sends none. |
 | `shoot_minutes` | Length of one shoot in minutes (10). **Booth day** counts down from it. |
+| `board_open` | `yes` shows the public queue board at `/board`; `no` switches it off. |
+| `board_names` | `no`: the queue board shows queue numbers only. `yes`: it also shows first names. |
 | `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site. |
 
 **Typing the values.**
@@ -115,10 +125,11 @@ when they leave the team.
 
 ### Rules for editing the sheet
 
-The site writes to **Customers**, **Bookings** and **Slips** while people are booking. It
-looks up a person's row and then writes to that row. If the rows move in that instant, the
-write lands on the wrong row: a sort at the wrong moment can put one person's booking on
-another person's row. So, in these three tabs:
+The site writes to **Customers**, **Bookings**, **Slips**, **Choices**, **Queue** and
+**Stations** while people are booking and while the booth runs. It looks up a row and then
+writes to that row. If the rows move in that instant, the write lands on the wrong row: a
+sort at the wrong moment can put one person's booking on another person's row. So, in these
+six tabs:
 
 - **Never sort, insert or delete rows, and never move columns, while the site is in use.**
 - To look at the data sorted or filtered, use **Data → Filter views → Create new filter
@@ -135,9 +146,11 @@ another person's row. So, in these three tabs:
 In every tab:
 
 - Keep row 1 (the headers) as it is.
-- The sheet shows a warning when someone tries to change Customers, Bookings or Slips, or
-  row 1 of the other tabs. The warning is there on purpose. If you did not mean to change
-  anything, cancel.
+- The sheet shows a warning when someone tries to change Customers, Bookings, Slips,
+  Choices, Queue or Stations, or row 1 of the other tabs. The warning is there on purpose.
+  If you did not mean to change anything, cancel.
+- A queue number is the place of a person's line among that day's lines in **Queue**.
+  Deleting or moving a line there renumbers everyone after it.
 - Keep the sheet's sharing set to **Restricted**. It holds names, phone numbers and payment
   slips. Share it only with the team and with the service account (as Editor).
 
@@ -178,6 +191,31 @@ deployments after changing the password.
   phoned (with phone and WhatsApp links), and for every booking what they asked for, whether
   the deposit and the balance are paid, and whether the photos are sent. One-tap buttons
   move people on. Scanning a student's QR pass with a phone camera opens that customer.
+- **Stations** — the same day as a board: one column per station, one card per customer,
+  with the buttons of that station (check in, choose props and pose, start and end the
+  shoot, take the payment, send the photo email) and **Next** / **Back** to send people from
+  station to station. **Edit stations** adds, renames, reorders and removes stations.
+- **Props** — the props and poses customers can choose, each with a picture.
+
+**Queue numbers and stations.** Pressing **Arrived** gives the customer the next number of
+that day (01, 02, …) and puts them at the first station after check-in. Nothing moves by
+itself after that: staff press **Next**, **Start shoot**, **Done** and **Finish**. The
+customer's pass shows their number, the station they are at and the next one, and lets them
+choose props and a pose from the moment the booking is confirmed until the shoot starts.
+
+**The queue board** (`/board`) is public and needs no sign-in: which number is at the camera
+and about how long is left, who is next, who is at each station, and the next booked slots.
+It carries no customer ids, emails or phone numbers; first names show only when
+`board_names` is `yes`. It refreshes about every 10 seconds, and all screens share one
+answer for 10 seconds, so any number of open boards costs the sheet about six reads a
+minute.
+
+**Stations are a list the team edits.** The site starts with four. The check-in desk is
+always first, and it and the camera cannot be removed; there is one station each for props
+and pose and for check-out; anything the team adds is a plain step. Removing a station
+switches it off (it can be brought back), and is refused while people who checked in today
+are at it. If the team offers no props or poses, they should remove the props station: the
+site does not skip it by itself.
 
 **Emails to customers.** Approving or rejecting a slip emails the customer, at both the
 photo email they gave and the Google account they signed in with. If an email cannot be
@@ -244,14 +282,17 @@ load) and have to try again.
 2. Settings tab: prices, package description, PromptPay name and QR, contact.
 3. Staff tab: every staff member's Google account. Check that the staff username and
    password open `/staff`, and that only the team has them.
-4. Sheet sharing is **Restricted**.
-5. Expecting a rush? Read [Busy days](#busy-days-googles-limit) first.
-6. Set `registration_open` to `yes`, and before you share the link make one test booking
+4. **Stations** tab of the staff console: the stations the booth will have, in order.
+   **Props** tab: the props and poses, with a picture each. Open `/board` on the screen you
+   will use at the booth.
+5. Sheet sharing is **Restricted**.
+6. Expecting a rush? Read [Busy days](#busy-days-googles-limit) first.
+7. Set `registration_open` to `yes`, and before you share the link make one test booking
    from start to finish with your own Google account (nobody can register while it is `no`).
    Check that the QR picture and the account name show on the pay page, upload any picture
    as the slip, approve it in the staff console and check that the email arrives. Then
    cancel the booking from the customer's card in the staff console.
-7. Share the link.
+8. Share the link.
 
 ## After the event
 
@@ -339,7 +380,8 @@ them to nothing on the command line, as above, keeps a practice address from `.e
 out of the real Staff tab.
 
 The warnings are Google Sheets *protected ranges* set to "show a warning": the whole of
-Customers, Bookings and Slips, and row 1 of Settings, Slots and Staff. They stop nobody,
+Customers, Bookings, Slips, Choices, Queue and Stations, and row 1 of Settings, Slots and
+Staff. They stop nobody,
 and the site's own writes are not affected. Their descriptions start with `TASA site:`,
 which is how the script knows not to add them twice. A sheet set up with an older version
 has none: run the command once more to add them.
@@ -368,15 +410,16 @@ The Vercel project's root directory is `apps/web`.
 
 ```bash
 cd apps/web
-# only when the change adds a column or a setting:
+# only when the change adds a tab, a column or a setting:
 SHEETS_TAB_PREFIX= SEED_STAFF_EMAILS= SEED_SLOT_DATES= npm run setup-sheet
 npx vercel@latest deploy --prod
 ```
 
-**When a change adds a column to a tab, add it to the real sheet before deploying.** The
-site stops with "The … tab is missing the column …" on every page if its code expects a
-column that row 1 does not have. `setup-sheet` adds missing headers and settings and never
-overwrites a value; the code that is live meanwhile ignores columns it does not know.
+**When a change adds a tab or a column, add it to the real sheet before deploying.** The
+site stops on every page ("The … tab is missing the column …", or a plain error page for a
+missing tab) if its code expects a tab or a column the sheet does not have. `setup-sheet`
+adds missing tabs, headers and settings and never overwrites a value; the code that is live
+meanwhile ignores tabs and columns it does not know.
 
 Use a current Vercel CLI (`npx vercel@latest`): older ones do not know the `schedules`
 block in `vercel.json`. After deploying, `npx vercel@latest schedules list` should show
@@ -401,7 +444,18 @@ After changing an environment variable in Vercel, deploy again for it to take ef
 - Holds run out by time: nothing has to run for that. The only thing that runs on a timer
   is the reminder email (see *Reminder emails*).
 - A slip is shrunk in the browser to a small JPEG, then stored as base64 text split across
-  cells of one row in **Slips** (a cell holds at most 50,000 characters).
+  cells of one row in **Slips** (a cell holds at most 50,000 characters). The picture of a
+  prop or pose is kept the same way in **Choices**, at most 150 KB, and served from
+  `/api/choices/<id>/image?v=…` with a long cache: the `v` changes when the picture does.
+- A queue number is never stored on the customer. Checking in appends one line to **Queue**
+  (`day`, `customer_id`, `at`); the number is the rank of that line among the day's lines.
+  Undoing a check-in keeps the line, so the person gets the same number back.
+- The stations are rows in **Stations** (`id`, `name`, `kind`, `sort`, `active`). An empty
+  tab means the four built-in stations. A customer's place is `station` and `station_at` in
+  **Customers**, and is always read together with their status, so a station that was
+  removed or reordered never leaves someone nowhere.
+- `/board`, `/api/board`, `/pass/<code>`, `/api/pass/<code>/picks` and the picture address
+  are public. The first two answer from a response that Vercel's CDN keeps for 10 seconds.
 - Google allows about 60 sheet reads per minute per account. The app answers page views
   from a copy that is at most 5 seconds old, and reads fresh only when it decides something.
 - A person always sees their own change at once. The server adds each of its own writes to
@@ -418,6 +472,8 @@ After changing an environment variable in Vercel, deploy again for it to take ef
 | "The … tab is missing the column …" | Someone changed a header. Restore row 1, or run `npm run setup-sheet`. |
 | "The system is busy right now" | Google's read limit was reached. It clears within a minute. If it happens often, see *Busy days: Google's limit*. |
 | The QR picture on the pay page is broken | `promptpay_qr_image` is not the address of a picture file. See *PromptPay QR*. |
+| Every page shows an error right after a deploy | The new code expects a tab or column the real sheet does not have. Run `setup-sheet` on the real tabs (see *Deploy*). |
+| The queue board says "The booth is not open today." on a booth day | The Slots tab has no row with today's date. |
 | A slot is missing from the site | Check its row in the Slots tab: the date typed like `2027-01-20`, the time like `08:30`, and `open` set to `yes`. |
 | A staff member sees "This area is for TASA staff" | Add the email of the Google account they signed in with to the Staff tab, or have them sign out and use the staff username and password. |
 | "Wrong username or password" on `/staff`, and you are sure it is right | Capitals matter in the password, not in the username. If it was changed, old sessions were signed out: ask the maintainer for the current one. |

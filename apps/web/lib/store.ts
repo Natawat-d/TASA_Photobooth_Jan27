@@ -2,12 +2,17 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import { requireEnv } from "./env";
 import { googleFetch } from "./google";
+import { CHOICE_KINDS, MAX_CHOICE_CHUNKS } from "./choices";
 import {
+  CHOICE_META_COLS,
   CLAIM_COLS,
   CLAIM_STATUSES,
   CUSTOMER_COLS,
   CUSTOMER_NUMBER_COLS,
+  QUEUE_COLS,
   SLIP_META_COLS,
+  STATION_COLS,
+  STATION_KINDS,
   headerIndex,
   tabTitle,
 } from "./schema";
@@ -15,7 +20,7 @@ import { parseBool, parseCount, parseSettings } from "./settings";
 import { createRestSheets, colLetter, tabRange, type SheetsApi } from "./sheets";
 import { chunkBase64, joinChunks } from "./slips";
 import { normalizeDate, normalizeTime, nowIso } from "./time";
-import type { Claim, ClaimStatus, Customer, Settings, Slot } from "./types";
+import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, QueueEntry, Settings, Slot, Station, StationKind } from "./types";
 
 type Cols = Map<string, number>;
 
@@ -31,6 +36,17 @@ export type Snapshot = {
   claimCols: Cols;
   /** Customer id → how many slips they have uploaded. */
   slipCounts: Map<string, number>;
+  /** The props and poses on offer, hidden ones included, in the order to show them. No pictures. */
+  choices: Choice[];
+  /** Everyone who has checked in, in the order they did: a queue number is a place in this list. */
+  queue: QueueEntry[];
+  /** The last row of the Queue tab that holds anything, so a new line's place can be told. */
+  queueEnd: number;
+  /**
+   * The stations of the booth day as the sheet holds them, removed ones included. Empty until
+   * the team changes something: see `liveStations` for the ones in use.
+   */
+  stations: Station[];
 };
 
 export class NotFoundError extends Error {
@@ -50,6 +66,12 @@ const CLOCK_SKEW_MS = 1_000;
 
 /** The Slips tab is read by position: this is the column that holds the customer id. */
 const SLIP_OWNER_COL = colLetter(SLIP_META_COLS.indexOf("customer_id"));
+/** The Choices tab is read by position too. Its details end here; the picture follows. */
+const CHOICE_META_END = colLetter(CHOICE_META_COLS.length - 1);
+const CHOICE_COL = Object.fromEntries(CHOICE_META_COLS.map((name, i) => [name, i])) as Record<(typeof CHOICE_META_COLS)[number], number>;
+const QUEUE_END = colLetter(QUEUE_COLS.length - 1);
+const STATION_END = colLetter(STATION_COLS.length - 1);
+const STATION_COL = Object.fromEntries(STATION_COLS.map((name, i) => [name, i])) as Record<(typeof STATION_COLS)[number], number>;
 
 /**
  * What this server remembers about the sheet. Next.js loads this file twice in one server,
@@ -230,13 +252,16 @@ export async function loadSnapshot(opts: { fresh?: boolean; after?: string } = {
 }
 
 async function readAll(): Promise<Snapshot> {
-  const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows] = await sheets().batchGet([
+  const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows, choiceRows, queueRows, stationRows] = await sheets().batchGet([
     tabRange(tabTitle("settings")),
     tabRange(tabTitle("slots")),
     tabRange(tabTitle("staff")),
     tabRange(tabTitle("customers")),
     tabRange(tabTitle("bookings")),
     tabRange(tabTitle("slips"), `${SLIP_OWNER_COL}:${SLIP_OWNER_COL}`),
+    tabRange(tabTitle("choices"), `A:${CHOICE_META_END}`),
+    tabRange(tabTitle("queue"), `A:${QUEUE_END}`),
+    tabRange(tabTitle("stations"), `A:${STATION_END}`),
   ]);
 
   const settingCols = headerIndex("settings", settingsRows[0]);
@@ -293,7 +318,90 @@ async function readAll(): Promise<Snapshot> {
     if (owner) slipCounts.set(owner, (slipCounts.get(owner) ?? 0) + 1);
   });
 
-  return { fetchedAt: Date.now(), settings, slots, staff, customers, claims, customerCols, claimCols, slipCounts };
+  const choices: Choice[] = [];
+  choiceRows.slice(1).forEach((r, i) => {
+    const c = rowToChoice(r, i + 2);
+    if (c) choices.push(c);
+  });
+  choices.sort(byOrder);
+
+  const queue: QueueEntry[] = [];
+  queueRows.slice(1).forEach((r, i) => {
+    const day = normalizeDate(r[0] ?? "");
+    const customer_id = (r[1] ?? "").trim();
+    if (day && customer_id) queue.push({ row: i + 2, day, customer_id });
+  });
+
+  return {
+    fetchedAt: Date.now(),
+    settings,
+    slots,
+    staff,
+    customers,
+    claims,
+    customerCols,
+    claimCols,
+    slipCounts,
+    choices,
+    queue,
+    queueEnd: queueRows.length,
+    stations: toStations(stationRows.slice(1), 2),
+  };
+}
+
+/** The stations in rows of cells, the first of them at `firstRow`. An id that comes twice counts once. */
+function toStations(rows: string[][], firstRow: number): Station[] {
+  const out: Station[] = [];
+  const seen = new Set<string>();
+  rows.forEach((cells, i) => {
+    const s = rowToStation(cells, firstRow + i);
+    if (!s || seen.has(s.id)) return;
+    seen.add(s.id);
+    out.push(s);
+  });
+  return out;
+}
+
+function rowToStation(cells: string[], row: number): Station | null {
+  const get = (name: (typeof STATION_COLS)[number]) => cells[STATION_COL[name]] ?? "";
+  const id = get("id").trim();
+  if (!id) return null;
+  const kind = get("kind").trim().toLowerCase();
+  const sort = get("sort").trim() === "" ? NaN : Number(get("sort"));
+  return {
+    row,
+    id,
+    name: get("name").trim() || id,
+    // People type into the sheet: a kind the site does not know is a plain step.
+    kind: (STATION_KINDS as readonly string[]).includes(kind) ? (kind as StationKind) : "step",
+    // Without a number it goes after the numbered ones, in the order of the rows.
+    sort: Number.isFinite(sort) ? sort : 1_000_000 + row,
+    // Only a clear "no" removes a station: a blank left by a person keeps it.
+    active: get("active").trim() === "" ? true : parseBool(get("active")),
+    created_at: get("created_at"),
+    updated_at: get("updated_at"),
+  };
+}
+
+const byOrder = (a: Choice, b: Choice) => a.sort - b.sort || a.row - b.row;
+
+function rowToChoice(cells: string[], row: number): Choice | null {
+  const get = (name: (typeof CHOICE_META_COLS)[number]) => cells[CHOICE_COL[name]] ?? "";
+  const id = get("id").trim();
+  const kind = get("kind").trim().toLowerCase() as ChoiceKind;
+  if (!id || !CHOICE_KINDS.includes(kind)) return null;
+  return {
+    row,
+    id,
+    kind,
+    name: get("name").trim(),
+    active: parseBool(get("active")),
+    sort: parseCount(get("sort")) ?? 0,
+    created_at: get("created_at"),
+    updated_at: get("updated_at"),
+    // A picture is there only when both its size and its pieces are noted.
+    bytes: (parseCount(get("chunks")) ?? 0) > 0 ? (parseCount(get("bytes")) ?? 0) : 0,
+  };
 }
 
 function rowToCustomer(cells: string[], cols: Cols, row: number): Customer | null {
@@ -482,6 +590,134 @@ export async function insertSlip(slip: {
       return { ...cached, slipCounts };
     },
   );
+}
+
+/** The cells that hold a picture: its size, how many pieces, then the pieces, with blanks to the end. */
+function imageCells(image: Buffer): string[] {
+  const chunks = chunkBase64(image.toString("base64"));
+  return [String(image.length), String(chunks.length), ...chunks, ...new Array<string>(MAX_CHOICE_CHUNKS - chunks.length).fill("")];
+}
+
+/** Adds a prop or pose, with its picture if it has one. */
+export async function insertChoice(
+  fields: Pick<Choice, "id" | "kind" | "name" | "active" | "sort" | "created_at"> & { image: Buffer | null },
+): Promise<void> {
+  const meta = [fields.id, fields.kind, fields.name, fields.active ? "yes" : "no", String(fields.sort), fields.created_at, fields.created_at];
+  const cells = [...meta, ...(fields.image ? imageCells(fields.image) : ["0", "0"])];
+  await written(
+    () => sheets().append(tabTitle("choices"), [cells]),
+    (cached, row) => {
+      const added = row > 0 ? rowToChoice(cells, row) : null;
+      if (!added) return null; // the row it landed on is not known
+      if (cached.choices.some((c) => c.id === added.id)) return cached;
+      return { ...cached, choices: [...cached.choices, added].sort(byOrder) };
+    },
+  );
+}
+
+/** Changes a prop or pose: its name, whether it is shown, or its picture. */
+export async function patchChoice(
+  id: string,
+  patch: { name?: string; active?: boolean; image?: Buffer },
+  snap?: Snapshot,
+): Promise<Choice> {
+  const s = await forWrite(snap);
+  const current = s.choices.find((c) => c.id === id);
+  if (!current) throw new NotFoundError(`Choice ${id} not found`);
+  const updated_at = nowIso();
+  const cells: { col: number; value: string }[] = [{ col: CHOICE_COL.updated_at, value: updated_at }];
+  if (patch.name !== undefined) cells.push({ col: CHOICE_COL.name, value: patch.name });
+  if (patch.active !== undefined) cells.push({ col: CHOICE_COL.active, value: patch.active ? "yes" : "no" });
+  // Every picture cell is written, so nothing of a larger picture stays behind a smaller one.
+  if (patch.image) imageCells(patch.image).forEach((value, i) => cells.push({ col: CHOICE_COL.bytes + i, value }));
+  const changes: Partial<Choice> = { updated_at };
+  if (patch.name !== undefined) changes.name = patch.name;
+  if (patch.active !== undefined) changes.active = patch.active;
+  if (patch.image) changes.bytes = patch.image.length;
+  await written(
+    () => sheets().updateCells(tabTitle("choices"), current.row, cells),
+    (cached) => {
+      const known = cached.choices.find((c) => c.id === id);
+      if (!known) return null;
+      return { ...cached, choices: cached.choices.map((c) => (c === known ? { ...known, ...changes } : c)) };
+    },
+  );
+  return { ...current, ...changes };
+}
+
+/** The picture of every choice that has one, read from the sheet in one request. */
+export async function readChoiceImages(): Promise<Map<string, { updated_at: string; bytes: Buffer }>> {
+  const [rows] = await sheets().batchGet([tabRange(tabTitle("choices"))]);
+  const meta = CHOICE_META_COLS.length;
+  const out = new Map<string, { updated_at: string; bytes: Buffer }>();
+  for (const line of rows.slice(1)) {
+    const id = (line[CHOICE_COL.id] ?? "").trim();
+    const count = parseCount(line[CHOICE_COL.chunks]) ?? 0;
+    const chunks = line.slice(meta, meta + count);
+    if (!id || count === 0 || chunks.length !== count || out.has(id)) continue;
+    out.set(id, { updated_at: line[CHOICE_COL.updated_at] ?? "", bytes: joinChunks(chunks) });
+  }
+  return out;
+}
+
+/**
+ * Notes that a customer checked in on a day. Lines are added at the end of the Queue tab, and
+ * the sheet saves them in the order they arrive, so two desks checking people in at the same
+ * moment still get two different places, and so two different queue numbers.
+ */
+export async function appendQueue(day: string, customerId: string): Promise<void> {
+  await written(
+    () => sheets().append(tabTitle("queue"), [[day, customerId, nowIso()]]),
+    // The line's place is known only when it landed right after the last line this server
+    // has seen. Anywhere else, someone else checked in meanwhile: read again rather than guess.
+    (cached, row) =>
+      row === cached.queueEnd + 1
+        ? { ...cached, queue: [...cached.queue, { row, day, customer_id: customerId }], queueEnd: row }
+        : null,
+  );
+}
+
+const stationCells = (s: Omit<Station, "row">): string[] => [s.id, s.name, s.kind, String(s.sort), s.active ? "yes" : "no", s.created_at, s.updated_at];
+
+/** Adds stations at the end of the Stations tab, all in one request. */
+export async function insertStations(list: Omit<Station, "row">[]): Promise<void> {
+  const rows = list.map(stationCells);
+  await written(
+    () => sheets().append(tabTitle("stations"), rows),
+    (cached, first) => {
+      if (!(first > 0)) return null; // the rows they landed on are not known
+      const known = new Set(cached.stations.map((s) => s.id));
+      const added = toStations(rows, first).filter((s) => !known.has(s.id));
+      return { ...cached, stations: [...cached.stations, ...added].sort(byRow) };
+    },
+  );
+}
+
+/** Changes a station: its name, its place in the order, or whether it is in use. */
+export async function patchStation(
+  id: string,
+  patch: { name?: string; sort?: number; active?: boolean },
+  snap?: Snapshot,
+): Promise<Station> {
+  const s = await forWrite(snap);
+  const current = s.stations.find((x) => x.id === id);
+  if (!current) throw new NotFoundError(`Station ${id} not found`);
+  const changes: Partial<Station> = { updated_at: nowIso() };
+  if (patch.name !== undefined) changes.name = patch.name;
+  if (patch.sort !== undefined) changes.sort = patch.sort;
+  if (patch.active !== undefined) changes.active = patch.active;
+  const next = { ...current, ...changes };
+  const all = stationCells(next);
+  const cells = (Object.keys(changes) as (keyof typeof STATION_COL)[]).map((key) => ({ col: STATION_COL[key], value: all[STATION_COL[key]] }));
+  await written(
+    () => sheets().updateCells(tabTitle("stations"), current.row, cells),
+    (cached) => {
+      const known = cached.stations.find((x) => x.id === id);
+      if (!known) return null;
+      return { ...cached, stations: cached.stations.map((x) => (x === known ? { ...known, ...changes } : x)) };
+    },
+  );
+  return next;
 }
 
 /** The image bytes of a slip, or null if there is no such slip. */

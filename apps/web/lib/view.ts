@@ -2,11 +2,13 @@
 // The student shapes are deliberately narrow, so nothing about other people can leak.
 
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
+import { choiceImageUrl } from "./choices";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { reminderStatusOf } from "./reminders";
+import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, parseIsoMs, slotStartMs } from "./time";
-import type { Claim, ClaimStatus, Customer, EmailStatus, Order, ReminderStatus, Settings, Status } from "./types";
+import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, Place, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -80,6 +82,38 @@ function toBooking(claim: Claim | null): Booking | null {
     email_at: email_status ? (claim.email_at ?? "") : "",
     reminder_status,
     reminder_at: reminder_status ? (claim.reminder_at ?? "") : "",
+  };
+}
+
+// ── the booth day: stations, queue numbers, props and poses ─────────────────
+
+/** A prop or pose as the pages show it. `image` is the picture's address, "" when it has none. */
+export type ChoiceView = { id: string; kind: ChoiceKind; name: string; active: boolean; image: string };
+
+const toChoiceView = (c: Choice): ChoiceView => ({ id: c.id, kind: c.kind, name: c.name, active: c.active, image: choiceImageUrl(c) });
+
+/** Whether there is anything for customers to choose. */
+const hasChoices = (snap: Snapshot): boolean => snap.choices.some((c) => c.active);
+
+/** A station as the staff pages show it. */
+export type StationView = { id: string; name: string; kind: StationKind };
+const toStationView = (s: Station): StationView => ({ id: s.id, name: s.name, kind: s.kind });
+
+type BoothFacts = {
+  /** Their number on the day they checked in; null before that. */
+  queue_no: number | null;
+  /** What they chose, as choice ids. A choice that is no longer in the sheet is left out. */
+  pick_ids: string[];
+  /** The station they are at, or past the last one; null when they are not coming. */
+  place: Place | null;
+};
+
+function boothFacts(snap: Snapshot, c: Customer, status: Status, live: Station[]): BoothFacts {
+  const known = new Set(snap.choices.map((x) => x.id));
+  return {
+    queue_no: queueNoOf(snap.queue, c.id, c.arrived_at.slice(0, 10)),
+    pick_ids: parsePicks(c.picks).filter((id) => known.has(id)),
+    place: placeOf({ status, station: c.station }, live),
   };
 }
 
@@ -178,6 +212,27 @@ export type PassView = {
   status: Status;
   booking: Pick<Booking, "date" | "time" | "day_label" | "time_label"> | null;
   late_minutes: number;
+  /** Their queue number once they have checked in. */
+  queue_no: number | null;
+  /** The stations of the day in order, by name only. */
+  stations: { name: string; kind: StationKind }[];
+  /**
+   * Which of them they are at: a place in `stations`, its length once they are past the last
+   * one, or null when they are not coming.
+   */
+  at: number | null;
+  /** The props and poses they chose, and whether they have chosen at all ("none" counts). */
+  picks: string[];
+  picked: boolean;
+  /** Whether they may choose on this page now: confirmed or checked in, and the shoot not started. */
+  can_pick: boolean;
+  /** What is on offer, plus anything they already chose that has since been hidden. */
+  choices: ChoiceView[];
+  /** Whether the booth has anything to choose at all. */
+  has_choices: boolean;
+  photos_sent: boolean;
+  /** Whether the live queue board is on, so the page can link to it. */
+  board_open: boolean;
 };
 
 /** What the QR pass shows. Reached by a secret code, so it carries no contact details. */
@@ -187,24 +242,39 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
   if (!c) return null;
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const b = toBooking(claim);
+  const status = deriveStatus(c, claim, nowMs);
+  const live = liveStations(snap.stations);
+  const facts = boothFacts(snap, c, status, live);
+  const offered = hasChoices(snap);
   return {
     event_name: snap.settings.event_name,
     name: c.name,
-    status: deriveStatus(c, claim, nowMs),
+    status,
     booking: b ? { date: b.date, time: b.time, day_label: b.day_label, time_label: b.time_label } : null,
     late_minutes: snap.settings.late_minutes,
+    queue_no: facts.queue_no,
+    stations: live.map((s) => ({ name: s.name, kind: s.kind })),
+    at: !facts.place ? null : facts.place.id === FINISHED ? live.length : live.findIndex((s) => s.id === facts.place!.id),
+    picks: facts.pick_ids,
+    picked: Boolean(c.picked_at),
+    can_pick: offered && (status === "confirmed" || status === "arrived"),
+    choices: snap.choices.filter((x) => x.active || facts.pick_ids.includes(x.id)).map(toChoiceView),
+    has_choices: offered,
+    photos_sent: Boolean(c.photo_email_sent_at),
+    board_open: snap.settings.board_open,
   };
 }
 
 // ── staff ───────────────────────────────────────────────────────────────────
 
-export type StaffCustomer = Omit<Customer, "row"> & {
-  status: Status;
-  booking: Booking | null;
-  early_bird: boolean;
-  order: Order;
-  balance: Balance;
-};
+export type StaffCustomer = Omit<Customer, "row"> &
+  BoothFacts & {
+    status: Status;
+    booking: Booking | null;
+    early_bird: boolean;
+    order: Order;
+    balance: Balance;
+  };
 
 export type StaffSlot = {
   date: string;
@@ -226,6 +296,12 @@ export type StaffView = {
   customers: StaffCustomer[];
   slots: StaffSlot[];
   slips_waiting: number;
+  /** Every prop and pose, hidden ones too. */
+  choices: ChoiceView[];
+  /** The stations in use, in order: check-in first. */
+  stations: StationView[];
+  /** Stations the team removed, which can be brought back. */
+  stations_removed: StationView[];
 };
 
 export function savedOrder(settings: Settings, c: Customer): Order {
@@ -240,15 +316,17 @@ export function savedOrder(settings: Settings, c: Customer): Order {
   };
 }
 
-export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number): StaffCustomer {
+export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: Station[] = liveStations(snap.stations)): StaffCustomer {
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const cutoff = parseIsoMs(snap.settings.early_bird_cutoff);
   const created = parseIsoMs(c.created_at);
   const order = savedOrder(snap.settings, c);
   const { row: _row, ...fields } = c;
+  const status = deriveStatus(c, claim, nowMs);
   return {
     ...fields,
-    status: deriveStatus(c, claim, nowMs),
+    ...boothFacts(snap, c, status, live),
+    status,
     booking: toBooking(claim),
     early_bird: Number.isFinite(cutoff) && Number.isFinite(created) && created <= cutoff,
     order,
@@ -270,11 +348,18 @@ export function staffView(snap: Snapshot, nowMs: number): StaffView {
     customer_name: s.claim?.customer_name ?? "",
     hold_until: s.claim?.hold_until ?? "",
   }));
+  const live = liveStations(snap.stations);
+  const inUse = new Set(live.map((s) => s.id));
   return {
     now: nowIso(nowMs),
     settings: snap.settings,
-    customers: snap.customers.map((c) => staffCustomer(snap, c, nowMs)),
+    customers: snap.customers.map((c) => staffCustomer(snap, c, nowMs, live)),
     slots,
     slips_waiting: slots.filter((s) => s.state === "submitted").length,
+    choices: snap.choices.map(toChoiceView),
+    stations: live.map(toStationView),
+    // A second check-out someone typed into the sheet is not in use either, but it is not
+    // "removed": only the ones switched off can be brought back.
+    stations_removed: snap.stations.filter((s) => !s.active && !inUse.has(s.id)).map(toStationView),
   };
 }

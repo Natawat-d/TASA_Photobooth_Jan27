@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { PicksLine } from "@/components/booth/ChoicePicker";
+import { QueueNumber } from "@/components/booth/QueueNumber";
 import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, Pill, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
@@ -13,6 +15,8 @@ import { DetailsForm } from "./DetailsForm";
 import { EmailComposer } from "./EmailComposer";
 import { OrderForm } from "./OrderForm";
 import { PhoneLinks } from "./PhoneLinks";
+import { PicksPanel } from "./PicksPanel";
+import { MoveButtons } from "./MoveButtons";
 import { ProgressButtons } from "./ProgressButtons";
 import { SlipDecision, SlipImage, mailLine, type ClaimReply, type DecisionOutcome } from "./SlipDecision";
 import { SlotAssign } from "./SlotAssign";
@@ -78,10 +82,11 @@ function OrderSummary({ c }: { c: StaffCustomer }) {
 
 const isJunkNote = (note: string) => ["", "na", "n/a", "no", "none", "nothing", "nil", "-"].includes(note.trim().toLowerCase());
 
-type Panel = "" | "order" | "slot" | "email" | "details";
+type Panel = "" | "order" | "slot" | "email" | "details" | "picks";
 
 export function CustomerCard({ customer: c, settings, expanded, onToggle }: { customer: StaffCustomer; settings: Settings; expanded: boolean; onToggle: () => void }) {
-  const { now, putCustomer, refresh } = useStaff();
+  const { data, now, putCustomer, refresh } = useStaff();
+  const choices = data?.choices ?? [];
   const [panel, setPanel] = useState<Panel>("");
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
@@ -133,6 +138,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
       <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[var(--tasa-cream)]/60">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            <QueueNumber no={c.queue_no} size="sm" />
             <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">{c.name || "(no name)"}</h2>
             <StatusPill status={c.status} />
             {c.early_bird && <EarlyBirdBadge />}
@@ -222,9 +228,26 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             </Notice>
           )}
 
-          <div className="mt-3">
+          <div className="mt-3 space-y-2">
+            {c.place && c.place.kind !== "checkin" && (
+              <p className="text-xs text-[var(--tasa-muted)]">
+                Now at: <span className="font-bold text-[var(--tasa-navy)]">{c.place.name}</span>
+              </p>
+            )}
             <ProgressButtons customer={c} />
+            <MoveButtons customer={c} />
           </div>
+
+          {(c.picked_at || c.place?.kind === "choose") && (
+            <div className="mt-3 rounded-xl border-2 border-[var(--tasa-navy)]/15 bg-white px-4 py-3">
+              <Eyebrow>Props & pose</Eyebrow>
+              {c.picked_at ? (
+                <PicksLine choices={choices} picks={c.pick_ids} picked className="mt-1.5" />
+              ) : (
+                <p className="mt-1 text-sm font-semibold text-[var(--tasa-red)]">Still to choose.</p>
+              )}
+            </div>
+          )}
 
           {b?.slip_id && (
             <div className="mt-4">
@@ -271,9 +294,10 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             )}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
             {(
               [
+                ["picks", "Props & pose"],
                 ["order", "Order & payment"],
                 ["slot", b ? "Change slot" : "Give a slot"],
                 ["email", c.photo_email_sent_at ? "Photos sent ✓" : "Photo email"],
@@ -286,6 +310,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             ))}
           </div>
 
+          {panel === "picks" && <PicksPanel customer={c} choices={choices} onClose={() => setPanel("")} />}
           {panel === "order" && <OrderForm customer={c} settings={settings} onClose={() => setPanel("")} />}
           {panel === "slot" && <SlotAssign customer={c} onClose={() => setPanel("")} />}
           {panel === "email" && <EmailComposer customer={c} onClose={() => setPanel("")} />}

@@ -1,5 +1,5 @@
 import type { SheetsApi } from "@/lib/sheets";
-import { CLAIM_COLS, CUSTOMER_COLS, SLIP_COLS, TABS } from "@/lib/schema";
+import { CHOICE_COLS, CLAIM_COLS, CUSTOMER_COLS, QUEUE_COLS, SLIP_COLS, STATION_COLS, TABS } from "@/lib/schema";
 
 function colIndex(letters: string): number {
   let n = 0;
@@ -38,6 +38,9 @@ export class FakeSheets implements SheetsApi {
     this.tabs.set(prefix + TABS.customers, [[...CUSTOMER_COLS]]);
     this.tabs.set(prefix + TABS.bookings, [[...CLAIM_COLS]]);
     this.tabs.set(prefix + TABS.slips, [[...SLIP_COLS]]);
+    this.tabs.set(prefix + TABS.choices, [[...CHOICE_COLS]]);
+    this.tabs.set(prefix + TABS.queue, [[...QUEUE_COLS]]);
+    this.tabs.set(prefix + TABS.stations, [[...STATION_COLS]]);
   }
 
   private rows(tab: string): string[][] {

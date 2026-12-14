@@ -1,7 +1,30 @@
-// Makes a payment-slip picture small enough to keep in the sheet. Runs in the browser.
+// Makes a picture small enough to keep in the sheet: a payment slip, or the picture of a
+// prop or pose. Runs in the browser.
 
-/** A little under the server's limit, so a slip that passes here is never refused there. */
-const TARGET_BYTES = 280_000;
+/** How small a picture must get, and what to say when it cannot. */
+export type ShrinkOptions = {
+  /** Longest side in pixels to try, largest first. */
+  maxSides: number[];
+  /** A little under the server's limit, so a picture that passes here is never refused there. */
+  targetBytes: number;
+  unreadable: string;
+  tooDetailed: string;
+};
+
+const SLIP: ShrinkOptions = {
+  maxSides: [800, 640],
+  targetBytes: 280_000,
+  unreadable: "This picture could not be opened. Please take a screenshot of your slip and choose that instead.",
+  tooDetailed: "This picture is too detailed to upload. Please take a screenshot of your slip and choose that instead.",
+};
+
+/** For the picture of a prop or pose: shown as a small tile, so 480 px is plenty. */
+export const CHOICE_PICTURE: ShrinkOptions = {
+  maxSides: [480, 360],
+  targetBytes: 140_000,
+  unreadable: "This picture could not be opened. Please choose another one.",
+  tooDetailed: "This picture is too detailed to keep. Please choose a simpler one.",
+};
 
 export function fitWithin(width: number, height: number, maxSide: number): { width: number; height: number } {
   const scale = Math.min(1, maxSide / Math.max(width, height));
@@ -39,20 +62,20 @@ async function decode(file: File): Promise<{ source: CanvasImageSource; width: n
 }
 
 /**
- * Turns any picture the browser can open into a JPEG at most 800 px on its long side.
- * Returns a data URL ready to upload.
+ * Turns any picture the browser can open into a small JPEG: at most 800 px on its long side
+ * for a slip (the default). Returns a data URL ready to upload.
  */
-export async function shrinkToJpeg(file: File): Promise<string> {
+export async function shrinkToJpeg(file: File, opts: ShrinkOptions = SLIP): Promise<string> {
   let picture: Awaited<ReturnType<typeof decode>>;
   try {
     picture = await decode(file);
   } catch {
-    throw new Error("This picture could not be opened. Please take a screenshot of your slip and choose that instead.");
+    throw new Error(opts.unreadable);
   }
   if (!picture.width || !picture.height) {
-    throw new Error("This picture could not be opened. Please take a screenshot of your slip and choose that instead.");
+    throw new Error(opts.unreadable);
   }
-  for (const maxSide of [800, 640]) {
+  for (const maxSide of opts.maxSides) {
     const { width, height } = fitWithin(picture.width, picture.height, maxSide);
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -64,8 +87,8 @@ export async function shrinkToJpeg(file: File): Promise<string> {
     ctx.drawImage(picture.source, 0, 0, width, height);
     for (const quality of [0.72, 0.6, 0.5, 0.4]) {
       const dataUrl = canvas.toDataURL("image/jpeg", quality);
-      if (dataUrl.startsWith("data:image/jpeg") && dataUrlBytes(dataUrl) <= TARGET_BYTES) return dataUrl;
+      if (dataUrl.startsWith("data:image/jpeg") && dataUrlBytes(dataUrl) <= opts.targetBytes) return dataUrl;
     }
   }
-  throw new Error("This picture is too detailed to upload. Please take a screenshot of your slip and choose that instead.");
+  throw new Error(opts.tooDetailed);
 }

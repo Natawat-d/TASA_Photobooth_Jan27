@@ -1,8 +1,8 @@
 import { HttpError, readJson, route } from "@/lib/http";
-import { progress, saveOrder, setCancelled, setPhotosSent, updateDetails } from "@/lib/service";
+import { moveCustomer, progress, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
 import { apiStaff } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
-import { detailsPatchInput, orderInput, progressInput } from "@/lib/validate";
+import { detailsPatchInput, moveInput, orderInput, picksInput, progressInput } from "@/lib/validate";
 import { staffCustomer } from "@/lib/view";
 
 /**
@@ -12,6 +12,10 @@ import { staffCustomer } from "@/lib/view";
  *   { details: {…} }          a correction to their details
  *   { cancelled: true|false } withdraw them, or bring them back
  *   { photos_sent: true|false } mark their photos as sent by hand, or take the mark off
+ *   { picks: [choice ids], advance? }  the props and poses chosen for their shoot (an empty
+ *                             list: none); with `advance`, they are also sent on from the props station
+ *   { move: "next" | "back", from } send them on to the next station, or back one; `from`
+ *                              is the station the button was on
  */
 export const PATCH = route(async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
   const viewer = await apiStaff();
@@ -28,6 +32,12 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
     await setCancelled(id, body.cancelled, viewer.email);
   } else if (typeof body.photos_sent === "boolean") {
     await setPhotosSent(id, body.photos_sent, viewer.email);
+  } else if (body.picks !== undefined) {
+    const input = picksInput.parse({ picks: body.picks, advance: body.advance });
+    await setPicks(id, input.picks, { self: false, advance: input.advance });
+  } else if (body.move !== undefined) {
+    const input = moveInput.parse({ to: body.move, from: body.from });
+    await moveCustomer(id, input.to, viewer.email, input.from);
   } else {
     throw new HttpError(400, "invalid", "Nothing to change.");
   }

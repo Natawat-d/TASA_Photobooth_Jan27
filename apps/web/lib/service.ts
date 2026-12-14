@@ -1,21 +1,42 @@
 // Everything the app can do to the data. Route handlers call these; nothing else writes.
 
 import { randomBytes } from "node:crypto";
-import { isLive, liveClaimOf, noticeKind, winnerFor } from "./booking";
+import { deriveStatus, isLive, liveClaimOf, noticeKind, winnerFor } from "./booking";
+import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
 import { computeBalance } from "./pricing";
 import { parseSlipUpload } from "./slips";
 import {
+  DEFAULT_STATIONS,
+  MAX_STATIONS,
+  MAX_STATION_NAME,
+  liveStations,
+  moveFrom,
+  parsePicks,
+  placeOf,
+  queueNoOf,
+  shootStation,
+  sortAfter,
+  sortToMove,
+  stationAfterCheckIn,
+  stationAfterShoot,
+} from "./stations";
+import {
+  appendQueue,
+  insertChoice,
   insertClaim,
   insertCustomer,
   insertSlip,
+  insertStations,
   loadSnapshot,
+  patchChoice,
   patchClaim,
   patchCustomer,
+  patchStation,
   recentSnapshot,
   type Snapshot,
 } from "./store";
-import { addMinutesIso, nowIso, slotStartMs } from "./time";
-import type { Claim, ClaimStatus, Customer, Order } from "./types";
+import { addMinutesIso, nowIso, slotStartMs, todayBangkok } from "./time";
+import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, Order, Place, Station } from "./types";
 
 export class ServiceError extends Error {
   constructor(
@@ -61,7 +82,7 @@ function blankCustomer(): Omit<Customer, "row"> {
     arrived_at: "", started_at: "", done_at: "", no_show_at: "", cancelled_at: "", order_saved_at: "",
     o_all_prints: 0, o_free_prints: 0, o_luxury_frames: 0, o_minimal_frames: 0, o_extra_time: 0,
     o_external_print: 0, o_note: "", balance_due: 0, balance_paid: 0, paid_at: "", photo_email_sent_at: "",
-    photo_email_sent_by: "", updated_at: "",
+    photo_email_sent_by: "", updated_at: "", picks: "", picked_at: "", station: "", station_at: "",
   };
 }
 
@@ -375,23 +396,261 @@ export async function progress(customerId: string, action: ProgressAction, actor
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   const now = nowIso();
+  const live = liveStations(snap.stations);
+  // Each step that changes where the person stands notes the station with it, in the same
+  // write. A button pressed a second time changes nothing, so it leaves them where they are.
+  const at = (station: string): Partial<Customer> => ({ station, station_at: now });
   let patch: Partial<Customer> = {};
   if (action === "arrive") {
-    patch = { arrived_at: c.arrived_at || now, no_show_at: "" };
+    patch = { arrived_at: c.arrived_at || now, no_show_at: "", ...(c.arrived_at ? {} : at(stationAfterCheckIn(live))) };
   } else if (action === "start") {
-    patch = { arrived_at: c.arrived_at || now, started_at: c.started_at || now, no_show_at: "" };
+    patch = { arrived_at: c.arrived_at || now, started_at: c.started_at || now, no_show_at: "", ...(c.started_at ? {} : at(shootStation(live))) };
   } else if (action === "done") {
-    patch = { arrived_at: c.arrived_at || now, started_at: c.started_at || now, done_at: c.done_at || now, no_show_at: "" };
+    patch = {
+      arrived_at: c.arrived_at || now,
+      started_at: c.started_at || now,
+      done_at: c.done_at || now,
+      no_show_at: "",
+      ...(c.done_at ? {} : at(stationAfterShoot(live))),
+    };
   } else if (action === "no_show") {
     patch = { no_show_at: now };
   } else {
     // step back once: undo whatever happened last
     if (c.no_show_at) patch = { no_show_at: "" };
-    else if (c.done_at) patch = { done_at: "" };
-    else if (c.started_at) patch = { started_at: "" };
-    else if (c.arrived_at) patch = { arrived_at: "" };
+    else if (c.done_at) patch = { done_at: "", ...at(shootStation(live)) };
+    else if (c.started_at) patch = { started_at: "", ...at(shootStation(live)) }; // back to waiting at the camera
+    else if (c.arrived_at) patch = { arrived_at: "", ...at("") };
+  }
+  // Being at the booth comes with a queue number: a line in the Queue tab, the first time
+  // this person is noted as here on a day. It is added before the change itself, so a failure
+  // in between leaves a number without a check-in (pressing the button again finds it), never
+  // a check-in without a number. Undoing a check-in keeps the line, and so the number.
+  if (action === "arrive" || action === "start" || action === "done") {
+    const day = (patch.arrived_at ?? c.arrived_at).slice(0, 10);
+    if (day && queueNoOf(snap.queue, c.id, day) === null) await appendQueue(day, c.id);
   }
   return patchCustomer(customerId, patch, snap);
+}
+
+// ── props and poses ─────────────────────────────────────────────────────────
+
+/**
+ * Saves the props and poses chosen for a customer; an empty list means "none", which also
+ * counts as having chosen. With `self` it is the customer on their own pass: allowed from
+ * the moment the booking is confirmed (or they are checked in) until the shoot starts.
+ */
+/** Where a customer is on the booth day as the sheet stands now. */
+function placeNow(snap: Snapshot, c: Customer, live: Station[]): Place | null {
+  const nowMs = Date.now();
+  return placeOf({ status: deriveStatus(c, liveClaimOf(snap.claims, c.id, nowMs), nowMs), station: c.station }, live);
+}
+
+/**
+ * Staff send a customer on to the next station, or back one. This never changes what has
+ * happened to them (checked in, shot): where a move would, there is none, and the button for
+ * that step is the one to press.
+ */
+export async function moveCustomer(customerId: string, to: "next" | "back", actor: string, from?: string): Promise<Customer> {
+  void actor;
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  const nowMs = Date.now();
+  const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, nowMs), nowMs);
+  const live = liveStations(snap.stations);
+  // `from` is the station the button was on. Another phone may have moved them since that
+  // screen was drawn: pressing "Next" there must not send them on a second time.
+  if (from !== undefined && placeOf({ status, station: c.station }, live)?.id !== from) {
+    throw new ServiceError("moved", "Someone else has just moved them. Look at the board again before you press.", 409);
+  }
+  const station = moveFrom({ status, station: c.station }, to, live);
+  if (station === null) {
+    throw new ServiceError("no_move", "They cannot be moved that way from where they are. Please refresh the page.", 409);
+  }
+  return patchCustomer(customerId, { station, station_at: nowIso() }, snap);
+}
+
+/**
+ * Saves the props and poses a customer chose. `advance` is for staff at the props station:
+ * the customer is sent on to the next station in the same write.
+ */
+export async function setPicks(customerId: string, wanted: string[], by: { self: boolean; advance?: boolean }): Promise<Customer> {
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  if (by.self && !canPickSelf(snap, c)) {
+    throw new ServiceError("locked", "Your choices cannot be changed here now. Please tell the TASA staff at the booth.", 409);
+  }
+  const picks = parsePicks(wanted.join(","));
+  if (picks.length > MAX_PICKS) throw new ServiceError("too_many", `Please choose at most ${MAX_PICKS}.`);
+  const had = new Set(parsePicks(c.picks));
+  for (const id of picks) {
+    const choice = snap.choices.find((x) => x.id === id);
+    // A hidden choice can be kept by someone who already had it, not picked afresh.
+    if (!choice || (!choice.active && !had.has(id))) {
+      throw new ServiceError("unknown_choice", "One of those choices is no longer offered. Please look at the list again.", 409);
+    }
+  }
+  const patch: Partial<Customer> = { picks: picks.join(","), picked_at: nowIso() };
+  if (by.advance && !by.self) {
+    const live = liveStations(snap.stations);
+    const place = placeNow(snap, c, live);
+    const nowMs = Date.now();
+    const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, nowMs), nowMs);
+    const next = place?.kind === "choose" ? moveFrom({ status, station: c.station }, "next", live) : null;
+    if (next !== null) {
+      patch.station = next;
+      patch.station_at = patch.picked_at;
+    }
+  }
+  return patchCustomer(customerId, patch, snap);
+}
+
+// ── the stations themselves ─────────────────────────────────────────────────
+
+function stationName(raw: string): string {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) throw new ServiceError("invalid", "Please give the station a name.");
+  if (name.length > MAX_STATION_NAME) throw new ServiceError("invalid", `Please keep the name to ${MAX_STATION_NAME} letters.`);
+  return name;
+}
+
+function requireFreeStationName(live: Station[], name: string, except: string | null): void {
+  const taken = live.find((s) => s.id !== except && s.name.toLowerCase() === name.toLowerCase());
+  if (taken) throw new ServiceError("exists", `There is already a station called "${taken.name}".`, 409);
+}
+
+const tooManyStations = () => new ServiceError("too_many", `There can be at most ${MAX_STATIONS} stations. Remove one first.`, 409);
+
+/**
+ * The stations as rows of the sheet. Until the team changes something the tab is empty and
+ * the four built-in stations are used; before the first change they are written into it, so
+ * that every station is a row that can be renamed, moved or removed.
+ */
+async function stationsForEdit(snap: Snapshot): Promise<Snapshot> {
+  if (snap.stations.length > 0) return snap;
+  const now = nowIso();
+  await insertStations(DEFAULT_STATIONS.map(({ row: _row, ...s }) => ({ ...s, created_at: now, updated_at: now })));
+  // The store has put the rows into its snapshot: this is not another read of the sheet.
+  const after = await loadSnapshot();
+  return after.stations.length > 0 ? after : loadSnapshot({ fresh: true });
+}
+
+/** How many people are at a station today: checked in today, and standing there now. */
+function peopleAt(snap: Snapshot, stationId: string, live: Station[]): number {
+  const today = todayBangkok(Date.now());
+  return snap.customers.filter((c) => c.arrived_at.slice(0, 10) === today && placeNow(snap, c, live)?.id === stationId).length;
+}
+
+/** Adds a station: a plain step, placed after the station given or at the end. */
+export async function addStation(input: { name: string; after?: string }, actor: string): Promise<Station> {
+  void actor;
+  const name = stationName(input.name);
+  // Refused from the stations as they stand, before the built-in ones are written.
+  const first = await loadSnapshot({ fresh: true });
+  const before = liveStations(first.stations);
+  if (before.length >= MAX_STATIONS) throw tooManyStations();
+  requireFreeStationName(before, name, null);
+  const snap = await stationsForEdit(first);
+  const live = liveStations(snap.stations);
+  const now = nowIso();
+  const station: Omit<Station, "row"> = {
+    id: newId("ST"),
+    name,
+    kind: "step",
+    sort: sortAfter(live, input.after ?? ""),
+    active: true,
+    created_at: now,
+    updated_at: now,
+  };
+  await insertStations([station]);
+  const found = (s: Snapshot) => s.stations.find((x) => x.id === station.id);
+  const added = found(await loadSnapshot()) ?? found(await loadSnapshot({ fresh: true }));
+  if (!added) throw new ServiceError("not_saved", "The new station could not be read back. Please refresh the page.", 500);
+  return added;
+}
+
+/**
+ * Changes a station: a new name, one place up or down, or removed and brought back. A removed
+ * station stays in the sheet, switched off. The check-in desk and the camera cannot be removed.
+ */
+export async function updateStation(
+  id: string,
+  patch: { name?: string; active?: boolean; move?: "up" | "down" },
+  actor: string,
+): Promise<Station> {
+  void actor;
+  const name = patch.name === undefined ? undefined : stationName(patch.name);
+  const first = await loadSnapshot({ fresh: true });
+  const known = (first.stations.length > 0 ? first.stations : DEFAULT_STATIONS).find((s) => s.id === id);
+  if (!known) throw new ServiceError("not_found", "That station is not in the sheet. Please refresh the page.", 404);
+  const liveNow = liveStations(first.stations);
+  // Everything that can refuse does so here, before the built-in stations are written.
+  if (name !== undefined) requireFreeStationName(liveNow, name, id);
+  if (patch.active === false) {
+    if (known.kind === "checkin" || known.kind === "shoot") {
+      throw new ServiceError("required", `The booth cannot run without "${known.name}". You can rename it instead.`, 409);
+    }
+    const here = peopleAt(first, id, liveNow);
+    if (here > 0) {
+      throw new ServiceError("in_use", `${here === 1 ? "Someone is" : `${here} people are`} at "${known.name}" right now. Move them on first.`, 409);
+    }
+  }
+  if (patch.active === true && !liveNow.some((s) => s.id === id) && liveNow.length >= MAX_STATIONS) throw tooManyStations();
+  const sort = patch.move ? sortToMove(liveNow, id, patch.move) : undefined;
+  if (sort === null) throw new ServiceError("no_move", "That station cannot move further that way.", 409);
+
+  const snap = await stationsForEdit(first);
+  return patchStation(id, { name, active: patch.active, sort }, snap);
+}
+
+/** Whether a customer may choose on their own pass right now: confirmed or checked in, shoot not started. */
+export function canPickSelf(snap: Snapshot, c: Customer): boolean {
+  const nowMs = Date.now();
+  const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, nowMs), nowMs);
+  return status === "confirmed" || status === "arrived";
+}
+
+function requireFreeName(snap: Snapshot, kind: ChoiceKind, name: string, except: string | null): void {
+  const taken = snap.choices.find((c) => c.kind === kind && c.id !== except && c.name.toLowerCase() === name.toLowerCase());
+  if (!taken) return;
+  const what = KIND_LABEL[kind].one.toLowerCase();
+  throw new ServiceError("exists", `There is already a ${what} called "${taken.name}"${taken.active ? "" : " (hidden: show it again instead)"}.`, 409);
+}
+
+/** Staff add a prop or a pose, with a picture or without. `image` is a JPEG data URL. */
+export async function addChoice(input: { kind: ChoiceKind; name: string; image?: string }, actor: string): Promise<Choice> {
+  void actor;
+  const image = input.image ? parseChoiceImage(input.image) : null; // throws before anything is read or written
+  const name = input.name.trim();
+  if (!name) throw new ServiceError("invalid", "Please give it a name.");
+  const snap = await loadSnapshot({ fresh: true });
+  if (snap.choices.length >= MAX_CHOICES) {
+    throw new ServiceError("too_many", `There are already ${MAX_CHOICES} props and poses. Rename or reuse one instead.`, 409);
+  }
+  requireFreeName(snap, input.kind, name, null);
+  const id = newId("K");
+  const sort = Math.max(0, ...snap.choices.map((c) => c.sort)) + 1;
+  await insertChoice({ id, kind: input.kind, name, active: true, sort, created_at: nowIso(), image });
+  // The store has put the new row into its snapshot, so this is not another read of the sheet.
+  const found = (s: Snapshot) => s.choices.find((c) => c.id === id);
+  const added = found(await loadSnapshot()) ?? found(await loadSnapshot({ fresh: true }));
+  if (!added) throw new ServiceError("not_saved", "The new choice could not be read back. Please refresh the page.", 500);
+  return added;
+}
+
+/** Staff rename a choice, hide it or show it again, or give it a new picture. */
+export async function updateChoice(id: string, patch: { name?: string; active?: boolean; image?: string }, actor: string): Promise<Choice> {
+  void actor;
+  const image = patch.image ? parseChoiceImage(patch.image) : undefined;
+  const snap = await loadSnapshot({ fresh: true });
+  const current = snap.choices.find((c) => c.id === id);
+  if (!current) throw new ServiceError("not_found", "That prop or pose is not in the sheet.", 404);
+  const name = patch.name?.trim();
+  if (name !== undefined) {
+    if (!name) throw new ServiceError("invalid", "Please give it a name.");
+    requireFreeName(snap, current.kind, name, id);
+  }
+  return patchChoice(id, { name, active: patch.active, image }, snap);
 }
 
 /** Records what the customer bought at the booth and what they paid. */

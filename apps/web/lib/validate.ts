@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { MAX_PICKS } from "./choices";
 import { isEmail, parseRecipients } from "./email";
+import { MAX_STATION_NAME } from "./stations";
 import { normalizeDate, normalizeTime } from "./time";
 
 const text = (max: number) => z.string().trim().max(max, `Please keep this under ${max} characters.`);
@@ -99,3 +101,42 @@ export const emailInput = z.object({
   subject: text(200).min(1, "Please enter a subject."),
   body: z.string().min(1, "The email is empty.").max(10_000),
 });
+
+/** The props and poses chosen for one customer: the ids of the choices. An empty list means none. */
+export const picksInput = z.object({
+  picks: z.array(z.string().trim().min(1).max(40)).max(MAX_PICKS, `Please choose at most ${MAX_PICKS}.`),
+  /** Staff at the props station: also send the customer on to the next station. */
+  advance: z.boolean().optional(),
+});
+
+/** Sending a customer on to the next station, or back one. */
+/** `from` is the station the button was on, so a press on a screen that is out of date is refused. */
+export const moveInput = z.object({ to: z.enum(["next", "back"]), from: z.string().trim().min(1).max(80) });
+
+const stationName = z
+  .string()
+  .trim()
+  .min(1, "Please give the station a name.")
+  .max(MAX_STATION_NAME, `Please keep the name to ${MAX_STATION_NAME} letters.`);
+
+/** A new station: its name, and the station it comes after (left out: at the end). */
+export const stationCreateInput = z.object({ name: stationName, after: z.string().trim().min(1).max(40).optional() });
+
+/** One change to a station: a new name, one place up or down, or removed (false) / brought back (true). */
+export const stationPatchInput = z
+  .object({ name: stationName.optional(), active: z.boolean().optional(), move: z.enum(["up", "down"]).optional() })
+  .refine((v) => [v.name, v.active, v.move].filter((x) => x !== undefined).length === 1, "Please change one thing at a time.");
+
+const choiceName = text(60).min(1, "Please give it a name.");
+
+/** A new prop or pose. `image` is a JPEG data URL, or left out for a choice without a picture. */
+export const choiceCreateInput = z.object({
+  kind: z.enum(["prop", "pose"], { message: "Please say whether it is a prop or a pose." }),
+  name: choiceName,
+  image: z.string().optional(),
+});
+
+/** A change to a prop or pose: a new name, a new picture, or hidden / shown. */
+export const choicePatchInput = z
+  .object({ name: choiceName.optional(), active: z.boolean().optional(), image: z.string().min(1).optional() })
+  .refine((v) => v.name !== undefined || v.active !== undefined || v.image !== undefined, "Nothing to change.");

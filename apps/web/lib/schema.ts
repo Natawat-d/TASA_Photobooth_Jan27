@@ -1,3 +1,4 @@
+import { MAX_CHOICE_CHUNKS } from "./choices";
 import { tabPrefix } from "./env";
 import { MAX_SLIP_CHUNKS } from "./slips";
 
@@ -9,6 +10,9 @@ export const TABS = {
   customers: "Customers",
   bookings: "Bookings",
   slips: "Slips",
+  choices: "Choices",
+  queue: "Queue",
+  stations: "Stations",
 } as const;
 
 export type TabKey = keyof typeof TABS;
@@ -57,6 +61,10 @@ export const CUSTOMER_COLS = [
   "photo_email_sent_at",
   "photo_email_sent_by",
   "updated_at",
+  "picks",
+  "picked_at",
+  "station",
+  "station_at",
 ] as const;
 
 export const CUSTOMER_NUMBER_COLS = new Set<string>([
@@ -104,6 +112,26 @@ export const SLIP_COLS = [
   ...Array.from({ length: MAX_SLIP_CHUNKS }, (_, i) => `data_${i + 1}`),
 ] as const;
 
+/**
+ * The Choices tab (props and poses) is written and read by position, like Slips: nine
+ * details, then the picture's text in pieces.
+ */
+export const CHOICE_META_COLS = ["id", "kind", "name", "active", "sort", "created_at", "updated_at", "bytes", "chunks"] as const;
+export const CHOICE_COLS = [
+  ...CHOICE_META_COLS,
+  ...Array.from({ length: MAX_CHOICE_CHUNKS }, (_, i) => `data_${i + 1}`),
+] as const;
+
+/** The Queue tab, by position: one line per person and day, added when they check in. */
+export const QUEUE_COLS = ["day", "customer_id", "at"] as const;
+
+/**
+ * The Stations tab, by position: the stations of the booth day, which the team edits on the
+ * Stations page. `kind` is checkin, choose, shoot, checkout or step.
+ */
+export const STATION_COLS = ["id", "name", "kind", "sort", "active", "created_at", "updated_at"] as const;
+export const STATION_KINDS = ["checkin", "choose", "shoot", "checkout", "step"] as const;
+
 export const TAB_COLS: Record<TabKey, readonly string[]> = {
   settings: SETTINGS_COLS,
   slots: SLOT_COLS,
@@ -111,6 +139,9 @@ export const TAB_COLS: Record<TabKey, readonly string[]> = {
   customers: CUSTOMER_COLS,
   bookings: CLAIM_COLS,
   slips: SLIP_COLS,
+  choices: CHOICE_COLS,
+  queue: QUEUE_COLS,
+  stations: STATION_COLS,
 };
 
 export class SchemaError extends Error {

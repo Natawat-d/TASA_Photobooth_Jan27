@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PROTECTION_MARKER, protectionRequests } from "@/lib/protect";
 import type { TabKey } from "@/lib/schema";
 
-const SHEET_IDS: Record<TabKey, number> = { settings: 10, slots: 20, staff: 30, customers: 40, bookings: 50, slips: 60 };
+const SHEET_IDS: Record<TabKey, number> = { settings: 10, slots: 20, staff: 30, customers: 40, bookings: 50, slips: 60, choices: 70, queue: 80, stations: 90 };
 const ALL = Object.keys(SHEET_IDS) as TabKey[];
 
 /** A tab as the setup script sees it: no protections unless the test gives some. */
@@ -12,7 +12,7 @@ type Sent = { addProtectedRange: { protectedRange: { range: Record<string, numbe
 const sent = (tabs: ReturnType<typeof tab>[]) => (protectionRequests(tabs) as Sent[]).map((r) => r.addProtectedRange.protectedRange);
 
 describe("protectionRequests", () => {
-  it.each(["customers", "bookings", "slips"] as TabKey[])("protects the whole %s tab, which only the site writes", (key) => {
+  it.each(["customers", "bookings", "slips", "choices", "queue", "stations"] as TabKey[])("protects the whole %s tab, which only the site writes", (key) => {
     const [p] = sent([tab(key)]);
     // No row or column limits: the range is the whole tab.
     expect(p.range).toEqual({ sheetId: SHEET_IDS[key] });
@@ -25,8 +25,8 @@ describe("protectionRequests", () => {
 
   it("asks for one protection per tab, each one a warning that people can click through", () => {
     const all = sent(ALL.map((k) => tab(k)));
-    expect(all.length).toBe(6);
-    expect(all.map((p) => p.range.sheetId).sort()).toEqual([10, 20, 30, 40, 50, 60]);
+    expect(all.length).toBe(9);
+    expect(all.map((p) => p.range.sheetId).sort()).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90]);
     for (const p of all) expect(p.warningOnly).toBe(true);
     // A warning stops nobody, so there is no list of who may edit (Google ignores one if sent).
     for (const p of all) expect(p).not.toHaveProperty("editors");
@@ -34,7 +34,7 @@ describe("protectionRequests", () => {
 
   it("labels every protection with the marker and a reason a person can read", () => {
     const all = sent(ALL.map((k) => tab(k)));
-    expect(all.length).toBe(6);
+    expect(all.length).toBe(9);
     for (const p of all) {
       expect(p.description.startsWith(PROTECTION_MARKER)).toBe(true);
       expect(p.description.length).toBeGreaterThan(PROTECTION_MARKER.length + 20);

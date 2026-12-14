@@ -26,6 +26,8 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "late_minutes", value: "10", description: "Minutes late after which staff may release the slot. Shown to students." },
   { key: "reminder_minutes", value: "30", description: "A reminder email goes out about this many minutes before a confirmed slot (up to 15 minutes earlier). Type 0 to send no reminders." },
   { key: "shoot_minutes", value: "10", description: "Length of one shoot in minutes. The staff console counts down from it." },
+  { key: "board_open", value: "yes", description: "yes or no. The live queue board at /board, which anyone can open without signing in. It shows queue numbers and stations only. Set to no to switch it off." },
+  { key: "board_names", value: "no", description: "yes or no. Set to yes to show first names beside the queue numbers on the live queue board. Anyone with the address can read the board." },
   { key: "promptpay_account_name", value: "", description: "Account name students should see after scanning the PromptPay QR." },
   { key: "promptpay_qr_image", value: "", description: "Address of the PromptPay QR image, e.g. /promptpay.jpg. Blank hides the QR." },
   { key: "early_bird_cutoff", value: "", description: "Registrations up to this Bangkok time get the Early Bird badge, e.g. 2027-01-10T23:59:59+07:00. Blank turns it off." },
@@ -77,7 +79,7 @@ const NUMBER_KEYS = new Set<keyof Settings>([
   "shoot_minutes",
 ]);
 
-const BOOLEAN_KEYS = new Set<keyof Settings>(["registration_open"]);
+const BOOLEAN_KEYS = new Set<keyof Settings>(["registration_open", "board_open", "board_names"]);
 
 export function parseBool(value: string): boolean {
   return ["yes", "y", "true", "1", "open"].includes(value.trim().toLowerCase());

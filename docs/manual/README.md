@@ -20,14 +20,16 @@ for staff on booth day, and for the organiser. A new organiser starts with the
 
 TASA Snap Studio is one website for the whole photo booth. Students sign in with a Google
 account, register, pick a time slot and pay a deposit by PromptPay. Staff check the payment
-slips, run the booth on the day, and send each customer the link to their photos. All the
-data is in one Google Sheet, the Database sheet (in this manual: "the sheet"). The organiser
+slips, run the booth on the day, and send each customer the link to their photos. On booth
+day every customer gets a queue number, staff see who is at which station, and a public queue
+board shows which number is at the camera. All the data is in one Google Sheet, the Database sheet (in this manual: "the sheet"). The organiser
 sets dates, prices and texts in the sheet; nobody needs to change any code for that.
 
 | What | Address |
 | --- | --- |
 | Student site | https://tasa-photobooth.vercel.app |
 | Staff console | https://tasa-photobooth.vercel.app/staff |
+| Queue board, for a screen at the booth (no sign-in) | https://tasa-photobooth.vercel.app/board |
 | Project README (the full reference) | https://github.com/Natawat-d/TASA_Photobooth_Jan27 |
 | This manual, online and as a PDF to print (`TASA-photo-booth-manual.pdf`) | https://github.com/Natawat-d/TASA_Photobooth_Jan27/tree/main/docs/manual |
 
@@ -65,7 +67,11 @@ console do not need the sheet.
 | PromptPay | Thai bank transfer by QR code. |
 | QR pass | The student's booth ticket: a page with a QR code. |
 | Staff console | The staff part of the site, at `/staff`. |
-| Tab | A named page: **Customers**, **Slips**, **Schedule**, **Booth day** in the staff console, or the names at the bottom of the sheet. |
+| Tab | A named page: **Customers**, **Slips**, **Schedule**, **Booth day**, **Stations**, **Props** in the staff console, or the names at the bottom of the sheet. |
+| Station | One stop of the booth day, for example the check-in desk or the camera. Customers walk through the stations in order. |
+| Queue number | The number a customer gets when staff check them in: 01, 02, 03 … It is how they are called. |
+| Queue board | The public page `/board`: which number is at the camera, who is next, and who is at each station. |
+| Props and poses | The things to hold (a cap, flowers) and the ways to stand that a customer can choose for the photo. |
 | Filter | A button that shows only the people with one status. |
 | Walk-in | A customer that staff add by hand, without the student registering. |
 | Early Bird | A mark for people who registered before a date the organiser sets. |
@@ -82,6 +88,8 @@ console do not need the sheet.
   Settings tab of the sheet, and the site always shows the real ones.
 - Emails were switched off in the practice copy, so some pictures say "test mode". On the
   real site the emails are sent.
+- Most pictures show a practice booth day on 20 January. The pictures of the **Stations**
+  board, the queue board and the pass with a queue number show a practice day on 14 December.
 
 ### When changes show
 
@@ -105,8 +113,10 @@ console do not need the sheet.
      stays theirs for 24 hours so they can upload a new slip.
 5. On booth day, about 30 minutes before the slot, the student gets a reminder email with
    the link to their pass.
-6. The student shows the QR pass. Staff press **Arrived**, then **Start shoot**, record what
-   the student bought and paid, then press **Done**.
+6. The student shows the QR pass. Staff press **Arrived**: the student gets a queue number
+   and goes to the first station. Staff send them on from station to station (at hand-over:
+   props and pose, photo, check out), press **Start shoot** and **Done** at the camera, and
+   record what the student bought and paid.
 7. After the shoot, staff send the link to the photos by email. The person's row then shows
    **Photos sent**.
 
@@ -212,11 +222,42 @@ code.
 Press **Open my pass** to show the pass on the whole screen. The link in the email opens the
 same pass.
 
-<img src="img/s09-pass.png" alt="The booth pass: the student's name, the status, the slot and a large QR code" width="300">
+<img src="img/s09-pass.png" alt="The booth pass: the student's name, the status Confirmed, the slot, the list of stations under On the day with Start here on the first one, the button See the live queue board, and a large QR code" width="300">
+
+Under **On the day** the pass lists the stations of the booth, in the order you will walk
+through them. **Start here** marks the first one, the check-in desk.
 
 About 30 minutes before your slot you get a reminder email with the link to your pass. On
 booth day, come a few minutes early, show the QR code to TASA staff, and pay the rest at the
 booth. If you are more than 10 minutes late, your slot may be given to someone else.
+
+### Choose your props and pose
+
+Once your slot is confirmed, your pass shows **Your props & pose**: a picture of each prop and
+each pose TASA offers. (If TASA offers none, this part is not there.)
+
+1. Tick what you want: as many as you like, up to 12, or none.
+2. Press the red button. It counts your ticks, for example **Save 2 choices**. If you want
+   nothing, it says **Save: no props, no special pose**.
+
+You can change your choices until your shoot starts. Choosing before you come saves time at
+the booth. If you do not choose, TASA staff ask you at the booth.
+
+### On booth day: your number and the stations
+
+1. Show the QR code to TASA staff at the check-in desk. They check you in, and your pass now
+   shows **Your queue number**, for example **10**.
+
+   <img src="img/s11-pass-number.png" alt="The booth pass after check-in: queue number 10, the line You are at: Gown fitting. Next: Props table., the list of stations with You are here, and the button See the live queue board" width="300">
+
+2. The pass says where you are and where you go next, for example "You are at: Gown fitting.
+   Next: Props table.", and lists the stations under **Where you are**. It updates by itself
+   about every 20 seconds.
+3. Press **See the live queue board** to see which number is at the camera and who is next.
+   The same board may be on a screen at the booth. When your number says **Ready**, you are
+   at the camera station and your turn is close.
+4. When the pass says "It is your turn at the camera. Smile!", it is your turn.
+5. After the last station the pass says "All done." Your photos come by email.
 
 ### If the slip is rejected
 
@@ -271,7 +312,7 @@ There are two ways in, on the same page. Which one to use:
      Google** there and choose your account.
 3. The console opens on the **Customers** tab.
 
-   <img src="img/t01-customers.png" alt="The staff console on the Customers tab: the four tabs, the search box, the Walk-in button, the filters and the list of customers" width="760">
+   <img src="img/t01-customers.png" alt="The staff console on the Customers tab: the tabs, the search box, the Walk-in button, the filters and the list of customers" width="760">
 
 **Careful:** 8 wrong passwords from one internet connection lock the password sign-in for 10
 minutes. Everyone on the same Wi-Fi is one connection, so at the booth one person's mistakes
@@ -285,14 +326,18 @@ If you see **This area is for TASA staff**, the Google account you used is not i
 tab. The page shows its email: send it to the organiser, or press **Sign out** and use the
 staff username and password.
 
-### The four tabs
+### The six tabs
 
 | Tab | What it shows |
 | --- | --- |
 | **Customers** | Everyone who registered, newest first. Search, filters, cards, **＋ Walk-in**. |
 | **Slips** | Slips waiting to be checked, earliest slot first. The red number on the tab is how many wait. |
 | **Schedule** | Every slot of a day and who has it. |
-| **Booth day** | The booth's day: who is shooting now, who is next, who to phone, and a row for each person with their button, their money and their photos. |
+| **Booth day** | The booth's day as a list: who is shooting now, who is next, who to phone, and a row for each person with their button, their money and their photos. |
+| **Stations** | The booth's day as a board: one column for each station and one card for each customer. Also where you [set up the stations](#set-up-the-stations). |
+| **Props** | The [props and poses](#add-props-and-poses) customers can choose, each with a picture. |
+
+On a phone the six tabs stand in two rows of three.
 
 To update a tab now, press **↻** at the right end of the tabs (see
 [When changes show](#when-changes-show)).
@@ -489,6 +534,74 @@ them to look in the spam folder. Check the two addresses on the card; fix a wron
 **Edit details**. To give them the pass now, press **Open pass**, copy the page's address and
 send it on WhatsApp.
 
+### Set up the stations
+
+A station is one stop of the booth day. The site starts with four: **Check in**, **Props &
+pose**, **Photo** and **Check out**. You can rename them, add your own (for example a gown
+table or a prints desk), change their order, and remove the ones you do not use.
+
+Do this before the booth opens. A change shows at once on the **Stations** board, on the
+queue board and on every customer's pass.
+
+1. Open the **Stations** tab and press **Edit stations**.
+
+   <img src="img/t21-edit-stations.png" alt="The station editor: the stations in order, each with its kind, the up and down arrows, Rename and Remove; below them Add a station with a name box, an after-which-station list and the Add button" width="760">
+
+2. **Add:** under **Add a station**, type the name (up to 30 letters), choose where it goes
+   (for example "after Check in"), and press **Add**.
+3. **Change the order:** press **▲** or **▼** on a station.
+4. **Rename:** press **Rename**, type the new name, and press **Save**.
+5. **Remove:** press **Remove**. The station goes to the **Removed** list at the bottom.
+   Nothing is deleted: press **Bring back** there to use it again.
+6. Press **Done** to close the editor.
+
+The small line under each station's name says what kind it is:
+
+| Kind | What staff do there |
+| --- | --- |
+| **Check-in desk** | Press **Arrived**. The customer gets a queue number. |
+| **Props & pose** | Tick the customer's props and pose. |
+| **Camera** | Press **Start shoot**, then **Done**. |
+| **Check-out** | Take the payment and send the photo email. |
+| **Extra step** | A station you added. Staff only send people on from it. |
+
+The rules the site keeps:
+
+- The check-in desk is always first. It and the camera cannot be removed. You can rename
+  both.
+- There is one station of each of the first four kinds. A station you add is always an extra
+  step.
+- There can be at most 12 stations.
+- A station cannot be removed while people who checked in today are at it. The site says, for
+  example, "2 people are at "Props table" right now. Move them on first."
+- **If you offer no props or poses, remove the Props & pose station.** The site does not skip
+  it by itself: every customer is sent to it until you remove it.
+
+### Add props and poses
+
+Customers choose from these: on their own pass before they come, or with staff at the props
+station. Each one has a name and, if you like, a picture.
+
+1. Open the **Props** tab.
+
+   <img src="img/t22-props.png" alt="The Props tab: the form Add a prop or a pose with the Prop and Pose buttons, the Name box and Choose a picture; below it the lists of props and poses, each with its picture and the buttons Rename, Change picture and Hide" width="760">
+
+2. Under **Add a prop or a pose**, press **Prop** or **Pose**.
+3. Type the **Name**, for example "Graduation cap" or "Jump".
+4. Press **Choose a picture** and pick a photo from the phone or the computer. The picture is
+   optional. Any photo works: the site makes it small before it saves it.
+5. Press **Add this prop** (or **Add this pose**).
+
+Each prop and pose in the lists below has three buttons:
+
+- **Rename**.
+- **Add picture** or **Change picture**.
+- **Hide**: it is no longer offered, but it stays on the customers who already chose it.
+  **Show again** brings it back.
+
+Nothing can be deleted here; hide what you no longer offer. There can be at most 60 props and
+poses in all. New ones are listed last.
+
 ---
 
 ## 4. Staff: on booth day
@@ -500,6 +613,25 @@ send it on WhatsApp.
 - Know who holds the staff password today, and that at least one person can sign in with a
   Google account from the Staff tab.
 - Charge the phone, and check that its camera opens links from QR codes.
+- Look at the **Stations** tab: the stations are the ones you use today, in the right order
+  ([Set up the stations](#set-up-the-stations)), and the **Props** tab shows what you offer.
+- Agree who stands at which station. Each of them opens **Stations** on a phone or laptop.
+- Open the queue board on the screen customers will watch
+  ([The queue board](#the-queue-board-for-customers)).
+
+### Two ways to see the day
+
+**Booth day** and **Stations** show the same people and the same buttons. Use the one that
+fits the job:
+
+| | **Booth day** | **Stations** |
+| --- | --- | --- |
+| Looks like | A list, in the order of the slot times | A board: one column for each station |
+| Best for | One phone that runs everything; phoning people who are late; the money of the day | Several staff, each at their own station |
+| Only here | **Not here yet: phone them**, "Paid at the booth on this day", **Done, not paid** | Where each person is, **Next** and **Back**, **Edit stations** |
+
+A button pressed in one shows in the other. From **Booth day**, the link **See everyone by
+station** opens **Stations**.
 
 ### Open the booth-day list
 
@@ -585,6 +717,9 @@ It also shows:
 | **Not paid · … ฿** (red) | The shoot is done or the order is saved, and nothing is recorded as paid. |
 | **Photos to send** or **Photos sent** | After **Done**: whether the photos are marked as sent ([section 5](#5-after-the-shoot-sending-the-photos)). |
 | "1 luxury frame · 2 extra prints", or "Package only" | What they take on top of the package: from the saved order, or as registered. |
+| A number in a dark box, for example **07** | Their [queue number](#queue-numbers), once they are checked in. |
+| Small pictures with names, or "No props, no special pose" | The props and pose chosen for them. |
+| "Props & pose still to choose" (red) | They are at the props station and nothing is chosen yet ([how to choose](#choose-props-and-pose-at-the-booth)). |
 | **☎** with the number, and **WhatsApp** | Phone them, or open a chat. |
 | "Reminder sent 10:22 AM" | The [reminder email](#the-reminder-email) went out at that time. |
 | **Reminder not sent** (red) | The reminder email failed. The site tries again by itself. |
@@ -618,6 +753,119 @@ late. The email goes to their email for photos and to their Google account.
   outside those hours, a reminder goes out only while a staff console is open on some device.
 - **The text** is `email_reminder_subject` and `email_reminder_body` in the Settings tab.
 
+### The Stations board
+
+1. Open https://tasa-photobooth.vercel.app/staff and press **Stations**.
+2. The board opens on today (or the next booth day). To see another day, press it at the top.
+
+   <img src="img/t20-stations-wide.png" alt="The Stations board on a laptop: a column for Check in, Props and pose, Photo and Check out, and a Finished column; each card has a queue number, a name and the buttons of its station" width="760">
+
+Each column is one station, in the order customers walk through them. The number at the top
+right of a column is how many people are in it. The last column, **Finished**, lists the
+people who are through every station, the latest first.
+
+On a phone the columns stand side by side: swipe sideways. The buttons under the days (for
+example "1 Check in 4") jump to a column; the red number is how many people are in it.
+
+<img src="img/t23-stations-phone.png" alt="The Stations board on a phone: the day buttons, the buttons that jump to a column, and the Check in column with cards that have the Arrived and No-show buttons" width="300">
+
+What is in each column, and the buttons on its cards:
+
+| Column | Who is in it | Buttons on a card |
+| --- | --- | --- |
+| The check-in desk | Confirmed bookings of that day who are not here yet. After 10 minutes: a red border and **Late**. Each card has **☎** and **WhatsApp**. | **Arrived**, **No-show** |
+| Props & pose | People who are choosing. | **Choose props & pose**; after that their choices, **Change props & pose** and **Next: … →** |
+| A station you added | People staff sent there. | **Next: … →**, **← Back** |
+| The camera | The person who is shooting, with the minutes left, then the people waiting, in the order of the line. | **Start shoot**, then **Done** |
+| Check-out | People after their shoot, with their money (**Paid**, **Owes**, **Not paid**) and **Photos to send** or **Photos sent**. | **Payment**, **Photo email**, **Finish ✓**, **← Back** |
+
+- Press a person's name to open a window with everything for that person: the status, **Now
+  at:** with their station, the buttons, **Props & pose**, **Order & payment**, **Photo
+  email**, and **Open the full card**. **Undo** is in this window, not on the card.
+- The first column lists confirmed bookings only. A walk-in, or someone whose deposit is not
+  approved, is not on the board until they are checked in: find them in **Customers** or
+  **Booth day** and press **Arrived**
+  ([Someone who is not on the list](#someone-who-is-not-on-the-list)).
+- The board updates by itself about every 20 seconds. Press **↻** to update it now.
+
+### Queue numbers
+
+- When staff press **Arrived**, the person gets the next number of that day: 01, 02, 03 … in
+  the order people are checked in. Every booth day starts again at 01.
+- The number is in a dark box beside the person's name in the staff console. The customer
+  sees it on their own pass, and it is how they show on the queue board.
+- The number stays with the person for the day. **Undo** of a check-in keeps it: checked in
+  again on the same day, they get the same number back. So a number can be missing on the
+  board. That is normal.
+- A person whose shoot is started without **Arrived** gets a number at that moment.
+- Someone left on **Arrived** from an earlier day still has that day's number. Press **Undo**,
+  then **Arrived**: they get a number for today.
+
+### Send people from station to station
+
+Nothing moves by itself. A person changes station only when staff press a button.
+
+- **Arrived** sends the person to the first station after the check-in desk.
+- **Next: … →** sends them on one station; the button names the station. **← Back** sends
+  them back one.
+- At the camera the buttons are **Start shoot** and **Done**. **Done** sends the person to the
+  station after the camera.
+- **Start shoot** also works from an earlier station: open the person's window and press it.
+  They go straight to the camera.
+- At the last station the button is **Finish ✓**. The person moves to **Finished**. Pressed
+  too early? Press their name in **Finished**, then **← Back to …**.
+- **Undo** steps back once, as before. After **Done** or **Start shoot** the person is back
+  at the camera. After **Arrived** they are back in the first column.
+- If two staff press for the same person at almost the same moment, the second one sees
+  "Someone else has just moved them. Look at the board again before you press." Nothing was
+  changed by the second press. The board updates: look where the person is now.
+
+### Choose props and pose at the booth
+
+1. On the person's card in the props column, press **Choose props & pose**. If they already
+   chose on their pass, the card shows their choices; press **Change props & pose** to change
+   them.
+2. Tick what they want. The pictures help them choose. Nothing ticked means no props and no
+   special pose.
+
+   <img src="img/t24-picker.png" alt="The props and pose window on a phone: pictures of the props and of the poses with two of them ticked, and the buttons Save and send to Photo, Save only and Close" width="300">
+
+3. Press **Save & send to … →** to save and send them on to the next station in one press, or
+   **Save only**.
+
+The choices then show on the person's card at every station and on their row in **Booth
+day**, so the photographer sees them. A red "Props & pose still to choose" on a **Booth day**
+row means the person is at the props station and nothing is chosen yet.
+
+To change someone's choices at another station, press their name and then **Props & pose**.
+
+### The queue board for customers
+
+https://tasa-photobooth.vercel.app/board is a public page: it needs no sign-in. Put it on a
+big screen or a TV at the booth. Customers can also open it on their own phone with the
+button **See the live queue board** on their pass. Staff find the link at the top of
+**Stations**.
+
+<img src="img/b01-board-wide.png" alt="The queue board on a wide screen: Now at the camera with a large number and the minutes left, Next for the photo with numbers marked Ready or with their station, Where everyone is with the numbers at each station, and Finished today" width="760">
+
+- **Now at the camera:** the number that is shooting, and about how many minutes are left.
+- **Next for the photo:** the people still to shoot, in order. People already at the camera
+  station come first and say **Ready**. The others say which station they are at.
+- **Where everyone is:** each station after the check-in desk, with the numbers at it.
+- **Booked next:** the slot times of the next confirmed bookings who are not here yet.
+- **Finished today:** how many people are through.
+
+<img src="img/b02-board-phone.png" alt="The queue board on a phone: the same parts one under the other" width="300">
+
+- The board updates by itself about every 10 seconds. A red **Reconnecting…** at the top means
+  it lost the connection for a moment: it keeps the last picture and tries again.
+- It shows numbers only: no names, phone numbers or emails. To show the first name under each
+  number, the organiser sets `board_names` to `yes` in the Settings tab. To switch the board
+  off, the organiser sets `board_open` to `no`; the page then says "The queue board is
+  switched off."
+- On a day with no slot in the Slots tab it says "The booth is not open today." and names the
+  next booth day.
+
 ### Check someone in
 
 1. The student shows the QR pass. Scan it with the phone camera and open the link: their card
@@ -626,8 +874,9 @@ late. The email goes to their email for photos and to their Google account.
 2. Check the card: **Confirmed** with **✓ Deposited** means the deposit is paid. A pass that
    is not confirmed says so under the QR code, for example "Deposit not paid yet — this slot
    is not confirmed." or "Slip rejected — this slot is not confirmed."
-3. Press **Arrived**. The row now shows **Arrived**, with **Start shoot** and **Undo**.
-   **Waiting here** goes up by one, and the person joins the line under **Next**.
+3. Press **Arrived**. The person gets a [queue number](#queue-numbers) and is now at the first
+   station after the check-in desk. The row now shows **Arrived**, with **Start shoot** and
+   **Undo**. **Waiting here** goes up by one, and the person joins the line under **Next**.
 
    <img src="img/t15-after-arrived.png" alt="Two booth-day rows on a phone: one with the status Arrived and the Start shoot and Undo buttons, and one still Confirmed with the Arrived and No-show buttons" width="300">
 
@@ -828,6 +1077,9 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Customers** | One row per person. | Only the site |
 | **Bookings** | One row per slot booking, with its status. | Only the site |
 | **Slips** | The payment slip pictures, stored as text. | Only the site |
+| **Choices** | The props and poses, with their pictures stored as text. | Only the site (use the **Props** tab of the staff console) |
+| **Queue** | One line per person per booth day: the order of the queue numbers. | Only the site |
+| **Stations** | The stations of the booth day and their order. | Only the site (use **Edit stations**) |
 
 After an edit, check the result on the site ([When changes show](#when-changes-show)).
 
@@ -849,6 +1101,8 @@ only the `value` column.
 | `early_bird_cutoff` | Optional: registrations up to this time get **★ Early Bird**. |
 | `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
 | `shoot_minutes` | How many minutes one shoot lasts (10). **Booth day** counts down from it. |
+| `board_open` | `yes` shows the public [queue board](#the-queue-board-for-customers); `no` switches it off. |
+| `board_names` | `no`: the queue board shows numbers only. `yes`: it also shows each person's first name. |
 
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
 give an unpaid slot), `late_minutes` (10), `included_prints` (1) and the `email_…` texts. In
@@ -948,11 +1202,12 @@ In the **Slots** tab, one row is one slot: `date` typed like `2027-01-20`, `time
 
 ### Rules for editing the sheet safely
 
-The site finds a person's row in **Customers**, **Bookings** or **Slips** and then writes to
-it. If the rows move in that moment, the write lands on someone else's row.
+The site finds a row in **Customers**, **Bookings**, **Slips**, **Choices**, **Queue** or
+**Stations** and then writes to it. If the rows move in that moment, the write lands on the
+wrong row.
 
-**Careful:** in Customers, Bookings and Slips, never sort, insert or delete rows, and never
-move columns, while the site is in use.
+**Careful:** in those six tabs, never sort, insert or delete rows, and never move columns,
+while the site is in use.
 
 - To see the data sorted or filtered, use **Data → Filter views → Create new filter view**. It
   changes only what you see. The normal sort and filter change the sheet for everyone.
@@ -961,8 +1216,13 @@ move columns, while the site is in use.
   console. Never delete a row to free a slot.
 - Add your own columns only to the right of the existing ones. Keep row 1 (the headers) as it
   is in every tab.
-- The sheet warns you before you change Customers, Bookings or Slips, or row 1 of the other
-  tabs. If you did not mean to change anything, cancel.
+- The sheet warns you before you change Customers, Bookings, Slips, Choices, Queue or
+  Stations, or row 1 of the other tabs. If you did not mean to change anything, cancel.
+- **Queue:** a person's queue number is the place of their line among that day's lines.
+  Deleting or moving one line changes the number of everyone after it. Leave this tab alone.
+- **Choices:** new props and poses are listed last. To change the order, change only the
+  numbers in the `sort` column (lower comes first). Touch nothing else in that tab: the long
+  texts beside it are the pictures.
 - Keep the sheet's sharing **Restricted**: only the team and the service account. It holds
   names, phone numbers and payment slips.
 
@@ -994,6 +1254,11 @@ The site does not decide these. Agree on them and tell every staff member:
 - **Late arrivals:** what staff do when someone is more than 10 minutes late, and who phones
   the people on the **Not here yet** list.
 - **Shoot length:** how many minutes one shoot gets. The organiser puts it in `shoot_minutes`.
+- **Stations:** which stations the booth has, in which order, and who stands at each.
+- **Props and poses:** what you offer, and who brings the props. If you offer none, remove
+  the Props & pose station.
+- **Names on the queue board:** numbers only, or first names too (`board_names`). The board
+  is a public page.
 - **Wrong amount:** what to do with a slip that shows more than the deposit.
 - **Place and hours:** where the booth is and when it opens each day. Tell students; the site
   does not show it.
@@ -1012,6 +1277,9 @@ The site does not decide these. Agree on them and tell every staff member:
   `/promptpay.jpg`, a picture that is part of the site.
 - `contact` is empty.
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10.
+- The stations are the four the site starts with: **Check in**, **Props & pose**, **Photo**,
+  **Check out**. No props or poses have been added yet.
+- The queue board is on and shows numbers only: `board_open` is `yes`, `board_names` is `no`.
 - The **Staff** tab is empty: only the staff username and password open the staff console.
 - The **Slots** tab holds 96 placeholder slots on 20, 21 and 22 January 2027. Nobody has
   checked them against the real booth times yet.
@@ -1030,15 +1298,20 @@ Do these in order:
    `shoot_minutes` to the length of one shoot.
 7. **Sharing:** press **Share** on the sheet and look at **General access**. It must say
    **Restricted**. If it says **Anyone with the link**, change it to **Restricted**.
-8. Agree on the list in [Decide as a team](#decide-as-a-team-before-the-event).
-9. **One test booking** from start to finish with your own Google account, before you share
+8. **Stations and props:** [set up the stations](#set-up-the-stations) the booth will have,
+   and [add the props and poses](#add-props-and-poses) with a picture each. If you offer
+   none, remove the Props & pose station.
+9. **Queue board:** open https://tasa-photobooth.vercel.app/board on the screen you will use
+   at the booth, and decide about `board_names`.
+10. Agree on the list in [Decide as a team](#decide-as-a-team-before-the-event).
+11. **One test booking** from start to finish with your own Google account, before you share
    the link: register, pick a slot, scan the QR with your banking app and check the account
    name (you can stop before paying), upload any picture as the slip, approve it on
-   **Slips**, check that the email arrives, and open the pass. Then press **Withdraw** and
-   **Yes, withdraw** on your card. Your test stays in the sheet as **Cancelled**; that is
-   fine, do not delete the row.
-10. Share the link, group by group ([Busy days](#open-and-close-registration)).
-11. Before the first photo email: set up the [Photos folder](#photos-folder).
+    **Slips**, check that the email arrives, and open the pass. Then press **Withdraw** and
+    **Yes, withdraw** on your card. Your test stays in the sheet as **Cancelled**; that is
+    fine, do not delete the row.
+12. Share the link, group by group ([Busy days](#open-and-close-registration)).
+13. Before the first photo email: set up the [Photos folder](#photos-folder).
 
 After the event, follow
 [README: After the event](https://github.com/Natawat-d/TASA_Photobooth_Jan27#after-the-event):
@@ -1081,4 +1354,18 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | A slot is missing on the site | The site cannot read its row, or `open` is not `yes`. | Check the row in the Slots tab ([Add or close slots](#add-or-close-slots)). |
 | "No photos folder is set yet" or "The photos folder could not be read" | The main photos folder is not connected. | Organiser: [Photos folder](#photos-folder). |
 | "The … tab is missing the column …" | Someone changed row 1 of a tab. | Put the header back as it was, or tell the maintainer. |
+| "Someone else has just moved them. Look at the board again before you press." | Another staff member moved that person a moment ago, and your screen had not caught up. | Your press changed nothing. The board updates: look where the person is now. |
+| "They cannot be moved that way from where they are. Please refresh the page." | The person is no longer where your screen showed them. | Press **↻** and look again. |
+| A person is in the wrong column of **Stations** | **Next** was pressed too early, or twice. | Press their name, then **← Back to …**. |
+| A customer at the booth has no queue number | They are not checked in. | Press **Arrived** on their card or row. |
+| A number is missing on the queue board | That person's check-in was undone, or they are finished. | Nothing. This is normal. |
+| Someone shows a number from an earlier day | They were left on **Arrived** on that day. | Press **Undo**, then **Arrived**. |
+| "2 people are at "…" right now. Move them on first." | You pressed **Remove** on a station with people at it. | Send them on with **Next**, then remove the station. |
+| "There can be at most 12 stations. Remove one first." or "There is already a station called "…"." | The limit of stations, or a name that is in use. | Remove a station you do not use, or choose another name. |
+| A column of **Stations** says "No props or poses are set up." | Nothing is on show in **Props**, but the props station is still there. | [Add props and poses](#add-props-and-poses), or remove that station with **Edit stations**. |
+| A customer cannot save choices: "Your choices cannot be changed here now. Please tell the TASA staff at the booth." | Their shoot has started, or their booking is not confirmed. | Staff change the choices: press the name in **Stations**, then **Props & pose**. |
+| "One of those choices is no longer offered. Please look at the list again." | A prop or pose was hidden while the person was choosing. | Reload the page and choose again. |
+| The queue board says "The booth is not open today." on a booth day | The Slots tab has no slot with today's date. | Organiser: check the dates in the Slots tab ([Add or close slots](#add-or-close-slots)). |
+| The queue board says "The queue board is switched off." | `board_open` is `no`. | Organiser: set it to `yes` in the Settings tab. |
+| The queue board shows **Reconnecting…** and does not change | The screen has lost its internet connection. | Check the Wi-Fi, then reload the page. |
 | A red line under the tabs ending "The list below may be out of date." | The console could not update the list. | Wait, then press **↻**. |

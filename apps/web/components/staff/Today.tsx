@@ -2,13 +2,17 @@
 
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import { PicksLine } from "@/components/booth/ChoicePicker";
+import { QueueNumber } from "@/components/booth/QueueNumber";
 import { DepositedBadge, Pill, StatusPill } from "@/components/ui";
+import { stillToChoose } from "@/lib/choices";
 import { baht } from "@/lib/labels";
 import { addOnsOf, boothBoard, boothExtras, collectedOn, countByFilter, dayList, defaultDay, isLate, paymentOf, type Board } from "@/lib/staffList";
 import { reminderStuck } from "@/lib/reminders";
 import { formatDateTime, slotStartMs, todayBangkok } from "@/lib/time";
-import type { StaffCustomer } from "@/lib/view";
+import type { ChoiceView, StaffCustomer } from "@/lib/view";
 import { DayTabs } from "./DayTabs";
+import { Money } from "./Money";
 import { PhoneLinks } from "./PhoneLinks";
 import { ProgressButtons } from "./ProgressButtons";
 import { useStaff } from "./StaffData";
@@ -24,16 +28,13 @@ function NameLink({ c, className = "" }: { c: StaffCustomer; className?: string 
   );
 }
 
-/** Where the money at the booth stands: what is still expected, or what was saved. */
-function Money({ c }: { c: StaffCustomer }) {
-  const pay = paymentOf(c);
-  if (pay.state === "paid") return <Pill tone="green">Paid {baht(c.balance_paid)}</Pill>;
-  if (pay.state === "part") return <Pill tone="red">Owes {baht(pay.owed)}</Pill>;
-  if (pay.state === "unpaid" || c.status === "done") return <Pill tone="red">Not paid · {baht(pay.owed)}</Pill>;
-  return <span className="text-xs text-[var(--tasa-muted)]">To collect {baht(pay.owed)}</span>;
+/** What the props table has for this person: still to choose, or what they chose. */
+function Picks({ c, choices }: { c: StaffCustomer; choices: ChoiceView[] }) {
+  if (stillToChoose(c, choices.some((x) => x.active))) return <p className="mt-1 text-xs font-semibold text-[var(--tasa-red)]">Props & pose still to choose</p>;
+  return <PicksLine choices={choices} picks={c.pick_ids} picked={Boolean(c.picked_at)} className="mt-1" />;
 }
 
-function Row({ c, late, now }: { c: StaffCustomer; late: boolean; now: number }) {
+function Row({ c, late, now, choices }: { c: StaffCustomer; late: boolean; now: number; choices: ChoiceView[] }) {
   const dim = c.status === "no_show" || c.status === "cancelled";
   const addOns = addOnsOf(c);
   const reminder = c.booking?.reminder_status ?? "";
@@ -48,6 +49,7 @@ function Row({ c, late, now }: { c: StaffCustomer; late: boolean; now: number })
           <div className="min-w-0">
             <NameLink c={c} />
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <QueueNumber no={c.queue_no} size="sm" />
               <StatusPill status={c.status} />
               {c.booking?.status === "confirmed" && <DepositedBadge />}
               {late && <Pill tone="red">Late</Pill>}
@@ -61,6 +63,7 @@ function Row({ c, late, now }: { c: StaffCustomer; late: boolean; now: number })
               {expected && reminder === "failed" && <span className="font-semibold text-[var(--tasa-red)]">Reminder not sent</span>}
               {unsure && <span className="font-semibold text-[var(--tasa-red)]">Reminder may not have gone out</span>}
             </p>
+            {(c.status === "arrived" || c.status === "shooting") && <Picks c={c} choices={choices} />}
           </div>
         </div>
         <ProgressButtons customer={c} compact />
@@ -88,7 +91,7 @@ function untilSlot(c: StaffCustomer, now: number): string {
 }
 
 /** The live picture at the top of today's list: who is shooting, who is next, who to phone. */
-function NowAndNext({ board, now, day }: { board: Board; now: number; day: string }) {
+function NowAndNext({ board, now, day, choices }: { board: Board; now: number; day: string; choices: ChoiceView[] }) {
   const [next, ...then] = board.queue;
   const slotOf = (c: StaffCustomer) => (c.booking?.date === day ? `${c.booking.time_label} slot` : "no slot today");
   return (
@@ -100,11 +103,15 @@ function NowAndNext({ board, now, day }: { board: Board; now: number; day: strin
           <ul className="mt-1 space-y-3">
             {board.shooting.map(({ customer: c, minutesLeft }) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <div className="min-w-0">
-                  <NameLink c={c} className="text-lg" />
-                  <p className="text-xs text-[var(--tasa-muted)]">
-                    {slotOf(c)} · started {clock(c.started_at)}
-                  </p>
+                <div className="flex min-w-0 items-center gap-3">
+                  <QueueNumber no={c.queue_no} />
+                  <div className="min-w-0">
+                    <NameLink c={c} className="text-lg" />
+                    <p className="text-xs text-[var(--tasa-muted)]">
+                      {slotOf(c)} · started {clock(c.started_at)}
+                    </p>
+                    <Picks c={c} choices={choices} />
+                  </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <p className={`text-right leading-none ${minutesLeft !== null && minutesLeft < 0 ? "text-[var(--tasa-red)]" : "text-[var(--tasa-navy)]"}`}>
@@ -125,12 +132,16 @@ function NowAndNext({ board, now, day }: { board: Board; now: number; day: strin
         ) : (
           <>
             <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-              <div className="min-w-0">
-                <NameLink c={next} className="text-lg" />
-                <p className="flex flex-wrap items-center gap-x-3 text-xs text-[var(--tasa-muted)]">
-                  <span>{next.status === "arrived" ? `Waiting here since ${clock(next.arrived_at)} · ${slotOf(next)}` : `Not here yet · ${slotOf(next)} · ${untilSlot(next, now)}`}</span>
-                  <PhoneLinks number={next.whatsapp} />
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <QueueNumber no={next.queue_no} />
+                <div className="min-w-0">
+                  <NameLink c={next} className="text-lg" />
+                  <p className="flex flex-wrap items-center gap-x-3 text-xs text-[var(--tasa-muted)]">
+                    <span>{next.status === "arrived" ? `Waiting here since ${clock(next.arrived_at)} · ${slotOf(next)}` : `Not here yet · ${slotOf(next)} · ${untilSlot(next, now)}`}</span>
+                    <PhoneLinks number={next.whatsapp} />
+                  </p>
+                  {next.status === "arrived" && <Picks c={next} choices={choices} />}
+                </div>
               </div>
               <ProgressButtons customer={next} compact />
             </div>
@@ -211,7 +222,7 @@ export function Today() {
         </div>
       )}
 
-      {day === today && <NowAndNext board={boothBoard(data.customers, day, now, data.settings)} now={now} day={day} />}
+      {day === today && <NowAndNext board={boothBoard(data.customers, day, now, data.settings)} now={now} day={day} choices={data.choices} />}
 
       <ul className="mt-3 grid grid-cols-4 gap-2 text-center">
         {tiles.map(([label, n]) => (
@@ -233,6 +244,9 @@ export function Today() {
         <Link href="/staff?filter=photos" className="font-semibold text-[var(--tasa-navy)] underline">
           Photos to send: {followUp.photos}
         </Link>
+        <Link href="/staff/stations" className="font-semibold text-[var(--tasa-navy)] underline">
+          See everyone by station
+        </Link>
       </p>
 
       {extras.length > 0 && (
@@ -240,7 +254,7 @@ export function Today() {
           <h2 className="mt-5 text-[10px] font-bold uppercase tracking-[0.22em] text-[var(--tasa-muted)]">At the booth without a slot today</h2>
           <ul className="mt-2 space-y-2">
             {extras.map((c) => (
-              <Row key={c.id} c={c} late={false} now={now} />
+              <Row key={c.id} c={c} late={false} now={now} choices={data.choices} />
             ))}
           </ul>
         </>
@@ -254,7 +268,7 @@ export function Today() {
       ) : (
         <ul className="mt-2 space-y-2">
           {booked.map((c) => (
-            <Row key={c.id} c={c} late={day === today && isLate(c, now, data.settings.late_minutes)} now={now} />
+            <Row key={c.id} c={c} late={day === today && isLate(c, now, data.settings.late_minutes)} now={now} choices={data.choices} />
           ))}
         </ul>
       )}

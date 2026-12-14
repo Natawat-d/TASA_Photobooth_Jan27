@@ -17,8 +17,11 @@ const NEXT: Partial<Record<StaffCustomer["status"], { action: ProgressAction; la
   shooting: { action: "done", label: "Done" },
 };
 
-/** The booth-day buttons: Arrived → Start shoot → Done, with No-show and Undo. */
-export function ProgressButtons({ customer: c, compact = false }: { customer: StaffCustomer; compact?: boolean }) {
+/**
+ * The booth-day buttons: Arrived → Start shoot → Done, with No-show and Undo. With `only="next"`
+ * Undo is left out: on the stations board it sits in the customer's sheet, away from "Back".
+ */
+export function ProgressButtons({ customer: c, compact = false, only }: { customer: StaffCustomer; compact?: boolean; only?: "next" }) {
   const { putCustomer, refresh } = useStaff();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -39,7 +42,7 @@ export function ProgressButtons({ customer: c, compact = false }: { customer: St
 
   if (c.status === "cancelled") return null;
   const next = NEXT[c.status];
-  const canUndo = Boolean(c.arrived_at || c.started_at || c.done_at || c.no_show_at);
+  const canUndo = only !== "next" && Boolean(c.arrived_at || c.started_at || c.done_at || c.no_show_at);
   const canNoShow = Boolean(next?.action === "arrive" && c.booking);
   const main = compact ? "!px-3 !py-2 !text-xs" : "";
 

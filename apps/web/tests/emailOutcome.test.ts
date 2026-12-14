@@ -250,7 +250,7 @@ describe("what the pages are given", () => {
   const ann = makeCustomer({ id: "c-ann", email: "ann@example.com", name: "Ann" });
 
   function snapshot(customers: Customer[], claims: Claim[]): Snapshot {
-    return { fetchedAt: NOW, settings: parseSettings([]), slots: [{ date: DAY, time: "08:30", open: true }], staff: new Set([STAFF]), customers, claims, customerCols: new Map(), claimCols: new Map(), slipCounts: new Map() };
+    return { fetchedAt: NOW, settings: parseSettings([]), slots: [{ date: DAY, time: "08:30", open: true }], staff: new Set([STAFF]), customers, claims, customerCols: new Map(), claimCols: new Map(), slipCounts: new Map(), choices: [], queue: [], queueEnd: 1, stations: [] };
   }
   const rejected = (over: Partial<Claim> = {}) =>
     makeClaim({ customer_id: "c-ann", date: DAY, status: "held", hold_until: "2027-01-11T09:58:00+07:00", reject_reason: "The slip cannot be read.", ...over });
@@ -537,6 +537,9 @@ describe("the customer card", () => {
       customerCols: new Map(),
       claimCols: new Map(),
       slipCounts: new Map(),
+      choices: [],
+      queue: [],
+      queueEnd: 1, stations: [],
     };
     const view = staffView(snap, NOW);
     const html = renderToStaticMarkup(

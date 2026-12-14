@@ -29,6 +29,9 @@ function snapshot(over: {
     customerCols: new Map(),
     claimCols: new Map(),
     slipCounts: new Map(),
+    choices: [],
+    queue: [],
+    queueEnd: 1, stations: [],
   };
 }
 

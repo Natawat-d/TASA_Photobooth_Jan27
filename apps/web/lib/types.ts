@@ -89,7 +89,60 @@ export type Customer = {
   photo_email_sent_at: string;
   photo_email_sent_by: string;
   updated_at: string;
+  /** The props and poses chosen for the shoot: choice ids, comma-separated. */
+  picks: string;
+  /** When the choice was last saved. Empty until it has been made (it may be "nothing"). */
+  picked_at: string;
+  /** The station staff last moved them to: a station id, "finished", or empty. See `placeOf`. */
+  station: string;
+  station_at: string;
 };
+
+/** A prop or a pose the team offers. One row of the Choices tab, without its picture. */
+export type ChoiceKind = "prop" | "pose";
+export type Choice = {
+  row: number;
+  id: string;
+  kind: ChoiceKind;
+  name: string;
+  /** Shown to customers. A hidden choice stays in the sheet and on the people who picked it. */
+  active: boolean;
+  sort: number;
+  created_at: string;
+  updated_at: string;
+  /** Size of the picture in bytes; 0 when it has none. */
+  bytes: number;
+};
+
+/** One row of the Queue tab: someone checked in on a day. Their number is their place among that day's rows. */
+export type QueueEntry = { row: number; day: string; customer_id: string };
+
+/**
+ * What a station is for. The site treats four kinds specially and the team may add any number
+ * of plain steps between them:
+ *   checkin  – where a booking becomes a person with a queue number (always the first station)
+ *   choose   – where props and a pose are picked
+ *   shoot    – the camera (there is always one)
+ *   checkout – where the balance is paid and the photos are sent
+ *   step     – anything else the team adds (gown fitting, printing, …)
+ */
+export type StationKind = "checkin" | "choose" | "shoot" | "checkout" | "step";
+
+/** One row of the Stations tab. The team adds, renames, reorders and removes these. */
+export type Station = {
+  row: number; // 0 for a built-in station that is not in the sheet yet
+  id: string;
+  name: string;
+  kind: StationKind;
+  sort: number;
+  /** A removed station stays in the sheet with this off, so it can be brought back. */
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Where someone is on the booth day: a station, or past the last one. */
+export type Place = { id: string; kind: StationKind | "finished"; name: string };
 
 export type Slot = { date: string; time: string; open: boolean };
 
@@ -115,6 +168,8 @@ export type Settings = {
   late_minutes: number;
   reminder_minutes: number;
   shoot_minutes: number;
+  board_open: boolean;
+  board_names: boolean;
   promptpay_account_name: string;
   promptpay_qr_image: string;
   early_bird_cutoff: string;

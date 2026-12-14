@@ -11,6 +11,8 @@ import { protectionRequests } from "@/lib/protect";
 import { TABS, TAB_COLS, tabTitle, type TabKey } from "@/lib/schema";
 import { SETTING_DEFS } from "@/lib/settings";
 import { createRestSheets, tabRange } from "@/lib/sheets";
+import { DEFAULT_STATIONS } from "@/lib/stations";
+import { nowIso } from "@/lib/time";
 
 // The slot times used in May 2026: every 15 minutes, with a lunch break.
 const SEED_TIMES = [
@@ -66,7 +68,8 @@ async function main() {
   }
 
   // 3. Plain-text cells everywhere, so the sheet never turns 0812345678 into a number or a
-  //    typed date into another format. Bold, frozen header. Slip text is clipped, not wrapped.
+  //    typed date into another format. Bold, frozen header. The text of a picture (slips, and
+  //    the props and poses) is clipped, not wrapped.
   await api.batchUpdate(
     keys.flatMap((k) => [
       {
@@ -75,7 +78,7 @@ async function main() {
           cell: {
             userEnteredFormat: {
               numberFormat: { type: "TEXT" },
-              wrapStrategy: k === "slips" ? "CLIP" : "OVERFLOW_CELL",
+              wrapStrategy: k === "slips" || k === "choices" ? "CLIP" : "OVERFLOW_CELL",
               verticalAlignment: "TOP",
             },
           },
@@ -112,10 +115,11 @@ async function main() {
   }
 
   // 5. Seed rows.
-  const [settings, slots, staff] = await api.batchGet([
+  const [settings, slots, staff, stations] = await api.batchGet([
     tabRange(tabTitle("settings")),
     tabRange(tabTitle("slots")),
     tabRange(tabTitle("staff")),
+    tabRange(tabTitle("stations")),
   ]);
 
   const haveKeys = new Set(settings.slice(1).map((r) => (r[0] ?? "").trim()));
@@ -144,6 +148,17 @@ async function main() {
     } else {
       console.log("  Staff: left empty (set SEED_STAFF_EMAILS, or add rows by hand)");
     }
+  }
+
+  // The stations of the booth day. The site runs on these four even with the tab empty; having
+  // them in the sheet shows the team what there is to edit on the Stations page.
+  if (stations.length <= 1) {
+    const now = nowIso();
+    await api.append(
+      tabTitle("stations"),
+      DEFAULT_STATIONS.map((s) => [s.id, s.name, s.kind, String(s.sort), "yes", now, now]),
+    );
+    console.log(`  Stations: added the ${DEFAULT_STATIONS.length} built-in stations (${DEFAULT_STATIONS.map((s) => s.name).join(", ")})`);
   }
 
   console.log("Done.");

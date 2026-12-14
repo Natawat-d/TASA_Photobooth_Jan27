@@ -63,6 +63,10 @@ export function makeCustomer(over: Partial<Customer> = {}): Customer {
     photo_email_sent_at: "",
     photo_email_sent_by: "",
     updated_at: "",
+    picks: "",
+    picked_at: "",
+    station: "",
+    station_at: "",
     ...over,
   };
 }
