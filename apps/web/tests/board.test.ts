@@ -84,7 +84,7 @@ function snapshot(over: Partial<Snapshot> & { settingRows?: { key: string; value
   return {
     fetchedAt: NOW,
     settings: parseSettings(settingRows ?? []),
-    slots: slotList ?? ["08:00", "08:15", "08:30", "08:45", "09:00", "09:15", "09:30", "09:45"].map((time) => ({ date: DAY, time, open: true })).concat([{ date: "2027-01-21", time: "08:30", open: true }]),
+    slots: slotList ?? ["08:00", "08:15", "08:30", "08:45", "09:00", "09:15", "09:30", "09:45"].map((time) => ({ date: DAY, time, open: true, product: "studio" as const })).concat([{ date: "2027-01-21", time: "08:30", open: true, product: "studio" as const }]),
     staff: new Set(["staff@example.com"]),
     customers: CUSTOMERS,
     claims: CLAIMS,
@@ -255,6 +255,22 @@ describe("the public board", () => {
       { no: "07", name: "", station: "Gown", ready: false },
       { no: "06", name: "", station: "Props", ready: false },
     ]);
+  });
+
+  it("marks the numbers that are for the outdoor session, so two cameras are not confused", () => {
+    // Cat (04, shooting) and Eve (06, at the props table) booked outdoor; the others the studio.
+    const claims = CLAIMS.map((c) => (c.customer_id === "c-cat" || c.customer_id === "c-eve" ? { ...c, product: "outdoor" as const } : c));
+    const mixed = boardView(snapshot({ claims, slotList: snapshot().slots.flatMap((s) => [s, { ...s, product: "outdoor" as const }]) }), NOW);
+    // An outdoor shoot is 20 minutes, so Cat has 17 left where a studio shoot would have 7.
+    expect(mixed.shooting).toEqual([{ no: "04", name: "", minutes_left: 17, outdoor: true }]);
+    expect(mixed.next).toEqual([
+      { no: "05", name: "", station: "Photo", ready: true },
+      { no: "07", name: "", station: "Gown", ready: false },
+      { no: "06", name: "", station: "Props", ready: false, outdoor: true },
+    ]);
+    expect(mixed.stations.find((s) => s.name === "Props")?.people).toEqual([{ no: "06", name: "", outdoor: true }]);
+    // Nobody is marked on a day with studio bookings only.
+    expect(JSON.stringify(board)).not.toContain("outdoor");
   });
 
   it("lists the next booked slots that have not checked in, by time only, without the late ones", () => {

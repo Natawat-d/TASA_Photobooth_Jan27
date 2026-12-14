@@ -1,7 +1,7 @@
 # TASA Snap Studio: team manual
 
-How to run the graduation photo booth website in January 2027: for staff before the event,
-for staff on booth day, and for the organiser. A new organiser starts with the
+How to run the graduation photo booth website: for staff before the event, for staff on
+booth day, and for the organiser. The booth days are 16 and 17 December 2026. A new organiser starts with the
 [Hand-over card](#hand-over-card) and [First jobs](#first-jobs-for-a-new-organiser).
 
 ## Contents
@@ -19,7 +19,8 @@ for staff on booth day, and for the organiser. A new organiser starts with the
 ## 1. Start here
 
 TASA Snap Studio is one website for the whole photo booth. Students sign in with a Google
-account, register, pick a time slot and pay a deposit by PromptPay. Staff check the payment
+account, register, choose a session (in the studio or outdoor), pick a 20-minute time slot
+and pay a deposit by PromptPay. Staff check the payment
 slips, run the booth on the day, and send each customer the link to their photos. On booth
 day every customer gets a queue number, staff see who is at which station, and a public queue
 board shows which number is at the camera. All the data is in one Google Sheet, the Database sheet (in this manual: "the sheet"). The organiser
@@ -61,8 +62,9 @@ console do not need the sheet.
 
 | Word | Meaning |
 | --- | --- |
+| Session | The kind of shoot a slot is for. There are two: the **Studio session** at the booth and the **Outdoor session** on campus. Each has its own slots, its own price and its own deposit. A person books one of them. |
 | Slip | The screenshot of the bank transfer. The student uploads it to show they paid. |
-| Deposit | The part of the price paid when booking. It counts toward the price. |
+| Deposit | The part of the price paid when booking. It counts toward the price. Each session has its own. |
 | Hold, held | A slot kept for one student for a short time while they pay. |
 | PromptPay | Thai bank transfer by QR code. |
 | QR pass | The student's booth ticket: a page with a QR code. |
@@ -86,10 +88,15 @@ console do not need the sheet.
 - The pictures come from a practice copy of the site, with made-up people, slips and
   PromptPay QR. **The amounts in the pictures are examples.** The real amounts come from the
   Settings tab of the sheet, and the site always shows the real ones.
+- In the practice copy both sessions are open, and the outdoor session costs 399 ฿ with a
+  200 ฿ deposit. These are examples too. While the outdoor session is closed (see
+  [The outdoor session](#the-outdoor-session)), students see no choice of session, and the
+  pages show one price and one deposit.
 - Emails were switched off in the practice copy, so some pictures say "test mode". On the
   real site the emails are sent.
 - Most pictures show a practice booth day on 20 January. The pictures of the **Stations**
   board, the queue board and the pass with a queue number show a practice day on 14 December.
+  These are practice dates. The real booth days are 16 and 17 December 2026.
 
 ### When changes show
 
@@ -104,14 +111,14 @@ console do not need the sheet.
 ### The journey of a booking
 
 1. The student signs in with Google and registers. Status: **No slot yet**.
-2. The student picks a free slot. The site holds it for 15 minutes. Status: **Waiting for
-   deposit**.
+2. The student chooses a session (when both are open) and picks a free slot. The site holds
+   it for 15 minutes. Status: **Waiting for deposit**.
 3. The student pays the deposit by PromptPay and uploads the slip. Status: **Slip to check**.
 4. Staff check the slip on the **Slips** tab.
    - Approve: status **Confirmed**. The student gets an email with their QR pass.
    - Reject: status **Slip rejected**. The student gets an email with the reason. The slot
      stays theirs for 24 hours so they can upload a new slip.
-5. On booth day, about 30 minutes before the slot, the student gets a reminder email with
+5. On booth day, 20 to 45 minutes before the slot, the student gets a reminder email with
    the link to their pass.
 6. The student shows the QR pass. Staff press **Arrived**: the student gets a queue number
    and goes to the first station. Staff send them on from station to station (at hand-over:
@@ -129,18 +136,20 @@ student needs a Google account and a phone or a computer.
 
 ### What a student needs to know
 
-- **Price and deposit:** the home page shows the package price, the deposit, the add-ons and
-  what the package includes.
-- **Dates and times:** the slot page shows every day and every free time.
+- **Price and deposit:** the home page shows the price of each session, the deposit, the
+  add-ons and what each session includes.
+- **Dates and times:** the slot page shows every day and every free time. Slots are 20
+  minutes apart.
+- **One slot each:** a student has one slot at a time, in the studio or outdoor, not both.
 - **Place and opening hours of the booth:** these are not on the site. Tell students
   yourself (see [Decide as a team](#decide-as-a-team-before-the-event)).
 
 ### Sign in and register
 
-1. Open https://tasa-photobooth.vercel.app. The page shows the package, the add-on prices and
-   **How it works**.
+1. Open https://tasa-photobooth.vercel.app. The page shows each session with its price, the
+   add-on prices and **How it works**.
 
-   <img src="img/s01-home.png" alt="The home page: the base package price, the add-on prices, the Sign in to register button and How it works" width="300">
+   <img src="img/s01-home.png" alt="The home page: the Studio session and the Outdoor session with their prices, the add-on prices, the Sign in to register button and How it works" width="300">
 
 2. Press **Sign in to register**.
 3. Press **Sign in with Google** and choose your Google account.
@@ -155,22 +164,27 @@ student needs a Google account and a phone or a computer.
    - **WhatsApp number**, with the country code and without the first 0: 081 234 5678
      becomes +66812345678.
    - **Add-ons (optional)**: press **+** once for each frame or extra print you want. The box
-     below shows the **Total**, the **Deposit to book a slot** and what you **Pay at the
-     booth**. You can still change your add-ons at the booth.
+     below shows, for each session, the total, the **Deposit to book a slot** and what you
+     **Pay at the booth**. You choose the session on the next page. You can still change your
+     add-ons at the booth.
    - **Anything we should know? (optional)**, for example a group you are shooting with.
 5. Tick the box to agree that TASA keeps your details and your payment slip.
 6. Press **Register and pick a slot**.
 
-   <img src="img/s03-register.png" alt="The filled-in Register form with one luxury frame and one extra print, the total, and the Register and pick a slot button" width="300">
+   <img src="img/s03-register.png" alt="The filled-in Register form with the two kinds of session, one luxury frame and one extra print, the total with each session, and the Register and pick a slot button" width="300">
 
 ### Pick a time slot
 
-1. Press a day at the top. Each day shows how many slots are free.
-2. Press a time marked **Free**. It turns red and says **Selected**. (**Taken** belongs to
-   someone else. **Closed** is not open for booking.)
-3. Press **Hold this slot** at the bottom of the screen.
+1. Choose the session: press **Studio session** or **Outdoor session**. Each box shows the
+   price, what the session includes and its deposit, and the one you chose says **✓ Chosen**.
+   (If TASA offers one session only, these two boxes are not there.)
+2. Press a day. Each day shows how many slots are free.
+3. Press a time marked **Free**. It turns red and says **Selected**. (**Taken** belongs to
+   someone else. **Closed** is not open for booking.) Each session has its own times: a time
+   that is taken in the studio can still be free outdoor.
+4. Press **Hold this slot** at the bottom of the screen.
 
-   <img src="img/s04-pick-slot.png" alt="The Pick your time slot page: day buttons, a grid of times, one time selected, and the Hold this slot button at the bottom" width="300">
+   <img src="img/s04-pick-slot.png" alt="The Pick your time slot page: the Studio session and Outdoor session boxes with Studio chosen, day buttons, a grid of times 20 minutes apart, one time selected, and the Hold this slot button at the bottom" width="300">
 
 The slot is now held for you for 15 minutes while you pay, and the pay page opens. If someone
 took the slot a moment before you, the page says "Sorry, someone just took that slot. Please
@@ -181,7 +195,7 @@ pick another one."
 The **Pay the deposit** page shows your slot and the time you have left.
 
 1. Under **Step 1 · Pay by PromptPay**, scan the QR code with your banking app and pay the
-   amount shown. Before you pay, check that your banking app shows the account name that is
+   amount shown: the deposit of the session you chose. Before you pay, check that your banking app shows the account name that is
    written under the QR code.
 
    <img src="img/s05-pay.png" alt="The Pay the deposit page: the held slot with the time left, the deposit amount, the PromptPay QR code and the account name" width="300">
@@ -227,7 +241,8 @@ same pass.
 Under **On the day** the pass lists the stations of the booth, in the order you will walk
 through them. **Start here** marks the first one, the check-in desk.
 
-About 30 minutes before your slot you get a reminder email with the link to your pass. On
+Between 20 and 45 minutes before your slot you get a reminder email with the link to your
+pass. On
 booth day, come a few minutes early, show the QR code to TASA staff, and pay the rest at the
 booth. If you are more than 10 minutes late, your slot may be given to someone else.
 
@@ -274,7 +289,9 @@ Do this before the time on the page runs out, or the slot goes back to everyone.
 ### Change, give up or edit
 
 - While your slot is held and you have not sent a slip, your booking page has **Change slot**
-  and **Give up slot**. Picking another slot gives up the first one.
+  and **Give up slot**. Picking another slot gives up the first one, also when the new slot
+  is in the other session.
+- After you sent a slip, contact TASA to change your slot or your session.
 - After your slot is confirmed you cannot change it yourself. Contact TASA.
 - To change your details, press **Edit** next to **Your details**, then **Save my details**.
 
@@ -283,6 +300,9 @@ Do this before the time on the page runs out, or the slot goes back to everyone.
 - "The system is busy right now. Please try again in a few seconds.": wait a little and try
   again.
 - "You are doing that too often. Please wait a minute, then try again.": wait one minute.
+- On the slot page, "The outdoor session cannot be booked now. The times below are for the
+  studio session.": TASA closed that session, or it has no slots left. Pick a studio time, or
+  contact TASA.
 - You cannot sign in with Google: contact TASA. Staff can register you by hand.
 
 ---
@@ -332,7 +352,7 @@ staff username and password.
 | --- | --- |
 | **Customers** | Everyone who registered, newest first. Search, filters, cards, **＋ Walk-in**. |
 | **Slips** | Slips waiting to be checked, earliest slot first. The red number on the tab is how many wait. |
-| **Schedule** | Every slot of a day and who has it. |
+| **Schedule** | Every slot of a day and who has it, for one session at a time. |
 | **Booth day** | The booth's day as a list: who is shooting now, who is next, who to phone, and a row for each person with their button, their money and their photos. |
 | **Stations** | The booth's day as a board: one column for each station and one card for each customer. Also where you [set up the stations](#set-up-the-stations). |
 | **Props** | The [props and poses](#add-props-and-poses) customers can choose, each with a picture. |
@@ -342,29 +362,39 @@ On a phone the six tabs stand in two rows of three.
 To update a tab now, press **↻** at the right end of the tabs (see
 [When changes show](#when-changes-show)).
 
-On **Schedule**, press a day at the top. Each box is one slot: the time, its state and the
-name. The colour key shows **Confirmed**, **Slip to check**, **Held, unpaid** and **Free**.
+On **Schedule**, press **Studio** or **Outdoor** first: each session has its own slots. The
+numbers beside the words are the slots taken and the slots in all, over all days (in the
+picture, 5 of 69 studio slots are taken). Then press a day. Each box is one slot: the time,
+its state and the name. The colour key shows **Confirmed**, **Slip to check**, **Held, unpaid** and **Free**.
 A slot whose slip was rejected shows as **Held, unpaid**. A slot the organiser closed shows
 **Closed** (it is not in the colour key). Press a box with a name to open that person's card.
 
-<img src="img/t05-schedule.png" alt="The Schedule tab: day buttons, the colour key, and one box per slot with the time, the state and the name" width="760">
+<img src="img/t05-schedule.png" alt="The Schedule tab: the Studio and Outdoor buttons with Studio chosen, day buttons, the colour key, and one box per slot with the time, the state and the name" width="760">
+
+The **Outdoor** button is there as soon as the Slots tab has outdoor slots, also while the
+outdoor session is closed to students: staff can always give an outdoor slot.
 
 ### Check payment slips
 
 Do this often: a student gets the pass only after you approve.
 
 1. Open **Slips**. The line under **Slips to check** gives the deposit amount and the account
-   name a correct slip shows.
-2. Look at each slip. Press the picture to open it full size. Check:
-   - the **amount** is exactly the deposit;
+   name a correct slip shows. When the two sessions have different deposits, it gives both.
+2. Look at each slip. Above the picture, "Payment slip · should show … ฿" gives the deposit
+   for that booking's session. A booking for the outdoor session has a blue **☼ Outdoor**
+   mark beside the time; a studio booking has no mark. Press the picture to open it full
+   size. Check:
+   - the **amount** is exactly the amount after "should show";
    - the money went **to** that account name;
    - the **date** is recent;
    - the **reference number** is not on another slip you have seen. Two slips with the same
      reference are one transfer: approve only one.
 
-   (The practice slips in the pictures are made-up copies, so they share one reference.)
+   (The practice slips in the pictures are made-up copies, so they share one reference, and
+   all show 150 ฿. In the picture, Fah's outdoor slip should show 200 ฿ and does not: a real
+   slip like that is rejected.)
 
-   <img src="img/t02-slips.png" alt="The Slips to check page: the amount and account name at the top, and one card per slip with the picture and the Approve and Reject buttons" width="760">
+   <img src="img/t02-slips.png" alt="The Slips to check page: the two deposit amounts and the account name at the top, and one card per slip with the slot, the line Payment slip, should show 150 baht or 200 baht, the picture and the Approve and Reject buttons; one card has the Outdoor mark" width="760">
 
 3. If everything is right, press **✓ Approve**.
 
@@ -389,7 +419,7 @@ happened to the email. On the real site the line is:
 - red, with the student's WhatsApp number: the email failed. See
   [When an email was not sent](#when-an-email-was-not-sent).
 
-<img src="img/t04-decided.png" alt="The Just decided list after approving three slips and rejecting one, each with a line about the email" width="760">
+<img src="img/t04-decided.png" alt="The Just decided list after approving four slips and rejecting one, each with a line about the email" width="760">
 
 In the picture the lines are yellow and say "Email not sent: the site is in email test mode.",
 because it is the practice copy. **Dismiss** removes one line and **Dismiss all** removes the
@@ -406,7 +436,7 @@ on the customer's card, with the same buttons.
    send**, **No-show / cancelled**. The number on a filter is how many people it holds.
 3. Press a name to open the card. Press it again to close it.
 
-   <img src="img/t06-customer-card.png" alt="An open customer card: the slot with Deposited, the lines about the confirmation email and the reminder email, the Arrived and No-show buttons, the contact details with the phone and WhatsApp links, the add-ons asked for, a note, the amount expected at the booth, and the four buttons" width="760">
+   <img src="img/t06-customer-card.png" alt="An open customer card: the slot with Deposited, the lines about the confirmation email and the reminder email, the Arrived and No-show buttons, the contact details with the phone and WhatsApp links, the add-ons asked for, a note, the amount expected at the booth, and the five buttons" width="760">
 
 | Status on the card | Meaning |
 | --- | --- |
@@ -420,7 +450,8 @@ on the customer's card, with the same buttons.
 | **Cancelled** | Withdrawn by staff. |
 
 Next to the name: **★ Early Bird**, **✓ Deposited** (the deposit is approved), the day and
-time of the slot, and a red **Email not sent** when an email failed. Under the name: the
+time of the slot, a blue **☼ Outdoor** when the slot is for the outdoor session, and a red
+**Email not sent** when an email failed. Under the name: the
 program and student ID, or **Walk-in** for someone staff added.
 
 An open card shows, from top to bottom:
@@ -433,8 +464,10 @@ An open card shows, from top to bottom:
   Under a phone number, **☎** phones it and **WhatsApp** opens a chat with it;
 - **Asked for when registering**: the add-ons, and the student's note;
 - **Expected at the booth**: what they should pay at the booth;
-- four buttons: **Order & payment**, **Change slot** (or **Give a slot**), **Photo email**
-  (it reads **Photos sent ✓** once the photos are marked as sent) and **Edit details**;
+- five buttons: **Props & pose** (see
+  [Choose props and pose at the booth](#choose-props-and-pose-at-the-booth)), **Order &
+  payment**, **Change slot** (or **Give a slot**), **Photo email** (it reads **Photos sent ✓**
+  once the photos are marked as sent) and **Edit details**;
 - at the bottom: **Registered:** with the date, **Open pass** (opens their pass) and
   **Withdraw**.
 
@@ -449,16 +482,31 @@ student yourself.
 **To move:**
 
 1. Open the card and press **Change slot**.
-2. Choose the **Day** and a **Free time**. A time marked "(closed to students)" can still be
-   used by staff.
+2. Choose the **Session** (**Studio session** or **Outdoor session**; the box opens on the
+   session they have), the **Day** and a **Free time**. A time marked "(closed to students)"
+   can still be used by staff.
 3. Press **Move to this slot**. (**Close** closes the box.)
 
-<img src="img/t14-change-slot.png" alt="A customer card with the Change slot box open: Day, Free time, the deposit tick box, the Move to this slot and Close buttons, and Cancel this booking" width="760">
+If their session has no free slot left, the box says so, for example "There are no free
+outdoor session slots left." It never switches to the other session by itself. Choose the
+other session under **Session** only when that is what the student wants.
+
+<img src="img/t14-change-slot.png" alt="A customer card with the Change slot box open: Session, Day, Free time, the deposit tick box, the Move to this slot and Close buttons, and Cancel this booking" width="760">
 
 A confirmed booking stays confirmed, and a waiting slip stays waiting. For a confirmed
 booking the tick box is already ticked, as in the picture: leave it as it is. For anyone
 else, tick it only when you have seen that the deposit is paid. The old slot becomes free.
 Their booking page and pass show the new time.
+
+**Careful, when you move someone to the other session:** a yellow box says what the move
+does, for example "This moves them from the outdoor session (599 ฿) to the studio session
+(299 ฿). Their price and their pass change with it." Also, the site does not keep the amount
+that was on the slip. After the move it counts the new session's deposit as paid. If the two
+deposits are not the same and the person has paid (or their slip is waiting), a yellow box
+says so before you press, for example: "They paid the studio deposit, 150 ฿. After this move
+the site counts the outdoor deposit, 200 ฿, as paid. Settle the 50 ฿ difference with them
+yourself." Collect or give back the difference by hand, and write it in the **Note** box of
+**Order & payment**.
 
 **To cancel:**
 
@@ -502,17 +550,17 @@ slip too many times.
 
 1. Find the person in **Customers** and open the card. If they are not there, add them first
    ([Add a walk-in](#add-a-walk-in)).
-2. Press **Give a slot**, and choose the **Day** and a **Free time**.
+2. Press **Give a slot**, and choose the **Session**, the **Day** and a **Free time**.
 3. If you have seen that the deposit is paid, tick **The deposit is already paid — confirm the
    slot now.** If you leave it empty, the slot is held for 24 hours while they pay on the
    site.
 4. Press **Put in this slot**.
 
-   <img src="img/t10-give-slot.png" alt="The Give a slot box on a walk-in's card: Day, Free time, the ticked box The deposit is already paid — confirm the slot now, and the Put in this slot button" width="760">
+   <img src="img/t10-give-slot.png" alt="The Give a slot box on a walk-in's card: Session, Day, Free time, the ticked box The deposit is already paid — confirm the slot now, and the Put in this slot button" width="760">
 
 **Careful:** tick the box only when the deposit is really paid. A ticked box makes the booking
-**Confirmed** with **✓ Deposited**, and the deposit is taken off the amount to collect at the
-booth.
+**Confirmed** with **✓ Deposited**, and the deposit of that session is taken off the amount to
+collect at the booth.
 
 ### When an email was not sent
 
@@ -633,12 +681,19 @@ fits the job:
 A button pressed in one shows in the other. From **Booth day**, the link **See everyone by
 station** opens **Stations**.
 
+**Studio and outdoor together.** Both sessions are on the same list, walk through the same
+stations and share one line of queue numbers. A customer of the outdoor session has a blue
+**☼ Outdoor** mark on their row, "· outdoor" after their slot time on the Stations board,
+and **Outdoor** under their number on the queue board, so each crew sees who is theirs. A
+studio customer has no mark. When a studio shoot and an outdoor shoot run at the same time,
+**Now shooting** shows both.
+
 ### Open the booth-day list
 
 1. Open https://tasa-photobooth.vercel.app/staff and press **Booth day**.
 2. The page opens on today (or the next booth day). To see another day, press it at the top.
 
-   <img src="img/t12-booth-day-phone.png" alt="The Booth day page on a phone at 10:52: day buttons, Now shooting with 2 min left, Next with the person who is waiting, the red list Not here yet: phone them with two people, the four counters, the money line, and a walk-in who is done" width="300">
+   <img src="img/t12-booth-day-phone.png" alt="The Booth day page on a phone at 10:57: day buttons, Now shooting with 2 min left, Next with the person who is waiting, the red list Not here yet: phone them with two people, the four counters, the money line, and a walk-in who is done" width="300">
 
 From top to bottom, the page shows:
 
@@ -665,8 +720,9 @@ see the same thing. On a wide screen the boxes stand side by side:
 - **Now shooting** shows who is in the shoot, when it started, and a number: **min left**
   until the shoot should end, counted from the moment **Start shoot** was pressed. When the
   time is up, the number turns red and counts **min over**. Nothing else happens by itself:
-  press **Done** when the shoot really ends. The length of a shoot is `shoot_minutes` in the
-  Settings tab (10 minutes at hand-over). Extra time that someone bought is not added.
+  press **Done** when the shoot really ends. The length of a shoot is in the Settings tab:
+  `shoot_minutes` for a studio shoot (10 minutes at hand-over) and `outdoor_shoot_minutes`
+  for an outdoor shoot (20 minutes). Extra time that someone bought is not added.
 - **Next** shows who goes in next. People who are already at the booth come first, in the
   order of their slots. A walk-in, and someone who came after their slot time, stand where
   they arrived. If nobody is waiting, it shows the next confirmed booking with "Not here
@@ -710,6 +766,7 @@ It also shows:
 | On the row | Meaning |
 | --- | --- |
 | **✓ Deposited** | The deposit is approved. |
+| **☼ Outdoor** (blue) | The slot is for the outdoor session. A studio slot has no mark. |
 | **Late**, and a red border | Confirmed, not arrived, and the slot started more than 10 minutes ago. |
 | "To collect … ฿" | No order is saved yet. This is what they should pay at the booth, from what they asked for when registering. |
 | **Paid … ฿** (green) | The order is saved and paid in full. |
@@ -732,14 +789,16 @@ they may shoot is a [team decision](#decide-as-a-team-before-the-event).
 
 ### The reminder email
 
-About 30 minutes before a confirmed slot, the site emails the student by itself: the day and
-time, about how many minutes are left, the link to their pass, and the rule about being
-late. The email goes to their email for photos and to their Google account.
+Between 20 and 45 minutes before a confirmed slot, the site emails the student by itself: the
+day and time, the session, about how many minutes are left, the link to their pass, and the
+rule about being late. The email goes to their email for photos and to their Google account.
 
 - **When.** The site looks every 15 minutes, on the quarter hours, and that look can start
-  up to 15 minutes late. So the email arrives 30 to 45 minutes before the slot. This holds
-  for slots that start on a quarter hour (:00, :15, :30, :45); for other times it can be
-  later. The 30 is `reminder_minutes` in the Settings tab; `0` there switches reminders off.
+  up to 15 minutes late. At each look it emails everyone whose slot starts within the next
+  45 minutes. The slots are 20 minutes apart, so they do not all start on a quarter hour:
+  the email arrives 30 to 45 minutes before a slot that starts on a quarter hour (such as
+  9:30), and 20 to 45 minutes before the others (such as 9:10 or 9:50). The 45 is
+  `reminder_minutes` in the Settings tab (30) plus 15; `0` there switches reminders off.
 - **Who gets none.** Someone who is already checked in. A booking that is not confirmed. A
   slot that was booked or approved less than 45 minutes before it starts (they were told a
   moment ago). A slot that staff moved to a time less than 45 minutes away: tell that person
@@ -773,7 +832,7 @@ What is in each column, and the buttons on its cards:
 
 | Column | Who is in it | Buttons on a card |
 | --- | --- | --- |
-| The check-in desk | Confirmed bookings of that day who are not here yet. After 10 minutes: a red border and **Late**. Each card has **☎** and **WhatsApp**. | **Arrived**, **No-show** |
+| The check-in desk | Confirmed bookings of that day who are not here yet, of both sessions. After 10 minutes: a red border and **Late**. Each card has **☎** and **WhatsApp**. | **Arrived**, **No-show** |
 | Props & pose | People who are choosing. | **Choose props & pose**; after that their choices, **Change props & pose** and **Next: … →** |
 | A station you added | People staff sent there. | **Next: … →**, **← Back** |
 | The camera | The person who is shooting, with the minutes left, then the people waiting, in the order of the line. | **Start shoot**, then **Done** |
@@ -786,6 +845,8 @@ What is in each column, and the buttons on its cards:
   approved, is not on the board until they are checked in: find them in **Customers** or
   **Booth day** and press **Arrived**
   ([Someone who is not on the list](#someone-who-is-not-on-the-list)).
+- Under the name, a card says the slot time, for example "11:10 AM slot". For the outdoor
+  session it says "11:10 AM slot · outdoor".
 - The board updates by itself about every 20 seconds. Press **↻** to update it now.
 
 ### Queue numbers
@@ -854,6 +915,8 @@ button **See the live queue board** on their pass. Staff find the link at the to
 - **Where everyone is:** each station after the check-in desk, with the numbers at it.
 - **Booked next:** the slot times of the next confirmed bookings who are not here yet.
 - **Finished today:** how many people are through.
+- A small blue **Outdoor** under a number means that person is booked for the outdoor
+  session.
 
 <img src="img/b02-board-phone.png" alt="The queue board on a phone: the same parts one under the other" width="300">
 
@@ -890,14 +953,20 @@ button **See the live queue board** on their pass. Staff find the link at the to
    The form starts from what they asked for when registering.
 2. Correct the numbers with **−** and **+**:
    - **All prints**: every printed photo they take home. For more prints, raise this number.
-   - **Free prints**: how many of those the package includes. Leave it as it is.
+   - **Free prints**: how many of those the session includes: 1 for the studio session,
+     0 for the outdoor session. Leave it as it is, except for a free print the team
+     promised: the poster gives one free printed photo to people who registered on 14 or
+     15 December (the **★ Early Bird** mark). For them, add 1 to **All prints** and 1 to
+     **Free prints**, so that print is not charged.
    - The site charges each print above the free ones as an extra print.
    - **Luxury frames** and **Minimal frames**.
    - **Extra time** (each **+** is one unit of extra shooting time) and **External prints**
-     (prints of photos not taken at the booth). Their price is in the Settings tab and is
-     0 ฿ until the organiser sets it.
+     (prints of photos not taken at the booth). Their prices are in the Settings tab. A
+     price is 0 ฿ until the organiser sets it.
 3. The box below adds it up and takes off the deposit if it was approved (**Deposit paid**, or
-   **No deposit paid** when it was not). **To collect now** is the money to take.
+   **No deposit paid** when it was not). **To collect now** is the money to take. For an
+   outdoor booking the first line is **Outdoor package** with the outdoor price, and the
+   deposit taken off is the outdoor deposit.
 
    <img src="img/t07-order.png" alt="The Order and payment form: the counts, the total less the deposit, To collect now, Paid at the booth with the In full button, Note, and Save order" width="760">
 
@@ -1072,7 +1141,7 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | Tab | What it holds | Who edits it |
 | --- | --- | --- |
 | **Settings** | Prices, PromptPay details, email texts, open or closed. Columns: `key`, `value`, `description`. | You |
-| **Slots** | One row per time slot. Columns: `date`, `time`, `open`. | You |
+| **Slots** | One row per time slot. Columns: `date`, `time`, `open`, `product`. | You |
 | **Staff** | The Google accounts allowed into the staff console. Columns: `email`, `name`. | You |
 | **Customers** | One row per person. | Only the site |
 | **Bookings** | One row per slot booking, with its status. | Only the site |
@@ -1091,23 +1160,26 @@ only the `value` column.
 | Setting (`key`) | What to put in `value` |
 | --- | --- |
 | `registration_open` | `yes` to open, `no` to close ([details](#open-and-close-registration)). |
-| `package_price`, `package_description` | The price and what the package includes. |
-| `deposit_amount` | The deposit paid when booking. |
+| `package_price`, `package_description` | The price of the studio session and what it includes. |
+| `deposit_amount` | The deposit paid when booking a studio slot. |
+| `outdoor_open` | `yes`: students can book the outdoor session. `no`: they see the studio session only ([The outdoor session](#the-outdoor-session)). |
+| `outdoor_price`, `outdoor_deposit`, `outdoor_description` | The price of the outdoor session, its deposit, and what it includes. |
+| `outdoor_included_prints` | How many printed photos the outdoor session includes (0). An order for an outdoor customer starts with this many free prints. |
 | `price_minimal_frame`, `price_luxury_frame`, `price_extra_print` | Add-on prices. |
-| `price_extra_time`, `price_external_print` | Booth-day extras. 0 until you set them. |
+| `price_extra_time`, `price_external_print` | Booth-day extras. A price is 0 until you set it. |
 | `promptpay_account_name`, `promptpay_qr_image` | The account name students should see, and where the QR picture is ([PromptPay QR](#promptpay-qr)). |
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `drive_parent_folder_id` | The main photos folder ([Photos folder](#photos-folder)). |
 | `early_bird_cutoff` | Optional: registrations up to this time get **★ Early Bird**. |
 | `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
-| `shoot_minutes` | How many minutes one shoot lasts (10). **Booth day** counts down from it. |
+| `shoot_minutes`, `outdoor_shoot_minutes` | How many minutes one studio shoot (10) and one outdoor shoot (20) last. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public [queue board](#the-queue-board-for-customers); `no` switches it off. |
 | `board_names` | `no`: the queue board shows numbers only. `yes`: it also shows each person's first name. |
 
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
 give an unpaid slot), `late_minutes` (10), `included_prints` (1) and the `email_…` texts. In
 the email texts, keep the words in `{braces}` and `[GG drive link]`: the site fills them in.
-There are four emails: confirmation (`email_confirm_…`), rejection (`email_reject_…`),
+`{product}` becomes "Studio session" or "Outdoor session". There are four emails: confirmation (`email_confirm_…`), rejection (`email_reject_…`),
 reminder (`email_reminder_…`) and photos (`email_photo_…`).
 
 - **Numbers:** type digits only, for example `150`, not `150 baht` or `1,500`. If the site
@@ -1189,16 +1261,71 @@ Vercel's **Deployment Protection** on, as the README says.)
 
 ### Add or close slots
 
-In the **Slots** tab, one row is one slot: `date` typed like `2027-01-20`, `time` like `08:30`
-(24-hour clock: 1:30 PM is `13:30`), and `open` as `yes` or `no`.
+In the **Slots** tab, one row is one slot: `date` typed like `2026-12-16`, `time` like `08:30`
+(24-hour clock: 1:30 PM is `13:30`), `open` as `yes` or `no`, and `product` as `studio` or
+`outdoor`. An empty `product` cell means `studio`.
 
+- **How long a slot is.** The site does not set a length: a slot is a row, and the next row
+  is the next slot. The slots at hand-over are 20 minutes apart, from 08:30 to 11:30 and
+  from 13:00 to 17:00: 23 a day for each session. For another length, type other times.
+- **Two sessions at the same time.** The same day and time can be in the tab twice, once
+  with `studio` and once with `outdoor`. These are two slots, so two people can book that
+  time, one in each session. If one crew does both sessions, give the two sessions
+  different times.
 - Add a row to add a slot.
 - Set `open` to `no` to hide a slot from students. Staff can still put someone in it.
 - Before you change or delete a row, look at that slot on **Schedule**. If it shows a name,
   someone has booked it: move them first with [Change slot](#change-or-cancel-a-slot) and
   tell them.
-- A row the site cannot read is skipped without a warning. After editing, check every day on
-  **Schedule**.
+- A row the site cannot read is skipped without a warning: for example a date or time typed
+  another way, or a `product` that is not `studio`, `outdoor` or empty. If the same session,
+  day and time is typed twice, the site uses the first row. After editing, check every day
+  of both sessions on **Schedule**.
+- To replace every slot at once (other days, other hours, another length), ask the
+  maintainer: the README has a command that writes the whole grid
+  ([README: Change the slots](https://github.com/Natawat-d/TASA_Photobooth_Jan27#change-the-slots)).
+
+### The outdoor session
+
+The site sells two kinds of session. The **Studio session** is always on offer. The
+**Outdoor session** is on offer only while `outdoor_open` in the Settings tab says `yes`.
+
+**To open the outdoor session:**
+
+1. In the Settings tab, put its price in `outdoor_price`, its deposit in `outdoor_deposit`
+   and what it includes in `outdoor_description`.
+2. In the Slots tab, check that the rows with `outdoor` in `product` are the real outdoor
+   days and times ([Add or close slots](#add-or-close-slots)).
+3. Type `yes` in `outdoor_open`.
+4. Open the home page and the slot page as a student: both sessions are there, each with
+   its own price and deposit.
+
+**To close it again,** type `no` in `outdoor_open`. Students then see the studio session
+only. People who already have an outdoor slot keep it, and can still pay and upload their
+slip. Staff can still give outdoor slots.
+
+What the two sessions share, and what they do not:
+
+| Each session has its own | Both share |
+| --- | --- |
+| Slots (the `product` column of the Slots tab) | The add-on prices and the booth-day extras |
+| Price, deposit and description | The hold time, the late rule and the reminder |
+| The shoot length the countdown starts from, and the printed photos it includes | |
+| | The stations, the queue numbers and the queue board |
+| | The props and poses, and the email texts |
+
+- **One slot for each person.** A student books the studio session or the outdoor session,
+  not both. Picking a slot in the other session gives up the first one. For someone who
+  wants both shoots, add the second one as a walk-in under a name such as "Mali Srisuk
+  (outdoor)" ([Add a walk-in](#add-a-walk-in), with **Google account email** left empty),
+  and give that walk-in the second slot.
+- **Different deposits.** When the two deposits are not the same, the site shows both, and
+  each slip card says which amount it should show. A student who has already sent a slip
+  cannot change to the session with the other deposit; staff can move them
+  ([Change or cancel a slot](#change-or-cancel-a-slot)).
+- **Not offering the outdoor session at all:** leave `outdoor_open` at `no`. If you also
+  delete the outdoor rows from the Slots tab, the **Outdoor** button on **Schedule** and
+  the **Session** box on the cards go away.
 
 ### Rules for editing the sheet safely
 
@@ -1253,17 +1380,27 @@ The site does not decide these. Agree on them and tell every staff member:
   may shoot if they pay the full price at the booth.
 - **Late arrivals:** what staff do when someone is more than 10 minutes late, and who phones
   the people on the **Not here yet** list.
-- **Shoot length:** how many minutes one shoot gets. The organiser puts it in `shoot_minutes`.
+- **Shoot length:** the slots are 20 minutes apart. As on the poster, a studio shoot is 10
+  minutes (`shoot_minutes`) and an outdoor shoot is 20 (`outdoor_shoot_minutes`). If the
+  real shoots differ, change these numbers and the texts in `package_description` and
+  `outdoor_description`.
+- **Outdoor session:** its deposit (150 ฿ at hand-over, the same as the studio's; the poster
+  gives none), on which hours it is shot, and whether its crew works at the same time as the
+  studio crew. The Slots tab offers both sessions at the same times. If one crew does both,
+  delete the outdoor rows or the studio rows that clash.
+- **Early bird:** what the free printed photo on the poster means for each session, and that
+  staff add it by hand in **Order & payment** ([Take the balance](#take-the-balance)).
 - **Stations:** which stations the booth has, in which order, and who stands at each.
 - **Props and poses:** what you offer, and who brings the props. If you offer none, remove
   the Props & pose station.
 - **Names on the queue board:** numbers only, or first names too (`board_names`). The board
   is a public page.
-- **Wrong amount:** what to do with a slip that shows more than the deposit.
+- **Wrong amount:** what to do with a slip that shows more than the deposit, or the deposit
+  of the other session.
 - **Place and hours:** where the booth is and when it opens each day. Tell students; the site
   does not show it.
-- **Extras:** how long one unit of **Extra time** is, and the prices of Extra time and
-  External prints.
+- **Extras:** how long one unit of **Extra time** is and what it costs (`price_extra_time`
+  is 0). External prints cost 50 ฿ each, as on the poster.
 - **People:** who checks slips and how often; who makes the customers' photo folders, sends
   the photo emails and marks them as sent, and by when; who holds the booth phone and the
   staff password each day.
@@ -1273,45 +1410,59 @@ The site does not decide these. Agree on them and tell every staff member:
 **At hand-over (14 December 2026)** the site and the sheet are like this:
 
 - Registration is **open**: the outgoing team opened it on 13 December 2026.
-- `deposit_amount` is 150. `promptpay_account_name` is set. `promptpay_qr_image` is
-  `/promptpay.jpg`, a picture that is part of the site.
+- `package_price` is 299 and `deposit_amount` is 150. `promptpay_account_name` is set.
+  `promptpay_qr_image` is `/promptpay.jpg`, a picture that is part of the site.
+- The outdoor session is **open**: `outdoor_open` is `yes`. `outdoor_price` is 599 and
+  `outdoor_description` says what the poster says. `outdoor_deposit` is 150, the same as the
+  studio deposit: the poster gives no outdoor deposit, so check it with the team.
+  `outdoor_included_prints` is 0.
+- `early_bird_cutoff` is the end of 15 December 2026: the poster's early-bird days are 14
+  and 15 December. `price_external_print` is 50, as on the poster. `price_extra_time` is 0.
 - `contact` is empty.
-- Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10.
+- Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and
+  `outdoor_shoot_minutes` is 20.
 - The stations are the four the site starts with: **Check in**, **Props & pose**, **Photo**,
   **Check out**. No props or poses have been added yet.
 - The queue board is on and shows numbers only: `board_open` is `yes`, `board_names` is `no`.
 - The **Staff** tab is empty: only the staff username and password open the staff console.
-- The **Slots** tab holds 96 placeholder slots on 20, 21 and 22 January 2027. Nobody has
-  checked them against the real booth times yet.
+- The **Slots** tab holds 92 slots on the two booth days, 16 and 17 December 2026: 23 a day
+  for each of the two sessions, 20 minutes apart, from 08:30 to 11:30 and from 13:00 to
+  17:00. The days are the real ones. Nobody has checked the hours against the real booth
+  hours yet.
 
 Do these in order:
 
 1. Get **Editor** access to the sheet ([Hand-over card](#hand-over-card)).
 2. **Staff tab:** add your own Google account and the other organisers' first, then the staff
    ([Add a staff member](#add-a-staff-member)).
-3. **Slots:** check the placeholder slots against the real dates and times, and fix them
-   ([Add or close slots](#add-or-close-slots)). Registration is open, so look on **Schedule**
-   for slots that already have a name before you change anything.
+3. **Slots:** check the slots of both sessions against the real booth hours, and fix them
+   ([Add or close slots](#add-or-close-slots)). Registration is open, so look
+   on **Schedule** for slots that already have a name before you change anything.
 4. **Contact:** fill in `contact`, for example the TASA WhatsApp or LINE.
-5. **Prices:** check the prices and the deposit on the home page.
-6. **Reminder and shoot length:** read `email_reminder_body` in the Settings tab, and set
-   `shoot_minutes` to the length of one shoot.
-7. **Sharing:** press **Share** on the sheet and look at **General access**. It must say
+5. **Prices:** check the prices and the deposits of both sessions on the home page against
+   the poster.
+6. **Outdoor session:** it is open at 599 ฿ with a 150 ฿ deposit. Check the deposit, and
+   check that the outdoor crew can shoot at every outdoor time in the Slots tab
+   ([The outdoor session](#the-outdoor-session)). To stop offering it, type `no` in
+   `outdoor_open`.
+7. **Reminder and shoot length:** read `email_reminder_body` in the Settings tab, and check
+   that `shoot_minutes` (10) and `outdoor_shoot_minutes` (20) are the real lengths.
+8. **Sharing:** press **Share** on the sheet and look at **General access**. It must say
    **Restricted**. If it says **Anyone with the link**, change it to **Restricted**.
-8. **Stations and props:** [set up the stations](#set-up-the-stations) the booth will have,
+9. **Stations and props:** [set up the stations](#set-up-the-stations) the booth will have,
    and [add the props and poses](#add-props-and-poses) with a picture each. If you offer
    none, remove the Props & pose station.
-9. **Queue board:** open https://tasa-photobooth.vercel.app/board on the screen you will use
+10. **Queue board:** open https://tasa-photobooth.vercel.app/board on the screen you will use
    at the booth, and decide about `board_names`.
-10. Agree on the list in [Decide as a team](#decide-as-a-team-before-the-event).
-11. **One test booking** from start to finish with your own Google account, before you share
+11. Agree on the list in [Decide as a team](#decide-as-a-team-before-the-event).
+12. **One test booking** from start to finish with your own Google account, before you share
    the link: register, pick a slot, scan the QR with your banking app and check the account
    name (you can stop before paying), upload any picture as the slip, approve it on
     **Slips**, check that the email arrives, and open the pass. Then press **Withdraw** and
     **Yes, withdraw** on your card. Your test stays in the sheet as **Cancelled**; that is
     fine, do not delete the row.
-12. Share the link, group by group ([Busy days](#open-and-close-registration)).
-13. Before the first photo email: set up the [Photos folder](#photos-folder).
+13. Share the link, group by group ([Busy days](#open-and-close-registration)).
+14. Before the first photo email: set up the [Photos folder](#photos-folder).
 
 After the event, follow
 [README: After the event](https://github.com/Natawat-d/TASA_Photobooth_Jan27#after-the-event):
@@ -1340,7 +1491,8 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | A red **Reminder may not have gone out** | The site began to send the reminder and could not save the result. It is not sent again. | Phone the person with **☎** if they are not here in time. To make the site send it again, the organiser can empty that booking's `reminder_status` cell in the Bookings tab. |
 | A row shows **☎** but no **WhatsApp** link | The site cannot tell which country the number is from. | Phone the number as typed, or ask for it with the country code and correct it with **Edit details**. |
 | A person who paid shows **Owes** | The price changed after the order was saved, or less was paid than the order came to. | Open **Order & payment**, check the numbers and press **Save order**. |
-| **Now shooting** counts **min over** in red | The shoot is longer than `shoot_minutes`. | Nothing happens by itself. Press **Done** when the shoot ends. |
+| **Now shooting** counts **min over** in red | The shoot is longer than `shoot_minutes` (or `outdoor_shoot_minutes` for an outdoor shoot). | Nothing happens by itself. Press **Done** when the shoot ends. |
+| The slot box says "There are no free outdoor session slots left." (or studio) | Every slot of the session that customer has is taken. | Add a row for that session in the Slots tab ([Add or close slots](#add-or-close-slots)), or choose the other session under **Session** if the student agrees. |
 | **Now shooting** still shows someone who left | Nobody pressed **Done**. | Press **Done** in that box. |
 | Someone at the booth is not on the **Booth day** list | The list shows only people with a slot on that day. | [Someone who is not on the list](#someone-who-is-not-on-the-list). |
 | A staff member sees **This area is for TASA staff** | Their Google account is not in the Staff tab. | Add the exact email shown on that page to the Staff tab; about 5 seconds later they reload the page. Or they sign out and use the staff username and password. |
@@ -1351,7 +1503,10 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | "You have uploaded a slip too many times" or "You have changed your slot too many times" | One account can upload at most 10 slips and book at most 40 times. | Check their payment and [give a slot](#give-a-slot-to-someone-who-paid-another-way). |
 | "This picture could not be opened" or "This picture is too detailed to upload" | The site could not read the slip picture. | Ask the student to choose a screenshot of the slip. |
 | "The PromptPay QR is not on the site yet.", or a broken QR picture on the pay page | `promptpay_qr_image` is empty or wrong. | Organiser: fix it ([PromptPay QR](#promptpay-qr)). |
-| A slot is missing on the site | The site cannot read its row, or `open` is not `yes`. | Check the row in the Slots tab ([Add or close slots](#add-or-close-slots)). |
+| A slot is missing on the site | The site cannot read its row, `open` is not `yes`, or you are looking at the other session. | On **Schedule**, press **Studio** or **Outdoor**. Then check the row in the Slots tab ([Add or close slots](#add-or-close-slots)). |
+| Students see one session only, with no choice | `outdoor_open` is `no`, or the Slots tab has no outdoor slot that is open and still to come. | Organiser: [The outdoor session](#the-outdoor-session). |
+| "You have already sent a slip for the other session, and its deposit is not the same. Please contact TASA to change session." | A student who has sent a slip tried to change to the session with another deposit. | Move them with **Change slot** and settle the difference ([Change or cancel a slot](#change-or-cancel-a-slot)). |
+| A slip shows another amount than the card's "should show … ฿" | The student paid the deposit of the other session, or a wrong amount. | Follow what the team decided for a wrong amount ([Decide as a team](#decide-as-a-team-before-the-event)): reject it with a reason, or approve it and settle the difference at the booth. |
 | "No photos folder is set yet" or "The photos folder could not be read" | The main photos folder is not connected. | Organiser: [Photos folder](#photos-folder). |
 | "The … tab is missing the column …" | Someone changed row 1 of a tab. | Put the header back as it was, or tell the maintainer. |
 | "Someone else has just moved them. Look at the board again before you press." | Another staff member moved that person a moment ago, and your screen had not caught up. | Your press changed nothing. The board updates: look where the person is now. |

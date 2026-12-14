@@ -12,7 +12,10 @@ type Prices = Pick<
   | "price_extra_print"
   | "price_extra_time"
   | "price_external_print"
->;
+> & {
+  /** What the first line of the balance is called. "Package" unless a product says otherwise. */
+  package_label?: string;
+};
 
 /**
  * What a customer owes at the booth.
@@ -22,7 +25,7 @@ type Prices = Pick<
 export function computeBalance(prices: Prices, order: Order, depositPaid: boolean): Balance {
   const chargedPrints = Math.max(0, order.all_prints - order.free_prints);
   const candidates: BalanceLine[] = [
-    { label: "Package", qty: 1, unit: prices.package_price, amount: prices.package_price },
+    { label: prices.package_label ?? "Package", qty: 1, unit: prices.package_price, amount: prices.package_price },
     { label: "Extra prints", qty: chargedPrints, unit: prices.price_extra_print, amount: chargedPrints * prices.price_extra_print },
     { label: "Luxury frames", qty: order.luxury_frames, unit: prices.price_luxury_frame, amount: order.luxury_frames * prices.price_luxury_frame },
     { label: "Minimal frames", qty: order.minimal_frames, unit: prices.price_minimal_frame, amount: order.minimal_frames * prices.price_minimal_frame },

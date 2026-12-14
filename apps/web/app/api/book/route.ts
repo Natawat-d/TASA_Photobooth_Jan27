@@ -9,6 +9,7 @@ const REFUSALS = {
   taken: "Sorry, someone just took that slot. Please pick another one.",
   closed: "That slot is not open for booking.",
   locked: "Your slot is already confirmed. Please contact TASA if you need to change it.",
+  paid_other: "You have already sent a slip for the other session, and its deposit is not the same. Please contact TASA to change session.",
   superseded: "You picked another slot at the same moment. Please check your booking.",
 } as const;
 
@@ -21,9 +22,9 @@ async function customerOf(viewer: Viewer) {
 /** Holds a slot for the signed-in student while they pay the deposit. */
 export const POST = route(async (request: Request) => {
   const viewer = await apiWriter();
-  const { date, time } = slotInput.parse(await readJson(request));
+  const { date, time, product } = slotInput.parse(await readJson(request));
   const customer = await customerOf(viewer);
-  const result = await bookSlot(customer.id, date, time, viewer.email);
+  const result = await bookSlot(customer.id, date, time, viewer.email, { product });
   if (!result.ok) throw new HttpError(409, result.reason, REFUSALS[result.reason]);
   return Response.json(myView(await loadSnapshot(), viewer.email, Date.now()));
 });

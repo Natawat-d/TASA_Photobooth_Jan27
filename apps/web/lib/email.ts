@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { emailDryRun, requireEnv } from "./env";
+import { PRODUCT_NAME } from "./products";
 import { fillTemplate } from "./settings";
 import { formatDay, formatTime } from "./time";
 import type { Claim, Customer, Settings } from "./types";
@@ -50,6 +51,7 @@ function values(settings: Settings, customer: Customer, claim: Claim, baseUrl: s
     name: customer.name,
     day: formatDay(claim.date),
     time: formatTime(claim.time),
+    product: PRODUCT_NAME[claim.product],
     late_minutes: settings.late_minutes,
     reject_hold_hours: settings.reject_hold_hours,
     pass_link: `${baseUrl}/pass/${customer.pass_code}`,

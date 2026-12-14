@@ -252,6 +252,18 @@ describe("boothBoard", () => {
     const longer = parseSettings([{ key: "shoot_minutes", value: "15" }]);
     expect(boothBoard(people, DAY, at("09:08"), longer).shooting[0].minutesLeft).toBe(8);
   });
+  it("counts an outdoor shoot down from the outdoor length, 20 minutes", () => {
+    const two = build(
+      [person("ann", 2, { arrived_at: iso("08:55"), started_at: iso("09:01") }), person("out", 3, { arrived_at: iso("08:55"), started_at: iso("09:01") })],
+      [claim("ann", "08:50", 2), claim("out", "08:50", 3, { product: "outdoor" })],
+    );
+    expect(boothBoard(two, DAY, at("09:08"), settings).shooting.map((s) => [s.customer.id, s.minutesLeft])).toEqual([
+      ["ann", 3],
+      ["out", 13],
+    ]);
+    const own = parseSettings([{ key: "outdoor_shoot_minutes", value: "30" }]);
+    expect(boothBoard(two, DAY, at("09:08"), own).shooting.map((s) => s.minutesLeft)).toEqual([3, 23]);
+  });
   it("queues the people who are here first, by slot time, then the bookings still to come", () => {
     // Eve walked in at 08:50, so she stands before Ben's 09:15 slot.
     expect(board.queue.map((c) => c.id)).toEqual(["eve", "ben", "cat", "dee"]);

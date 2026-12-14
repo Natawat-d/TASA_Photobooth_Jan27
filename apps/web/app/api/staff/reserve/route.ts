@@ -14,7 +14,7 @@ const REFUSALS: Record<string, string> = {
 export const POST = route(async (request: Request) => {
   const viewer = await apiStaff();
   const input = reserveInput.parse(await readJson(request));
-  const result = await staffReserve(input.customer_id, input.date, input.time, viewer.email, input.confirm);
+  const result = await staffReserve(input.customer_id, input.date, input.time, viewer.email, input.confirm, input.product);
   if (!result.ok) throw new HttpError(409, result.reason, REFUSALS[result.reason]);
   return Response.json({ ok: true });
 });

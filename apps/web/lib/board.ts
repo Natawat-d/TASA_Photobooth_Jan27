@@ -14,7 +14,7 @@ export type StationBoard = {
   finished: StaffCustomer[];
 };
 
-type BoardSettings = Pick<Settings, "shoot_minutes" | "late_minutes">;
+type BoardSettings = Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes" | "late_minutes">;
 
 /** True for a time that can be read and falls on the day. */
 const onDay = (iso: string, day: string): boolean => {
@@ -51,7 +51,12 @@ export function stationBoard(list: StaffCustomer[], day: string, nowMs: number, 
 }
 
 /** One person on the public board: their queue number, and a first name only if the team turned names on. */
-export type BoardPerson = { no: string; name: string };
+export type BoardPerson = {
+  no: string;
+  name: string;
+  /** Set only for someone booked for the outdoor session, so the board can say so beside the number. */
+  outdoor?: true;
+};
 
 /**
  * What the public board shows. Anyone can open it, so it holds nothing that says who a
@@ -112,7 +117,11 @@ export function boardView(snap: Snapshot, nowMs: number): PublicBoard {
   const board = boothBoard(list, day, nowMs, settings);
   const cols = columns(list, day, board, live);
   const name = (c: StaffCustomer) => (settings.board_names ? firstName(c.name) : "");
-  const who = (c: StaffCustomer): BoardPerson => ({ no: formatQueueNo(c.queue_no), name: name(c) });
+  const who = (c: StaffCustomer): BoardPerson => ({
+    no: formatQueueNo(c.queue_no),
+    name: name(c),
+    ...(c.booking?.product === "outdoor" ? { outdoor: true as const } : {}),
+  });
   const waiting = board.queue.filter((c) => c.status === "arrived");
   const atCamera = (c: StaffCustomer) => c.place?.kind === "shoot";
   const [checkin, ...rest] = cols.columns;

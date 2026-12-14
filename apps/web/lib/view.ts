@@ -4,6 +4,7 @@
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { choiceImageUrl } from "./choices";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
+import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, type Product, type ProductInfo } from "./products";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
 import type { Snapshot } from "./store";
@@ -38,6 +39,14 @@ export function publicSettings(settings: Settings): PublicSettings {
 
 export type Booking = {
   claim_id: string;
+  product: Product;
+  /** "Studio session" or "Outdoor session". */
+  product_label: string;
+  /**
+   * The same, for showing beside the slot: empty when the team offers the studio session
+   * only and this is one, so their pages read as they always did.
+   */
+  product_note: string;
   date: string;
   time: string;
   day_label: string;
@@ -62,7 +71,7 @@ function emailStatusOf(raw: string | undefined): EmailStatus {
   return EMAIL_STATUSES.includes(value) ? (value as EmailStatus) : "";
 }
 
-function toBooking(claim: Claim | null): Booking | null {
+function toBooking(claim: Claim | null, settings: Pick<Settings, "outdoor_open">): Booking | null {
   if (!claim) return null;
   // The outcome belongs to the decision the booking still shows. Once a new slip is waiting
   // there is no email to speak of, so what happened to an earlier one is not passed on.
@@ -70,6 +79,9 @@ function toBooking(claim: Claim | null): Booking | null {
   const reminder_status = reminderStatusOf(claim.reminder_status);
   return {
     claim_id: claim.claim_id,
+    product: claim.product,
+    product_label: PRODUCT_NAME[claim.product],
+    product_note: claim.product !== "studio" || settings.outdoor_open ? PRODUCT_NAME[claim.product] : "",
     date: claim.date,
     time: claim.time,
     day_label: formatDay(claim.date),
@@ -149,6 +161,10 @@ export type MyView = {
   booking: Booking | null;
   /** What the add-ons asked for come to, and what is left to pay at the booth. */
   estimate: Balance | null;
+  /** The product of their booking, with its price and deposit; the studio session while they have none. */
+  product: ProductInfo;
+  /** What students can book now: the studio session, and the outdoor one when it is open. */
+  products: ProductInfo[];
 };
 
 export function findByEmail(snap: Snapshot, email: string): Customer | null {
@@ -158,10 +174,12 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
 }
 
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
-  const base = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings) };
+  const start = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings), products: productsOnOffer(snap.settings) };
   const c = findByEmail(snap, email);
-  if (!c) return { ...base, customer: null, status: null, booking: null, estimate: null };
+  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
+  const product = claim?.product ?? "studio";
+  const base = { ...start, product: productInfo(snap.settings, product) };
   return {
     ...base,
     customer: {
@@ -179,38 +197,51 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
       pass_code: c.pass_code,
     },
     status: deriveStatus(c, claim, nowMs),
-    booking: forStudent(toBooking(claim)),
-    estimate: computeBalance(snap.settings, defaultOrder(snap.settings, c), claim?.status === "confirmed"),
+    booking: forStudent(toBooking(claim, snap.settings)),
+    estimate: computeBalance(pricesFor(snap.settings, product), startingOrder(snap.settings, c, product), claim?.status === "confirmed"),
   };
 }
 
 export type SlotChoice = { time: string; label: string; state: "free" | "taken" | "mine" | "closed" };
-export type SlotsView = { days: { date: string; label: string; slots: SlotChoice[] }[] };
+export type SlotDay = { date: string; label: string; slots: SlotChoice[] };
+/** One product a student can book, with what it costs and its own days and times. */
+export type SlotProduct = ProductInfo & { days: SlotDay[] };
+export type SlotsView = { products: SlotProduct[] };
 
-/** The booking grid for a student: which slots are free. Never who holds the others. */
+/**
+ * The booking grid for a student: for each product on offer, which slots are free. Never who
+ * holds the others. A product with no slot left to show is left out.
+ */
 export function slotsView(snap: Snapshot, customerId: string | null, nowMs: number): SlotsView {
-  const days = new Map<string, SlotChoice[]>();
-  for (const s of slotStates(snap.slots, snap.claims, nowMs)) {
-    if (slotStartMs(s.date, s.time) <= nowMs) continue; // already started
-    let state: SlotChoice["state"];
-    if (s.claim) state = customerId && s.claim.customer_id === customerId ? "mine" : "taken";
-    else state = s.open ? "free" : "closed";
-    const list = days.get(s.date) ?? [];
-    list.push({ time: s.time, label: formatTime(s.time), state });
-    days.set(s.date, list);
+  const states = slotStates(snap.slots, snap.claims, nowMs);
+  const products: SlotProduct[] = [];
+  for (const info of productsOnOffer(snap.settings)) {
+    const days = new Map<string, SlotChoice[]>();
+    for (const s of states) {
+      if (s.product !== info.id || slotStartMs(s.date, s.time) <= nowMs) continue; // another product, or already started
+      let state: SlotChoice["state"];
+      if (s.claim) state = customerId && s.claim.customer_id === customerId ? "mine" : "taken";
+      else state = s.open ? "free" : "closed";
+      const list = days.get(s.date) ?? [];
+      list.push({ time: s.time, label: formatTime(s.time), state });
+      days.set(s.date, list);
+    }
+    if (days.size === 0) continue;
+    products.push({
+      ...info,
+      days: [...days.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, slots]) => ({ date, label: formatDay(date), slots: slots.sort((a, b) => a.time.localeCompare(b.time)) })),
+    });
   }
-  return {
-    days: [...days.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([date, slots]) => ({ date, label: formatDay(date), slots: slots.sort((a, b) => a.time.localeCompare(b.time)) })),
-  };
+  return { products };
 }
 
 export type PassView = {
   event_name: string;
   name: string;
   status: Status;
-  booking: Pick<Booking, "date" | "time" | "day_label" | "time_label"> | null;
+  booking: Pick<Booking, "product" | "product_label" | "product_note" | "date" | "time" | "day_label" | "time_label"> | null;
   late_minutes: number;
   /** Their queue number once they have checked in. */
   queue_no: number | null;
@@ -241,7 +272,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
   const c = snap.customers.find((x) => x.pass_code === code);
   if (!c) return null;
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
-  const b = toBooking(claim);
+  const b = toBooking(claim, snap.settings);
   const status = deriveStatus(c, claim, nowMs);
   const live = liveStations(snap.stations);
   const facts = boothFacts(snap, c, status, live);
@@ -250,7 +281,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     event_name: snap.settings.event_name,
     name: c.name,
     status,
-    booking: b ? { date: b.date, time: b.time, day_label: b.day_label, time_label: b.time_label } : null,
+    booking: b ? { product: b.product, product_label: b.product_label, product_note: b.product_note, date: b.date, time: b.time, day_label: b.day_label, time_label: b.time_label } : null,
     late_minutes: snap.settings.late_minutes,
     queue_no: facts.queue_no,
     stations: live.map((s) => ({ name: s.name, kind: s.kind })),
@@ -277,6 +308,7 @@ export type StaffCustomer = Omit<Customer, "row"> &
   };
 
 export type StaffSlot = {
+  product: Product;
   date: string;
   time: string;
   day_label: string;
@@ -304,8 +336,13 @@ export type StaffView = {
   stations_removed: StationView[];
 };
 
-export function savedOrder(settings: Settings, c: Customer): Order {
-  if (!c.order_saved_at) return defaultOrder(settings, c);
+/** The order before anything is saved at the booth: what they asked for, with the prints their session includes. */
+function startingOrder(settings: Settings, c: Customer, product: Product): Order {
+  return defaultOrder({ included_prints: includedPrintsFor(settings, product) }, c);
+}
+
+export function savedOrder(settings: Settings, c: Customer, product: Product = "studio"): Order {
+  if (!c.order_saved_at) return startingOrder(settings, c, product);
   return {
     all_prints: c.o_all_prints,
     free_prints: c.o_free_prints,
@@ -320,22 +357,23 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const cutoff = parseIsoMs(snap.settings.early_bird_cutoff);
   const created = parseIsoMs(c.created_at);
-  const order = savedOrder(snap.settings, c);
+  const order = savedOrder(snap.settings, c, claim?.product ?? "studio");
   const { row: _row, ...fields } = c;
   const status = deriveStatus(c, claim, nowMs);
   return {
     ...fields,
     ...boothFacts(snap, c, status, live),
     status,
-    booking: toBooking(claim),
+    booking: toBooking(claim, snap.settings),
     early_bird: Number.isFinite(cutoff) && Number.isFinite(created) && created <= cutoff,
     order,
-    balance: computeBalance(snap.settings, order, claim?.status === "confirmed"),
+    balance: computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, claim?.status === "confirmed"),
   };
 }
 
 export function staffView(snap: Snapshot, nowMs: number): StaffView {
   const slots = slotStates(snap.slots, snap.claims, nowMs).map((s) => ({
+    product: s.product,
     date: s.date,
     time: s.time,
     day_label: formatDay(s.date),

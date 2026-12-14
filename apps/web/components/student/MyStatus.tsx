@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Card, Eyebrow, Notice, SlotPanel, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
+import { depositWords } from "@/lib/products";
 import { countdown } from "@/lib/time";
 import type { MyView } from "@/lib/view";
 import { useServerNow } from "../useServerNow";
@@ -64,6 +65,9 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   const s = view.settings;
   const step = { registered: 2, slot_held: 3, slip_rejected: 3, slip_submitted: 3, confirmed: 4 }[status as string] ?? 5;
   const slotLine = b ? `${b.day_label} · ${b.time_label}` : "";
+  /** "Outdoor session. " in front of a slot's note, when the team offers two kinds of session. */
+  const session = b?.product_note ? <strong className="mr-1">{b.product_note}.</strong> : null;
+  const deposit = baht(view.product.deposit);
 
   return (
     <>
@@ -84,7 +88,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
             {s.registration_open ? (
               <>
                 <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-                  You are registered, but you do not have a slot yet. A slot is only yours after you pay the {baht(s.deposit_amount)} deposit.
+                  You are registered, but you do not have a slot yet. A slot is only yours after you pay the {depositWords(view.products.length ? view.products : [view.product])} deposit.
                 </p>
                 <Link href="/book" className={`${btn.primary} mt-4 w-full`}>
                   Pick a slot
@@ -101,7 +105,8 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
         {status === "slot_held" && b && (
           <>
             <SlotPanel eyebrow="Held for you — not confirmed yet" time={slotLine} right={<span className="text-right text-2xl font-bold tabular-nums text-[var(--tasa-gold)]">{left.label}</span>}>
-              Pay the {baht(s.deposit_amount)} deposit and upload your slip before the time runs out, or the slot goes back to everyone.
+              {session}
+              Pay the {deposit} deposit and upload your slip before the time runs out, or the slot goes back to everyone.
             </SlotPanel>
             <Link href="/pay" className={`${btn.primary} w-full`}>
               Pay the deposit
@@ -137,6 +142,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
               <strong>We could not accept your slip.</strong> {b.reject_reason}
             </Notice>
             <SlotPanel eyebrow="Still held for you" time={slotLine} right={<span className="text-right text-lg font-bold tabular-nums text-[var(--tasa-gold)]">{left.label}</span>}>
+              {session}
               Upload a new slip before the time runs out to keep this slot.
             </SlotPanel>
             <Link href="/pay" className={`${btn.primary} w-full`}>
@@ -148,7 +154,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
         {status === "slip_submitted" && b && (
           <>
             <SlotPanel eyebrow="Slip received — being checked" time={slotLine}>
-              A TASA member will check your slip. You will get an email when it is confirmed, and this page updates by itself.
+              {session}A TASA member will check your slip. You will get an email when it is confirmed, and this page updates by itself.
             </SlotPanel>
             <Link href="/pay" className={`${btn.ghost} w-full`}>
               Upload a different slip
@@ -166,6 +172,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
               }
               time={slotLine}
             >
+              {session}
               Please come a few minutes early. If you are more than {s.late_minutes} minutes late, your slot may be given to someone else.
             </SlotPanel>
             <Card className="text-center">
@@ -239,12 +246,12 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
                     Deposit{" "}
                     {view.estimate.deposit > 0 ? "paid" : status === "slip_submitted" ? "(being checked)" : "(paid when you book)"}
                   </span>
-                  <span className="tabular-nums">− {baht(s.deposit_amount)}</span>
+                  <span className="tabular-nums">− {deposit}</span>
                 </li>
               </ul>
               <p className="mt-2 flex justify-between border-t border-[var(--tasa-cream-deep)] pt-2 font-bold text-[var(--tasa-navy)]">
                 <span>To pay at the booth</span>
-                <span className="tabular-nums">{baht(Math.max(0, view.estimate.total - s.deposit_amount))}</span>
+                <span className="tabular-nums">{baht(Math.max(0, view.estimate.total - view.product.deposit))}</span>
               </p>
               <p className="mt-1 text-xs text-[var(--tasa-muted)]">An estimate. You can change your add-ons at the booth.</p>
             </div>

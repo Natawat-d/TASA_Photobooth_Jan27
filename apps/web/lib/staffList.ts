@@ -1,5 +1,6 @@
 // Searching and grouping the customer list in the staff console. Pure.
 
+import { shootMinutesFor } from "./products";
 import { parseIsoMs, slotStartMs, todayBangkok } from "./time";
 import type { Settings, Status } from "./types";
 import type { StaffCustomer } from "./view";
@@ -174,16 +175,18 @@ function onDay(iso: string, day: string): boolean {
 }
 
 /** The live picture of a booth day: who is shooting, who is next, who to phone. */
-export function boothBoard(list: StaffCustomer[], day: string, nowMs: number, settings: Pick<Settings, "shoot_minutes" | "late_minutes">): Board {
+export function boothBoard(list: StaffCustomer[], day: string, nowMs: number, settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes" | "late_minutes">): Board {
   const shooting = list
     .filter((c) => c.status === "shooting" && onDay(c.started_at, day))
     .sort((a, b) => a.started_at.localeCompare(b.started_at))
     .map((customer) => {
       const started = parseIsoMs(customer.started_at);
       if (!Number.isFinite(started)) return { customer, minutesLeft: null };
-      const end = started + settings.shoot_minutes * 60_000;
+      // An outdoor shoot has its own length.
+      const whole = shootMinutesFor(settings, customer.booking?.product ?? "studio");
+      const end = started + whole * 60_000;
       // Never more than a whole shoot: the screen's clock can be a few seconds behind the server's.
-      return { customer, minutesLeft: Math.min(settings.shoot_minutes, Math.ceil((end - nowMs) / 60_000)) };
+      return { customer, minutesLeft: Math.min(whole, Math.ceil((end - nowMs) / 60_000)) };
     });
 
   // The line of people at the booth. A slot keeps its place for someone who came in time;

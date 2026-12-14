@@ -114,9 +114,9 @@ describe("settings, slots and staff", () => {
     sheet.addRow(TABS.slots, ["2027-01-20", "08:30", "yes"]); // repeated
     const snap = await loadSnapshot({ fresh: true });
     expect(snap.slots).toEqual([
-      { date: "2027-01-20", time: "08:30", open: true },
-      { date: "2027-01-20", time: "09:00", open: false },
-      { date: "2027-01-20", time: "13:15", open: true },
+      { date: "2027-01-20", time: "08:30", open: true, product: "studio" as const },
+      { date: "2027-01-20", time: "09:00", open: false, product: "studio" as const },
+      { date: "2027-01-20", time: "13:15", open: true, product: "studio" as const },
     ]);
   });
 

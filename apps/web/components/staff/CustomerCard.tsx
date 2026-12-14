@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { PicksLine } from "@/components/booth/ChoicePicker";
 import { QueueNumber } from "@/components/booth/QueueNumber";
-import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, Pill, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
+import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, OutdoorBadge, Pill, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { reminderStuck } from "@/lib/reminders";
@@ -144,6 +144,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             {c.early_bird && <EarlyBirdBadge />}
             {deposited && <DepositedBadge />}
             {b && <TimeslotBadge day={b.day_label} slot={b.time_label} />}
+            <OutdoorBadge product={b?.product} />
             {emailStatus === "failed" && <Pill tone="red">Email not sent</Pill>}
           </div>
           <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.program, c.student_id, c.source === "walk-in" ? "Walk-in" : ""].filter(Boolean).join(" • ")}</p>

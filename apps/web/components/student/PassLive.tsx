@@ -127,7 +127,11 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
           </div>
         )}
 
-        {pass.booking && !atBooth && <SlotPanel eyebrow={confirmed ? "Your slot" : "Slot"} time={`${pass.booking.day_label} · ${pass.booking.time_label}`} />}
+        {pass.booking && !atBooth && (
+          <SlotPanel eyebrow={confirmed ? "Your slot" : "Slot"} time={`${pass.booking.day_label} · ${pass.booking.time_label}`}>
+            {pass.booking.product_note || undefined}
+          </SlotPanel>
+        )}
         {LINE[pass.status] && <Notice tone="warn">{LINE[pass.status]}</Notice>}
         {headline && <Notice tone="ok">{headline}</Notice>}
 

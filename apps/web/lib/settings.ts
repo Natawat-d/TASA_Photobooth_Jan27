@@ -15,7 +15,16 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
     description: "What the base package includes. Shown to students.",
   },
   { key: "deposit_amount", value: "100", description: "Deposit in baht paid when booking. Counted toward the package price." },
+  { key: "outdoor_open", value: "no", description: "yes or no. Set to yes to let students book the outdoor session: the slots whose product is outdoor in the Slots tab. Set its price and deposit first." },
+  { key: "outdoor_price", value: "299", description: "Price of the outdoor session in baht." },
+  { key: "outdoor_deposit", value: "100", description: "Deposit in baht paid when booking an outdoor session. Counted toward its price." },
+  {
+    key: "outdoor_description",
+    value: "Outdoor shoot on campus · digital copies sent by email · 1 printed 6×4 photo",
+    description: "What the outdoor session includes. Shown to students.",
+  },
   { key: "included_prints", value: "1", description: "Printed photos included in the base package." },
+  { key: "outdoor_included_prints", value: "0", description: "Printed photos included in the outdoor session. 0 means none: every print is an extra print." },
   { key: "price_minimal_frame", value: "60", description: "Price of one minimal frame in baht." },
   { key: "price_luxury_frame", value: "80", description: "Price of one luxury frame in baht." },
   { key: "price_extra_print", value: "40", description: "Price of one extra 6×4 print in baht." },
@@ -25,7 +34,8 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "reject_hold_hours", value: "24", description: "Hours a slot stays held after a slip is rejected, so the student can upload again." },
   { key: "late_minutes", value: "10", description: "Minutes late after which staff may release the slot. Shown to students." },
   { key: "reminder_minutes", value: "30", description: "A reminder email goes out about this many minutes before a confirmed slot (up to 15 minutes earlier). Type 0 to send no reminders." },
-  { key: "shoot_minutes", value: "10", description: "Length of one shoot in minutes. The staff console counts down from it." },
+  { key: "shoot_minutes", value: "10", description: "Length of one studio shoot in minutes. The staff console counts down from it." },
+  { key: "outdoor_shoot_minutes", value: "20", description: "Length of one outdoor shoot in minutes. The staff console counts down from it." },
   { key: "board_open", value: "yes", description: "yes or no. The live queue board at /board, which anyone can open without signing in. It shows queue numbers and stations only. Set to no to switch it off." },
   { key: "board_names", value: "no", description: "yes or no. Set to yes to show first names beside the queue numbers on the live queue board. Anyone with the address can read the board." },
   { key: "promptpay_account_name", value: "", description: "Account name students should see after scanning the PromptPay QR." },
@@ -44,28 +54,57 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   {
     key: "email_confirm_body",
     value:
-      "Dear {name},\n\nWe have received your deposit. Your slot is confirmed:\n\n{day} at {time}\n\nPlease show your pass at the booth:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you there,\nTASA Snap Studio Team",
-    description: "Body of the approval email. {name}, {day}, {time}, {pass_link} and {late_minutes} are replaced.",
+      "Dear {name},\n\nWe have received your deposit. Your slot is confirmed:\n\n{day} at {time}\n{product}\n\nPlease show your pass at the booth:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you there,\nTASA Snap Studio Team",
+    description: "Body of the approval email. {name}, {day}, {time}, {product}, {pass_link} and {late_minutes} are replaced.",
   },
   { key: "email_reject_subject", value: "Please upload your TASA Snap Studio payment slip again", description: "Subject of the email sent when a slip is rejected." },
   {
     key: "email_reject_body",
     value:
-      "Dear {name},\n\nWe could not accept the payment slip you uploaded.\n\nReason: {reason}\n\nYour slot ({day} at {time}) is still held for you for {reject_hold_hours} hours. Please upload a new slip here:\n{status_link}\n\nTASA Snap Studio Team",
-    description: "Body of the rejection email. {name}, {reason}, {day}, {time}, {reject_hold_hours} and {status_link} are replaced.",
+      "Dear {name},\n\nWe could not accept the payment slip you uploaded.\n\nReason: {reason}\n\nYour slot ({product}, {day} at {time}) is still held for you for {reject_hold_hours} hours. Please upload a new slip here:\n{status_link}\n\nTASA Snap Studio Team",
+    description: "Body of the rejection email. {name}, {reason}, {day}, {time}, {product}, {reject_hold_hours} and {status_link} are replaced.",
   },
   { key: "email_reminder_subject", value: "Reminder: your TASA Snap Studio slot is today at {time}", description: "Subject of the reminder email sent shortly before a slot." },
   {
     key: "email_reminder_body",
     value:
-      "Dear {name},\n\nYour photo slot is coming up: {day} at {time}, in about {minutes} minutes.\n\nPlease come to the booth a few minutes early and show your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you soon,\nTASA Snap Studio Team",
-    description: "Body of the reminder email. {name}, {day}, {time}, {minutes}, {pass_link} and {late_minutes} are replaced.",
+      "Dear {name},\n\nYour photo slot ({product}) is coming up: {day} at {time}, in about {minutes} minutes.\n\nPlease come to the booth a few minutes early and show your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you soon,\nTASA Snap Studio Team",
+    description: "Body of the reminder email. {name}, {day}, {time}, {product}, {minutes}, {pass_link} and {late_minutes} are replaced.",
   },
 ];
+
+/**
+ * Default texts from earlier versions of the site. A sheet that still holds one of these, to
+ * the letter, has never had that text edited, so `npm run setup-sheet` may move it on to the
+ * current default. A text the team has changed in any way is theirs and is left alone.
+ */
+const EARLIER_DEFAULTS: Partial<Record<keyof Settings, string[]>> = {
+  // Before the outdoor session: these three did not say which session the slot is for.
+  email_confirm_body: [
+    "Dear {name},\n\nWe have received your deposit. Your slot is confirmed:\n\n{day} at {time}\n\nPlease show your pass at the booth:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you there,\nTASA Snap Studio Team",
+  ],
+  email_reject_body: [
+    "Dear {name},\n\nWe could not accept the payment slip you uploaded.\n\nReason: {reason}\n\nYour slot ({day} at {time}) is still held for you for {reject_hold_hours} hours. Please upload a new slip here:\n{status_link}\n\nTASA Snap Studio Team",
+  ],
+  email_reminder_body: [
+    "Dear {name},\n\nYour photo slot is coming up: {day} at {time}, in about {minutes} minutes.\n\nPlease come to the booth a few minutes early and show your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you soon,\nTASA Snap Studio Team",
+  ],
+};
+
+/** The current default for a setting whose value is still an earlier default; null when there is nothing to do. */
+export function upgradedDefault(key: string, current: string): string | null {
+  const earlier = EARLIER_DEFAULTS[key as keyof Settings];
+  if (!earlier?.includes(current)) return null;
+  return SETTING_DEFS.find((d) => d.key === key)?.value ?? null;
+}
 
 const NUMBER_KEYS = new Set<keyof Settings>([
   "package_price",
   "deposit_amount",
+  "outdoor_price",
+  "outdoor_deposit",
+  "outdoor_included_prints",
+  "outdoor_shoot_minutes",
   "included_prints",
   "price_minimal_frame",
   "price_luxury_frame",
@@ -79,7 +118,7 @@ const NUMBER_KEYS = new Set<keyof Settings>([
   "shoot_minutes",
 ]);
 
-const BOOLEAN_KEYS = new Set<keyof Settings>(["registration_open", "board_open", "board_names"]);
+const BOOLEAN_KEYS = new Set<keyof Settings>(["registration_open", "outdoor_open", "board_open", "board_names"]);
 
 export function parseBool(value: string): boolean {
   return ["yes", "y", "true", "1", "open"].includes(value.trim().toLowerCase());

@@ -23,7 +23,8 @@ export function tabTitle(key: TabKey): string {
 }
 
 export const SETTINGS_COLS = ["key", "value", "description"] as const;
-export const SLOT_COLS = ["date", "time", "open"] as const;
+/** `product` is studio or outdoor; a blank cell is studio. It is last so that older sheets only gain a column. */
+export const SLOT_COLS = ["date", "time", "open", "product"] as const;
 export const STAFF_COLS = ["email", "name"] as const;
 
 export const CUSTOMER_COLS = [
@@ -101,6 +102,7 @@ export const CLAIM_COLS = [
   "email_at",
   "reminder_status",
   "reminder_at",
+  "product",
 ] as const;
 
 export const CLAIM_STATUSES = ["held", "submitted", "confirmed", "lost", "released", "cancelled"] as const;

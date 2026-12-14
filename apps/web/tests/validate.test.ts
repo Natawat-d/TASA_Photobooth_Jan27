@@ -39,7 +39,7 @@ describe("detailsInput", () => {
 
 describe("slotInput", () => {
   it("accepts a date and time and normalises the time", () => {
-    expect(slotInput.parse({ date: "2027-01-20", time: "8:30" })).toEqual({ date: "2027-01-20", time: "08:30" });
+    expect(slotInput.parse({ date: "2027-01-20", time: "8:30" })).toEqual({ date: "2027-01-20", time: "08:30", product: "studio" });
   });
   it("refuses a date that does not exist", () => {
     expect(slotInput.safeParse({ date: "2027-02-30", time: "08:30" }).success).toBe(false);

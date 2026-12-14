@@ -18,10 +18,10 @@ function snapshot(over: {
     fetchedAt: NOW,
     settings: parseSettings(over.settings ?? []),
     slots: over.slots ?? [
-      { date: DAY, time: "08:30", open: true },
-      { date: DAY, time: "08:45", open: true },
-      { date: DAY, time: "09:00", open: false },
-      { date: "2027-01-05", time: "08:30", open: true },
+      { date: DAY, time: "08:30", open: true, product: "studio" },
+      { date: DAY, time: "08:45", open: true, product: "studio" },
+      { date: DAY, time: "09:00", open: false, product: "studio" },
+      { date: "2027-01-05", time: "08:30", open: true, product: "studio" },
     ],
     staff: new Set(["staff@example.com"]),
     customers: over.customers ?? [],
@@ -106,8 +106,8 @@ describe("slotsView", () => {
 
   it("groups the slots that can still be booked by day", () => {
     const view = slotsView(snap, "c-ann", NOW);
-    expect(view.days.map((d) => d.date)).toEqual([DAY]); // 5 Jan is already past
-    expect(view.days[0].slots.map((s) => [s.time, s.state])).toEqual([
+    expect(view.products[0].days.map((d) => d.date)).toEqual([DAY]); // 5 Jan is already past
+    expect(view.products[0].days[0].slots.map((s) => [s.time, s.state])).toEqual([
       ["08:30", "taken"],
       ["08:45", "free"],
       ["09:00", "closed"],
@@ -116,7 +116,7 @@ describe("slotsView", () => {
 
   it("marks the viewer's own slot", () => {
     const view = slotsView(snap, "c-ben", NOW);
-    expect(view.days[0].slots[0].state).toBe("mine");
+    expect(view.products[0].days[0].slots[0].state).toBe("mine");
   });
 
   it("never tells a student who holds a slot", () => {

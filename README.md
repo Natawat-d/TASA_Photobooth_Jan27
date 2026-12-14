@@ -1,7 +1,7 @@
-# TASA Snap Studio — photo booth booking (January 2027)
+# TASA Snap Studio — photo booth booking (16–17 December 2026)
 
-One website for the whole photo booth: students register, pick a time slot, pay the deposit
-and get a QR pass; staff check slips, run the queue on the day and send the photo links.
+One website for the whole photo booth: students register, choose a session (in the studio
+or outdoor), pick a 20-minute time slot, pay the deposit and get a QR pass; staff check slips, run the queue on the day and send the photo links.
 On booth day every customer gets a queue number, staff see who is at which station, and a
 public queue board shows which number is at the camera.
 
@@ -19,13 +19,14 @@ It replaces the two Google Forms, the queue page and the dashboard used in May 2
 ## How a booking works
 
 1. The student signs in with a Google account and fills in the registration form.
-2. They pick a free slot. The slot is held for 15 minutes.
+2. They choose a session (the studio session, or the outdoor session when it is open) and
+   pick a free slot. The slot is held for 15 minutes.
 3. They pay the deposit by PromptPay and upload the slip. The slot now waits for staff.
 4. Staff open **Slips** in the staff console and approve or reject the slip.
    - Approved: the slot is confirmed and the student gets an email with their pass.
    - Rejected: the student gets an email with the reason. The slot stays theirs for 24 hours
      so they can upload again.
-5. On the day the student gets a reminder email about 30 minutes before the slot, and shows
+5. On the day the student gets a reminder email 20 to 45 minutes before the slot, and shows
    the QR pass at the booth. Staff mark them arrived: they get a queue number and walk
    through the stations of the booth (at hand-over: check in, props and pose, photo, check
    out). Staff send them on from station to station, start and end the shoot, and record
@@ -42,7 +43,7 @@ Everything the team needs to change is in the sheet. No code changes are needed.
 | Tab | What it is | Who edits it |
 | --- | --- | --- |
 | **Settings** | Prices, event name, PromptPay details, email texts, open/closed | The team |
-| **Slots** | One row per time slot: `date`, `time`, `open` | The team |
+| **Slots** | One row per time slot: `date`, `time`, `open`, `product` | The team |
 | **Staff** | Google accounts allowed into the staff console | The team |
 | **Customers** | One row per person | The site only (change a person's details in the staff console) |
 | **Bookings** | One row per slot claim, with its status | The site only |
@@ -62,21 +63,24 @@ before opening registration:
 | Key | Meaning |
 | --- | --- |
 | `registration_open` | `yes` or `no`. `no` stops new registrations and bookings. |
-| `package_price` | Base package price in baht (299). |
-| `package_description` | What the package includes. Students see this text. |
-| `deposit_amount` | Deposit paid when booking (100). It counts toward the package price. |
+| `package_price` | Price of the studio session in baht (299). |
+| `package_description` | What the studio session includes. Students see this text. |
+| `deposit_amount` | Deposit paid when booking a studio slot (100). It counts toward the price. |
+| `outdoor_open` | `yes` or `no` (`no`). `yes` lets students book the outdoor session: the slots whose `product` is `outdoor`. |
+| `outdoor_price`, `outdoor_deposit`, `outdoor_description` | The outdoor session's price (299), its deposit (100) and what it includes. Set them before you open it. |
+| `outdoor_included_prints` | Printed photos the outdoor session includes (0). An order for an outdoor customer starts with this many free prints; `included_prints` (1) is the studio's. |
 | `price_minimal_frame`, `price_luxury_frame`, `price_extra_print` | Add-on prices. |
-| `price_extra_time`, `price_external_print` | Booth-day extras. They are 0 until you set them. |
+| `price_extra_time`, `price_external_print` | Booth-day extras. A price is 0 until you set it. |
 | `promptpay_account_name` | The account name students should see after scanning the QR. |
 | `promptpay_qr_image` | Address of the PromptPay QR picture. Blank hides the QR. |
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `early_bird_cutoff` | Registrations up to this time get an Early Bird badge. Blank turns it off. |
 | `drive_parent_folder_id` | The Google Drive folder that holds one folder of photos per customer. |
 | `reminder_minutes` | A reminder email goes out about this many minutes before a confirmed slot (30). `0` sends none. |
-| `shoot_minutes` | Length of one shoot in minutes (10). **Booth day** counts down from it. |
+| `shoot_minutes`, `outdoor_shoot_minutes` | Length of one studio shoot (10) and one outdoor shoot (20) in minutes. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public queue board at `/board`; `no` switches it off. |
 | `board_names` | `no`: the queue board shows queue numbers only. `yes`: it also shows first names. |
-| `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site. |
+| `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site; `{product}` becomes "Studio session" or "Outdoor session". |
 
 **Typing the values.**
 
@@ -109,11 +113,19 @@ TASA for it.
 
 ### Slots tab
 
-One row per slot: `date`, `time`, and `open` (`yes` or `no`).
+One row per slot: `date`, `time`, `open` (`yes` or `no`) and `product` (`studio` or
+`outdoor`; an empty cell means `studio`).
 
-- Type the date exactly like `2027-01-20` and the time like `08:30` (24-hour).
-- A row the site cannot read is skipped without any warning. After you edit slots, open
-  **Schedule** in the staff console and check that every slot is there.
+- Type the date exactly like `2026-12-16` and the time like `08:30` (24-hour).
+- The site does not fix how long a slot is: a slot is a row. The set-up script writes slots
+  20 minutes apart, 08:30 to 11:30 and 13:00 to 17:00, 23 a day for each session.
+- The same day and time may be there once for `studio` and once for `outdoor`: these are two
+  slots, and two people can book that time, one in each session.
+- A row the site cannot read is skipped without any warning: a date or time typed another
+  way, or a `product` that is not `studio`, `outdoor` or empty. When one session, day and
+  time is typed twice, the first row counts. After you edit slots, open **Schedule** in the
+  staff console and check that every slot of both sessions is there.
+- To write the whole grid again, see [Change the slots](#change-the-slots).
 - Add a row to add a slot. Delete a row only if nobody has booked it.
 - Set `open` to `no` to hide a slot from students. Staff can still put someone in it.
 
@@ -185,7 +197,7 @@ deployments after changing the password.
 - **Customers** — search by name, email, phone or student ID. Open a person to see their
   slot, slip, order and pass; edit their details; put them in a slot; add a walk-in.
 - **Slips** — slips waiting to be checked, earliest slot first. Approve or reject with a reason.
-- **Schedule** — every slot of each day and who has it.
+- **Schedule** — every slot of each day and who has it, for the studio or the outdoor session.
 - **Booth day** — the day's queue, updated by itself about every 20 seconds: who is
   shooting now and how many minutes are left, who is next, who has not come and must be
   phoned (with phone and WhatsApp links), and for every booking what they asked for, whether
@@ -196,6 +208,17 @@ deployments after changing the password.
   shoot, take the payment, send the photo email) and **Next** / **Back** to send people from
   station to station. **Edit stations** adds, renames, reorders and removes stations.
 - **Props** — the props and poses customers can choose, each with a picture.
+
+**Two sessions.** A slot belongs to the studio session or to the outdoor session (the
+`product` column of the Slots tab), and each session has its own price and deposit. The
+studio session is always on offer; students see the outdoor session only while
+`outdoor_open` is `yes`. Staff can give an outdoor slot at any time. One person has one
+booking: picking a slot in the other session gives up the first one. A student who has
+already sent a slip cannot change to a session whose deposit is different; staff can move
+them, and the console then warns that the site will count the new session's deposit as paid
+(the amount on a slip is not stored). An outdoor booking carries an **Outdoor** mark on the
+staff screens and on the queue board; a studio booking carries none. Both sessions share the
+add-on prices, the stations, the queue numbers and the emails.
 
 **Queue numbers and stations.** Pressing **Arrived** gives the customer the next number of
 that day (01, 02, …) and puts them at the first station after check-in. Nothing moves by
@@ -224,12 +247,14 @@ the customer's card keeps a red notice with a **Send the email again** button un
 through. Tell the customer yourself in the meantime. The Bookings tab records what happened
 in the `email_status` and `email_at` columns.
 
-**Reminder emails.** About `reminder_minutes` (30) before a confirmed slot, the site emails
-the student the time and the link to their pass. A Vercel schedule (`reminders` in
-`apps/web/vercel.json`) looks every 15 minutes between 06:00 and 22:00 Bangkok time, and
-lets reminders out up to 15 minutes early, so they arrive 30 to 45 minutes before the slot.
-Keep that schedule on the quarter hours, where the slots are: Vercel may start a run up to
-15 minutes late, and off the quarter hours a reminder can then arrive only 20 minutes ahead.
+**Reminder emails.** Before a confirmed slot, the site emails the student the time, the
+session and the link to their pass. A Vercel schedule (`reminders` in
+`apps/web/vercel.json`) looks every 15 minutes, on the quarter hours, between 06:00 and
+22:00 Bangkok time, and Vercel may start a run up to 15 minutes late. Each look sends the
+reminders for slots that start within `reminder_minutes` (30) plus 15 minutes. The slots
+are 20 minutes apart, so not all of them start on a quarter hour: a reminder arrives 30 to
+45 minutes before a slot on a quarter hour, and 20 to 45 minutes before the others. On the
+Hobby plan the schedule cannot run more often than every 15 minutes.
 An open staff console also looks once a minute, as a second line. Nobody is reminded who is
 already checked in, or whose slot was booked, approved or moved less than 45 minutes before
 it starts. The Bookings tab records it in `reminder_status` and `reminder_at`: `sending`
@@ -278,8 +303,10 @@ load) and have to try again.
 
 ## Before the event: checklist
 
-1. Slots tab: the real dates and times. Check them on the **Schedule** page.
-2. Settings tab: prices, package description, PromptPay name and QR, contact.
+1. Slots tab: the real dates and times of both sessions. Check them on the **Schedule** page.
+2. Settings tab: prices, package description, PromptPay name and QR, contact. For the
+   outdoor session: `outdoor_price`, `outdoor_deposit`, `outdoor_description`, then
+   `outdoor_open` set to `yes` (or left at `no` if you do not offer it).
 3. Staff tab: every staff member's Google account. Check that the staff username and
    password open `/staff`, and that only the team has them.
 4. **Stations** tab of the staff console: the stations the booth will have, in order.
@@ -379,6 +406,31 @@ An empty Slots or Staff tab is filled from `SEED_SLOT_DATES` and `SEED_STAFF_EMA
 them to nothing on the command line, as above, keeps a practice address from `.env.local`
 out of the real Staff tab.
 
+### Change the slots
+
+`setup-sheet` fills the Slots tab only while it is empty, with the days in `SEED_SLOT_DATES`
+and the grid in `apps/web/lib/slotGrid.ts` (`SLOT_MINUTES`, 20, and `SEED_BLOCKS`, 08:30 to
+11:50 and 13:00 to 17:20, so the last slots start at 11:30 and 17:00), once for each
+session. To write the whole grid again, for other days, hours or another slot length:
+
+1. On **Schedule**, check both sessions for slots that have a name. A booking whose slot row
+   is gone is still a booking, but it is no longer on **Schedule**, so move those people
+   first, or keep their rows.
+2. In the sheet, delete every row under row 1 of the Slots tab.
+3. Change `slotGrid.ts` if the hours or the length change (and deploy), then run:
+
+   ```bash
+   cd apps/web
+   SHEETS_TAB_PREFIX= SEED_STAFF_EMAILS= SEED_SLOT_DATES=2026-12-16,2026-12-17 npm run setup-sheet
+   ```
+
+4. Delete the rows you do not want (for example the outdoor rows of a day without an
+   outdoor crew), and look at **Schedule** again.
+
+Changing the slot length does not change `shoot_minutes` and `outdoor_shoot_minutes` (the
+countdown on **Booth day**) or the texts in `package_description` and `outdoor_description`:
+set those in the Settings tab.
+
 The warnings are Google Sheets *protected ranges* set to "show a warning": the whole of
 Customers, Bookings, Slips, Choices, Queue and Stations, and row 1 of Settings, Slots and
 Staff. They stop nobody,
@@ -419,7 +471,14 @@ npx vercel@latest deploy --prod
 site stops on every page ("The … tab is missing the column …", or a plain error page for a
 missing tab) if its code expects a tab or a column the sheet does not have. `setup-sheet`
 adds missing tabs, headers and settings and never overwrites a value; the code that is live
-meanwhile ignores tabs and columns it does not know.
+meanwhile ignores tabs and columns it does not know. One exception: `setup-sheet` replaces an
+email text that nobody has changed with the newer default text. Run it right before the
+deploy, at a quiet time, so that the older code does not send an email with a word in
+`{braces}` it cannot fill in.
+
+Do not roll back to a version from before 14 December 2026. That code knows one kind of
+session only, and would treat a studio booking and an outdoor booking at the same time as
+the same slot.
 
 Use a current Vercel CLI (`npx vercel@latest`): older ones do not know the `schedules`
 block in `vercel.json`. After deploying, `npx vercel@latest schedules list` should show
@@ -441,6 +500,10 @@ After changing an environment variable in Vercel, deploy again for it to take ef
   the sheet and the warnings are there to stop it happening by accident.
 - A booking is a new row in **Bookings**. If two people claim one slot, the row higher in
   the sheet wins and the other is marked `lost`.
+- A slot is a session, a day and a time. The session is the `product` column of **Slots**
+  and of **Bookings** (`studio` or `outdoor`); an empty cell means `studio`, so rows written
+  before the column existed are studio rows. A person has one live booking, whichever
+  session it is for.
 - Holds run out by time: nothing has to run for that. The only thing that runs on a timer
   is the reminder email (see *Reminder emails*).
 - A slip is shrunk in the browser to a small JPEG, then stored as base64 text split across
@@ -474,7 +537,7 @@ After changing an environment variable in Vercel, deploy again for it to take ef
 | The QR picture on the pay page is broken | `promptpay_qr_image` is not the address of a picture file. See *PromptPay QR*. |
 | Every page shows an error right after a deploy | The new code expects a tab or column the real sheet does not have. Run `setup-sheet` on the real tabs (see *Deploy*). |
 | The queue board says "The booth is not open today." on a booth day | The Slots tab has no row with today's date. |
-| A slot is missing from the site | Check its row in the Slots tab: the date typed like `2027-01-20`, the time like `08:30`, and `open` set to `yes`. |
+| A slot is missing from the site | Check its row in the Slots tab: the date typed like `2026-12-16`, the time like `08:30`, `open` set to `yes`, and `product` empty, `studio` or `outdoor`. On **Schedule**, look under the right session. Students see outdoor slots only while `outdoor_open` is `yes`. |
 | A staff member sees "This area is for TASA staff" | Add the email of the Google account they signed in with to the Staff tab, or have them sign out and use the staff username and password. |
 | "Wrong username or password" on `/staff`, and you are sure it is right | Capitals matter in the password, not in the username. If it was changed, old sessions were signed out: ask the maintainer for the current one. |
 | "Too many wrong tries" on `/staff` | Wait 10 minutes. A Google account in the Staff tab still works meanwhile. |

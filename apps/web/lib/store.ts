@@ -16,6 +16,7 @@ import {
   headerIndex,
   tabTitle,
 } from "./schema";
+import { PRODUCTS, productOf, readProduct } from "./products";
 import { parseBool, parseCount, parseSettings } from "./settings";
 import { createRestSheets, colLetter, tabRange, type SheetsApi } from "./sheets";
 import { chunkBase64, joinChunks } from "./slips";
@@ -278,11 +279,15 @@ async function readAll(): Promise<Snapshot> {
   for (const r of slotRows.slice(1)) {
     const date = normalizeDate(r[slotCols.get("date")!] ?? "");
     const time = normalizeTime(r[slotCols.get("time")!] ?? "");
-    if (!date || !time || seen.has(`${date} ${time}`)) continue;
-    seen.add(`${date} ${time}`);
-    slots.push({ date, time, open: parseBool(r[slotCols.get("open")!] ?? "") });
+    // A product the site does not know is left out, like a date it cannot read: guessing
+    // would put a second slot on top of a studio one.
+    const product = readProduct(r[slotCols.get("product")!]);
+    if (!date || !time || !product || seen.has(`${product} ${date} ${time}`)) continue;
+    seen.add(`${product} ${date} ${time}`);
+    slots.push({ product, date, time, open: parseBool(r[slotCols.get("open")!] ?? "") });
   }
-  slots.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
+  // By time, and at the same time the studio before the outdoor session.
+  slots.sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`) || PRODUCTS.indexOf(a.product) - PRODUCTS.indexOf(b.product));
 
   const staffCols = headerIndex("staff", staffRows[0]);
   const staff = new Set(
@@ -427,7 +432,7 @@ function rowToClaim(cells: string[], cols: Cols, row: number): Claim | null {
   const status = (CLAIM_STATUSES as readonly string[]).includes(rawStatus) ? (rawStatus as ClaimStatus) : "cancelled";
   const out: Record<string, string | number> = { row };
   for (const col of CLAIM_COLS) out[col] = get(col);
-  return { ...(out as unknown as Claim), claim_id, date, time, status, customer_id: get("customer_id").trim() };
+  return { ...(out as unknown as Claim), claim_id, product: productOf(get("product")), date, time, status, customer_id: get("customer_id").trim() };
 }
 
 const toCell = (value: unknown): string => (value === null || value === undefined ? "" : String(value));

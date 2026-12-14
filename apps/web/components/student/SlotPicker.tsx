@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Eyebrow, Notice, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
-import type { MyView, SlotsView } from "@/lib/view";
+import { PRODUCT_NAME, studentSessionChoice, type Product } from "@/lib/products";
+import type { MyView, SlotProduct, SlotsView } from "@/lib/view";
 import { Steps } from "./Steps";
 
 const REFRESH_MS = 20_000;
@@ -14,12 +15,17 @@ const REFRESH_MS = 20_000;
 export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView }) {
   const router = useRouter();
   const [slots, setSlots] = useState(initial);
-  const [day, setDay] = useState(() => view.booking?.date ?? initial.days.find((d) => d.slots.some((s) => s.state === "free"))?.date ?? initial.days[0]?.date ?? "");
-  const [picked, setPicked] = useState<{ date: string; time: string; label: string } | null>(null);
+  const mine = view.booking;
+  /** The day a product's grid opens on: the day of their own booking, else the first with a free slot. */
+  const firstDay = (p: SlotProduct | undefined) =>
+    (mine && mine.product === p?.id ? mine.date : undefined) ?? p?.days.find((d) => d.slots.some((x) => x.state === "free"))?.date ?? p?.days[0]?.date ?? "";
+  // Opens on the product of the slot they already have, else the first one on offer.
+  const [productId, setProductId] = useState<Product>(() => initial.products.find((p) => p.id === mine?.product)?.id ?? initial.products[0]?.id ?? "studio");
+  const [day, setDay] = useState(() => firstDay(initial.products.find((p) => p.id === productId)));
+  const [picked, setPicked] = useState<{ product: Product; date: string; time: string; label: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const s = view.settings;
-  const mine = view.booking;
 
   const reload = useCallback(async () => {
     try {
@@ -36,16 +42,32 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
     return () => clearInterval(timer);
   }, [reload]);
 
-  const current = slots.days.find((d) => d.date === day) ?? slots.days[0];
+  // The session they chose, while students can book it. If it stopped being on offer while
+  // this page was open, the page shows another one and says so.
+  const shown = studentSessionChoice(
+    productId,
+    slots.products.map((p) => p.id),
+  );
+  const product = slots.products.find((p) => p.id === shown.product);
+  const days = product?.days ?? [];
+  const current = days.find((d) => d.date === day) ?? days[0];
   // If someone took the slot while it was selected, drop the selection.
-  const stillFree = picked && slots.days.find((d) => d.date === picked.date)?.slots.find((x) => x.time === picked.time)?.state === "free";
+  const stillFree =
+    picked &&
+    slots.products.find((p) => p.id === picked.product)?.days.find((d) => d.date === picked.date)?.slots.find((x) => x.time === picked.time)?.state === "free";
+
+  const choose = (id: Product) => {
+    setProductId(id);
+    setDay(firstDay(slots.products.find((p) => p.id === id)));
+    setPicked(null);
+  };
 
   const book = async () => {
     if (!picked) return;
     setBusy(true);
     setError("");
     try {
-      await api<MyView>("/api/book", { method: "POST", body: { date: picked.date, time: picked.time } });
+      await api<MyView>("/api/book", { method: "POST", body: { product: picked.product, date: picked.date, time: picked.time } });
       router.push("/pay");
       router.refresh();
     } catch (e) {
@@ -56,7 +78,7 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
     }
   };
 
-  if (!current) {
+  if (!product || !current) {
     return (
       <>
         <Steps current={2} />
@@ -70,12 +92,49 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
       <Steps current={2} />
       <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">Pick your time slot</h1>
       <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-        The slot is held for {s.hold_minutes} minutes while you pay the {baht(s.deposit_amount)} deposit.
+        The slot is held for {s.hold_minutes} minutes while you pay the {baht(product.deposit)} deposit.
       </p>
 
+      {slots.products.length > 1 && (
+        <div role="radiogroup" aria-label="Session" className="mt-4 grid gap-2 sm:grid-cols-2">
+          {slots.products.map((p) => {
+            const active = p.id === product.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => choose(p.id)}
+                className={`rounded-xl border-2 px-4 py-3 text-left transition ${active ? "border-[var(--tasa-red)] bg-white shadow-sm" : "border-[var(--tasa-cream-deep)] bg-white/60 hover:border-[var(--tasa-navy)]/40"}`}
+              >
+                <span className="flex items-baseline justify-between gap-3">
+                  <span className="text-base font-bold text-[var(--tasa-navy)]">{p.name}</span>
+                  <span className="whitespace-nowrap text-lg font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(p.price)}</span>
+                </span>
+                {p.description && <span className="mt-0.5 block text-xs text-[var(--tasa-muted)]">{p.description}</span>}
+                <span className={`mt-1 block text-[10px] font-bold uppercase tracking-wider ${active ? "text-[var(--tasa-red)]" : "text-[var(--tasa-muted)]"}`}>
+                  {active ? "✓ Chosen" : "Choose"} · deposit {baht(p.deposit)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {shown.switched && (
+        <Notice tone="warn" className="mt-3">
+          The {PRODUCT_NAME[productId].toLowerCase()} cannot be booked now. The times below are for the {product.name.toLowerCase()}.
+        </Notice>
+      )}
       {mine && (
         <Notice tone="info" className="mt-3">
-          You have <strong>{mine.day_label} · {mine.time_label}</strong>. Picking another slot gives this one up.{" "}
+          You have{" "}
+          <strong>
+            {mine.day_label} · {mine.time_label}
+            {mine.product_note ? ` · ${mine.product_note}` : ""}
+          </strong>
+          . Picking another slot gives this one up.{" "}
           <Link href="/me" className="underline">
             Keep it
           </Link>
@@ -88,7 +147,7 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
       )}
 
       <div role="tablist" aria-label="Booth days" className="mt-4 flex gap-2 overflow-x-auto pb-1">
-        {slots.days.map((d) => {
+        {days.map((d) => {
           const free = d.slots.filter((x) => x.state === "free").length;
           const active = d.date === current.date;
           return (
@@ -109,7 +168,7 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
 
       <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
         {current.slots.map((slot) => {
-          const selected = picked?.date === current.date && picked.time === slot.time;
+          const selected = picked?.product === product.id && picked.date === current.date && picked.time === slot.time;
           const base = "rounded-lg border-2 px-2 py-3 text-center text-sm font-semibold tabular-nums transition";
           if (slot.state === "mine") {
             return (
@@ -132,7 +191,7 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
               key={slot.time}
               type="button"
               aria-pressed={selected}
-              onClick={() => setPicked({ date: current.date, time: slot.time, label: `${current.label} · ${slot.label}` })}
+              onClick={() => setPicked({ product: product.id, date: current.date, time: slot.time, label: `${current.label} · ${slot.label}` })}
               className={`${base} ${selected ? "border-[var(--tasa-red)] bg-[var(--tasa-red)] text-white" : "border-[var(--tasa-navy)]/20 bg-white text-[var(--tasa-navy)] hover:border-[var(--tasa-navy)]"}`}
             >
               {slot.label}
@@ -146,7 +205,11 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
         <div className="fixed inset-x-0 bottom-0 border-t-4 border-[var(--tasa-gold)] bg-[var(--tasa-navy)] px-4 py-3 text-white shadow-2xl">
           <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
             <div className="min-w-0">
-              <Eyebrow className="!text-[var(--tasa-gold)]">{stillFree ? "Selected" : "Just taken"}</Eyebrow>
+              <Eyebrow className="!text-[var(--tasa-gold)]">
+                {stillFree ? "Selected" : "Just taken"}
+                {/* The session goes on this short line: beside the time it would be cut off on a phone. */}
+                {slots.products.length > 1 ? ` · ${slots.products.find((p) => p.id === picked.product)?.name ?? ""}` : ""}
+              </Eyebrow>
               <p className="truncate text-lg font-bold tabular-nums">{picked.label}</p>
             </div>
             <button type="button" onClick={() => void book()} disabled={busy || !stillFree} className={btn.primary}>

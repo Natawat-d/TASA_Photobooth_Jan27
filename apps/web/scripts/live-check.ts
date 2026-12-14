@@ -6,6 +6,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { tabPrefix } from "@/lib/env";
 import { insertCustomer, insertSlip, loadSnapshot, patchCustomer, readSlip } from "@/lib/store";
+import { sameSlot } from "@/lib/booking";
 import { bookSlot } from "@/lib/service";
 import { nowIso } from "@/lib/time";
 import type { Customer } from "@/lib/types";
@@ -59,7 +60,7 @@ async function main() {
 
   // Six people going for the same slot at the same moment: exactly one may get it.
   const free = snap.slots.find(
-    (s) => s.open && !snap.claims.some((c) => c.date === s.date && c.time === s.time),
+    (s) => s.open && !snap.claims.some((c) => sameSlot(c, s)),
   );
   if (!free) {
     check("found a free slot to contend for", false, "no open slot without bookings in the test tabs");
@@ -68,7 +69,7 @@ async function main() {
   const rivals = Array.from({ length: 6 }, (_, i) => `LR-${run}-${i}`);
   for (const rid of rivals) await insertCustomer(blankCustomer(rid, `${rid.toLowerCase()}@example.com`));
   const t2 = Date.now();
-  const results = await Promise.all(rivals.map((rid) => bookSlot(rid, free.date, free.time, "live-check")));
+  const results = await Promise.all(rivals.map((rid) => bookSlot(rid, free.date, free.time, "live-check", { staff: free.product !== "studio", product: free.product })));
   const winners = results.filter((r) => r.ok).length;
   const taken = results.filter((r) => !r.ok && r.reason === "taken").length;
   check("six simultaneous bookings of one slot give exactly one winner", winners === 1 && taken === 5, `${winners} won, ${taken} told "taken", ${Date.now() - t2} ms`);

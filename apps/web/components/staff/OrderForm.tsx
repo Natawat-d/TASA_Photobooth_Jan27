@@ -6,6 +6,7 @@ import { Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { computeBalance } from "@/lib/pricing";
+import { pricesFor } from "@/lib/products";
 import type { Settings } from "@/lib/types";
 import type { StaffCustomer } from "@/lib/view";
 import { useStaff } from "./StaffData";
@@ -29,7 +30,7 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
   const [error, setError] = useState("");
 
   const deposited = c.booking?.status === "confirmed";
-  const balance = computeBalance(settings, order, deposited);
+  const balance = computeBalance(pricesFor(settings, c.booking?.product ?? "studio"), order, deposited);
   const paidNumber = Number(paid) || 0;
 
   const save = async () => {

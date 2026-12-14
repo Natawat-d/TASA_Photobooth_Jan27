@@ -25,14 +25,14 @@ describe("isLive", () => {
 });
 
 describe("winnerFor", () => {
-  const slot = { date: "2027-01-20", time: "08:30" };
+  const slot = { product: "studio", date: "2027-01-20", time: "08:30" } as const;
 
   it("gives the slot to the live claim highest in the sheet", () => {
     const claims = [
       makeClaim({ ...slot, row: 5, claim_id: "late", status: "held", hold_until: FUTURE }),
       makeClaim({ ...slot, row: 3, claim_id: "first", status: "held", hold_until: FUTURE }),
     ];
-    expect(winnerFor(claims, slot.date, slot.time, NOW)?.claim_id).toBe("first");
+    expect(winnerFor(claims, slot, NOW)?.claim_id).toBe("first");
   });
 
   it("skips an expired hold above a live one", () => {
@@ -40,12 +40,12 @@ describe("winnerFor", () => {
       makeClaim({ ...slot, row: 2, claim_id: "expired", status: "held", hold_until: PAST }),
       makeClaim({ ...slot, row: 3, claim_id: "live", status: "held", hold_until: FUTURE }),
     ];
-    expect(winnerFor(claims, slot.date, slot.time, NOW)?.claim_id).toBe("live");
+    expect(winnerFor(claims, slot, NOW)?.claim_id).toBe("live");
   });
 
   it("returns nothing for a slot nobody holds", () => {
     const claims = [makeClaim({ date: "2027-01-20", time: "09:00", status: "confirmed" })];
-    expect(winnerFor(claims, slot.date, slot.time, NOW)).toBeNull();
+    expect(winnerFor(claims, slot, NOW)).toBeNull();
   });
 });
 
@@ -73,10 +73,10 @@ describe("liveClaimOf: a customer with more than one live booking", () => {
 describe("slotStates", () => {
   it("reports each slot as free or by the state of its winner", () => {
     const slots = [
-      { date: "2027-01-20", time: "08:30", open: true },
-      { date: "2027-01-20", time: "08:45", open: true },
-      { date: "2027-01-20", time: "09:00", open: true },
-      { date: "2027-01-20", time: "09:15", open: true },
+      { date: "2027-01-20", time: "08:30", open: true, product: "studio" as const },
+      { date: "2027-01-20", time: "08:45", open: true, product: "studio" as const },
+      { date: "2027-01-20", time: "09:00", open: true, product: "studio" as const },
+      { date: "2027-01-20", time: "09:15", open: true, product: "studio" as const },
     ];
     const claims = [
       makeClaim({ row: 2, time: "08:30", status: "confirmed", customer_id: "c1" }),

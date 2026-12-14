@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SignOutButton } from "@/components/SignOutButton";
 import { BrandHeader, Card, Eyebrow, Notice, Shell, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
+import { depositWords, productsOnOffer } from "@/lib/products";
 import { getViewer, pageSnapshot } from "@/lib/session";
 import { publicSettings } from "@/lib/view";
 
@@ -9,11 +10,13 @@ export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const viewer = await getViewer();
-  const s = publicSettings((await pageSnapshot()).settings);
+  const settings = (await pageSnapshot()).settings;
+  const s = publicSettings(settings);
+  const products = productsOnOffer(settings);
   const steps = [
     ["Sign in and register", "Use your Google account, then tell us where to send your photos."],
-    ["Pick a time slot", "Choose any free time on the booth days."],
-    [`Pay the ${baht(s.deposit_amount)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes.`],
+    ["Pick a time slot", products.length > 1 ? "Choose the studio or the outdoor session, then any free time on the booth days." : "Choose any free time on the booth days."],
+    [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes.`],
     ["Show your pass", "We confirm by email. Show your QR pass at the booth and pay the rest there."],
   ];
   return (
@@ -41,12 +44,16 @@ export default async function Home() {
         )}
 
         <Card className="mt-6">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <Eyebrow>Base package</Eyebrow>
-              <p className="mt-1 text-sm text-[var(--tasa-ink)]">{s.package_description}</p>
-            </div>
-            <p className="whitespace-nowrap text-4xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(s.package_price)}</p>
+          <div className="space-y-4">
+            {products.map((p) => (
+              <div key={p.id} className="flex items-end justify-between gap-4">
+                <div>
+                  <Eyebrow>{products.length > 1 ? p.name : "Base package"}</Eyebrow>
+                  <p className="mt-1 text-sm text-[var(--tasa-ink)]">{p.description}</p>
+                </div>
+                <p className="whitespace-nowrap text-4xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(p.price)}</p>
+              </div>
+            ))}
           </div>
           <ul className="mt-4 grid grid-cols-3 gap-2 border-t border-[var(--tasa-cream-deep)] pt-4 text-center text-xs text-[var(--tasa-muted)]">
             <li>

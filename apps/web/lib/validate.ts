@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_PICKS } from "./choices";
 import { isEmail, parseRecipients } from "./email";
+import { PRODUCTS } from "./products";
 import { MAX_STATION_NAME } from "./stations";
 import { normalizeDate, normalizeTime } from "./time";
 
@@ -59,6 +60,8 @@ export const slotInput = z.object({
     if (!t) ctx.addIssue({ code: "custom", message: "That time is not valid." });
     return t ?? "";
   }),
+  /** Left out by a page from before there were two products: the studio session. */
+  product: z.enum(PRODUCTS, { message: "That session does not exist." }).default("studio"),
 });
 
 export const orderInput = z.object({

@@ -1,4 +1,10 @@
+import type { Product } from "./products";
 import type { Claim, Customer, Slot, SlotState, Status } from "./types";
+
+/** What names one slot: the same date and time may exist once for each product. */
+export type SlotKey = { product: Product; date: string; time: string };
+
+export const sameSlot = (a: SlotKey, b: SlotKey): boolean => a.product === b.product && a.date === b.date && a.time === b.time;
 
 /** A claim that currently keeps its slot from being booked by anyone else. */
 export function isLive(claim: Claim, nowMs: number): boolean {
@@ -14,10 +20,10 @@ export function isLive(claim: Claim, nowMs: number): boolean {
  * Who has a slot: the live claim highest in the sheet. Appends land in arrival order,
  * so when two people claim the same slot at once the first one saved wins.
  */
-export function winnerFor(claims: Claim[], date: string, time: string, nowMs: number): Claim | null {
+export function winnerFor(claims: Claim[], slot: SlotKey, nowMs: number): Claim | null {
   let winner: Claim | null = null;
   for (const c of claims) {
-    if (c.date !== date || c.time !== time || !isLive(c, nowMs)) continue;
+    if (!sameSlot(c, slot) || !isLive(c, nowMs)) continue;
     if (!winner || c.row < winner.row) winner = c;
   }
   return winner;
@@ -31,7 +37,7 @@ export function liveClaimOf(claims: Claim[], customerId: string, nowMs: number):
   let mine: Claim | null = null;
   for (const c of claims) {
     if (c.customer_id !== customerId || !isLive(c, nowMs)) continue;
-    if (winnerFor(claims, c.date, c.time, nowMs)?.claim_id !== c.claim_id) continue;
+    if (winnerFor(claims, c, nowMs)?.claim_id !== c.claim_id) continue;
     if (!mine || c.row > mine.row) mine = c;
   }
   return mine;
@@ -39,7 +45,7 @@ export function liveClaimOf(claims: Claim[], customerId: string, nowMs: number):
 
 export function slotStates(slots: Slot[], claims: Claim[], nowMs: number): SlotState[] {
   return slots.map((slot) => {
-    const claim = winnerFor(claims, slot.date, slot.time, nowMs);
+    const claim = winnerFor(claims, slot, nowMs);
     return { ...slot, state: claim ? (claim.status as SlotState["state"]) : "free", claim };
   });
 }

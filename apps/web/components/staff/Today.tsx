@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { PicksLine } from "@/components/booth/ChoicePicker";
 import { QueueNumber } from "@/components/booth/QueueNumber";
-import { DepositedBadge, Pill, StatusPill } from "@/components/ui";
+import { DepositedBadge, OutdoorBadge, Pill, StatusPill } from "@/components/ui";
 import { stillToChoose } from "@/lib/choices";
 import { baht } from "@/lib/labels";
+import { sessionTag } from "@/lib/products";
 import { addOnsOf, boothBoard, boothExtras, collectedOn, countByFilter, dayList, defaultDay, isLate, paymentOf, type Board } from "@/lib/staffList";
 import { reminderStuck } from "@/lib/reminders";
 import { formatDateTime, slotStartMs, todayBangkok } from "@/lib/time";
@@ -51,6 +52,7 @@ function Row({ c, late, now, choices }: { c: StaffCustomer; late: boolean; now: 
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <QueueNumber no={c.queue_no} size="sm" />
               <StatusPill status={c.status} />
+              <OutdoorBadge product={c.booking?.product} />
               {c.booking?.status === "confirmed" && <DepositedBadge />}
               {late && <Pill tone="red">Late</Pill>}
               <Money c={c} />
@@ -93,7 +95,7 @@ function untilSlot(c: StaffCustomer, now: number): string {
 /** The live picture at the top of today's list: who is shooting, who is next, who to phone. */
 function NowAndNext({ board, now, day, choices }: { board: Board; now: number; day: string; choices: ChoiceView[] }) {
   const [next, ...then] = board.queue;
-  const slotOf = (c: StaffCustomer) => (c.booking?.date === day ? `${c.booking.time_label} slot` : "no slot today");
+  const slotOf = (c: StaffCustomer) => (c.booking?.date === day ? `${c.booking.time_label} slot${sessionTag(c.booking.product)}` : "no slot today");
   return (
     <section aria-label="Now and next" className="mt-3 grid gap-2 lg:grid-cols-2">
       <BoardCard title="Now shooting" tone="navy">
@@ -150,7 +152,7 @@ function NowAndNext({ board, now, day, choices }: { board: Board; now: number; d
                 <span className="font-semibold text-[var(--tasa-navy)]">Then:</span>{" "}
                 {then
                   .slice(0, 3)
-                  .map((c) => `${c.name || "(no name)"}${c.booking?.date === day ? ` ${c.booking.time_label}` : ""}${c.status === "arrived" ? " (here)" : ""}`)
+                  .map((c) => `${c.name || "(no name)"}${c.booking?.date === day ? ` ${c.booking.time_label}${sessionTag(c.booking.product)}` : ""}${c.status === "arrived" ? " (here)" : ""}`)
                   .join(" · ")}
                 {then.length > 3 ? ` · and ${then.length - 3} more` : ""}
               </p>
@@ -169,7 +171,8 @@ function NowAndNext({ board, now, day, choices }: { board: Board; now: number; d
                     <NameLink c={c} />
                     <p className="flex flex-wrap items-center gap-x-3 text-xs text-[var(--tasa-muted)]">
                       <span>
-                        {c.booking?.time_label} · <strong className="text-[var(--tasa-red)]">{untilSlot(c, now)}</strong>
+                        {c.booking?.time_label}
+                        {sessionTag(c.booking?.product)} · <strong className="text-[var(--tasa-red)]">{untilSlot(c, now)}</strong>
                       </span>
                       {c.whatsapp ? <PhoneLinks number={c.whatsapp} /> : <span>No phone number given</span>}
                     </p>

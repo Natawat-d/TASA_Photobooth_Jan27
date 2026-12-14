@@ -115,6 +115,16 @@ export function TimeslotBadge({ day, slot }: { day: string; slot: string }) {
   );
 }
 
+/** Marks a booking for the outdoor session. A studio booking carries no mark: it is the usual case. */
+export function OutdoorBadge({ product }: { product: string | undefined }) {
+  if (product !== "outdoor") return null;
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-sky-700 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-white shadow-sm">
+      <span aria-hidden>☼</span> Outdoor
+    </span>
+  );
+}
+
 export function DepositedBadge() {
   return (
     <Pill tone="green">

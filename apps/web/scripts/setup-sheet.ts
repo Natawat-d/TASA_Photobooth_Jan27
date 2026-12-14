@@ -9,19 +9,16 @@ import { requireEnv, tabPrefix } from "@/lib/env";
 import { googleFetch } from "@/lib/google";
 import { protectionRequests } from "@/lib/protect";
 import { TABS, TAB_COLS, tabTitle, type TabKey } from "@/lib/schema";
-import { SETTING_DEFS } from "@/lib/settings";
+import { PRODUCTS } from "@/lib/products";
+import { SETTING_DEFS, upgradedDefault } from "@/lib/settings";
 import { createRestSheets, tabRange } from "@/lib/sheets";
+import { SEED_BLOCKS, SLOT_MINUTES, seedTimes } from "@/lib/slotGrid";
 import { DEFAULT_STATIONS } from "@/lib/stations";
 import { nowIso } from "@/lib/time";
 
-// The slot times used in May 2026: every 15 minutes, with a lunch break.
-const SEED_TIMES = [
-  "08:30", "08:45", "09:00", "09:15", "09:30", "09:45", "10:00", "10:15",
-  "10:30", "10:45", "11:00", "11:15", "11:30", "11:45",
-  "13:00", "13:15", "13:30", "13:45", "14:00", "14:15", "14:30", "14:45",
-  "15:00", "15:15", "15:30", "15:45", "16:00", "16:15", "16:30", "16:45",
-  "17:00", "17:15",
-];
+// The slot times an empty Slots tab is filled with: every 20 minutes, with a lunch break, once
+// for the studio session and once for the outdoor session. See lib/slotGrid.ts.
+const SEED_TIMES = seedTimes(SEED_BLOCKS, SLOT_MINUTES);
 
 const list = (value: string | undefined) =>
   (value ?? "")
@@ -128,13 +125,22 @@ async function main() {
     await api.append(tabTitle("settings"), newSettings);
     console.log(`  Settings: added ${newSettings.length} row${newSettings.length > 1 ? "s" : ""}`);
   }
+  // A text that is still, to the letter, a default of an earlier version has never been
+  // edited: it moves on to the current default. Anything the team has changed stays.
+  for (const [i, r] of settings.entries()) {
+    const key = (r[0] ?? "").trim();
+    const next = i > 0 ? upgradedDefault(key, r[1] ?? "") : null;
+    if (next === null) continue;
+    await api.updateCells(tabTitle("settings"), i + 1, [{ col: 1, value: next }]);
+    console.log(`  Settings: ${key} was still the earlier default text, now the current one`);
+  }
 
   if (slots.length <= 1) {
     const dates = list(process.env.SEED_SLOT_DATES);
-    const rows = dates.flatMap((d) => SEED_TIMES.map((t) => [d, t, "yes"]));
+    const rows = dates.flatMap((d) => PRODUCTS.flatMap((p) => SEED_TIMES.map((t) => [d, t, "yes", p])));
     if (rows.length) {
       await api.append(tabTitle("slots"), rows);
-      console.log(`  Slots: added ${rows.length} slots on ${dates.join(", ")}`);
+      console.log(`  Slots: added ${rows.length} slots on ${dates.join(", ")} (${SEED_TIMES.length} a day for each of ${PRODUCTS.join(" and ")}, ${SLOT_MINUTES} minutes apart)`);
     } else {
       console.log("  Slots: left empty (set SEED_SLOT_DATES, or add rows by hand)");
     }

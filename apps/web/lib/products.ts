@@ -1,0 +1,135 @@
+// The two things a customer can book: a session in the studio, or one outdoors. Each has its
+// own slots (the `product` column of the Slots tab), its own price and its own deposit.
+
+import type { Settings } from "./types";
+
+export const PRODUCTS = ["studio", "outdoor"] as const;
+export type Product = (typeof PRODUCTS)[number];
+
+/**
+ * What a product cell in the sheet means, or null for a word the site does not know.
+ * A blank cell is the studio session, so rows written before there were two products stay
+ * what they were.
+ */
+export function readProduct(raw: string | undefined): Product | null {
+  const value = (raw ?? "").trim().toLowerCase();
+  if (!value) return "studio";
+  return (PRODUCTS as readonly string[]).includes(value) ? (value as Product) : null;
+}
+
+/** The same, for a booking: it is never dropped for an unknown word; it counts as studio. */
+export function productOf(raw: string | undefined): Product {
+  return readProduct(raw) ?? "studio";
+}
+
+export type ProductInfo = {
+  id: Product;
+  /** "Studio session" */
+  name: string;
+  /** "Studio": for a tag or a button. */
+  short: string;
+  description: string;
+  price: number;
+  deposit: number;
+  /** Whether students may book it. Staff can always place someone in any slot. */
+  open: boolean;
+};
+
+type ProductSettings = Pick<
+  Settings,
+  "package_price" | "package_description" | "deposit_amount" | "outdoor_open" | "outdoor_price" | "outdoor_deposit" | "outdoor_description"
+>;
+
+export const PRODUCT_NAME: Record<Product, string> = { studio: "Studio session", outdoor: "Outdoor session" };
+export const PRODUCT_SHORT: Record<Product, string> = { studio: "Studio", outdoor: "Outdoor" };
+
+export function productInfo(settings: ProductSettings, product: Product): ProductInfo {
+  const base = { id: product, name: PRODUCT_NAME[product], short: PRODUCT_SHORT[product] };
+  if (product === "outdoor") {
+    return { ...base, description: settings.outdoor_description, price: settings.outdoor_price, deposit: settings.outdoor_deposit, open: settings.outdoor_open };
+  }
+  return { ...base, description: settings.package_description, price: settings.package_price, deposit: settings.deposit_amount, open: true };
+}
+
+/** The products students can book now, studio first. */
+export function productsOnOffer(settings: ProductSettings): ProductInfo[] {
+  return PRODUCTS.map((p) => productInfo(settings, p)).filter((p) => p.open);
+}
+
+/**
+ * The prices a balance is worked out from, for one product: the same extras, with that
+ * product's package price and deposit.
+ */
+export function pricesFor<S extends ProductSettings>(settings: S, product: Product): S & { package_label: string } {
+  const info = productInfo(settings, product);
+  return { ...settings, package_price: info.price, deposit_amount: info.deposit, package_label: product === "studio" ? "Package" : `${info.short} package` };
+}
+
+/** "150 ฿", or "150 ฿ (studio) or 200 ฿ (outdoor)" when the products ask for different deposits. */
+export function depositWords(products: ProductInfo[]): string {
+  const say = (n: number) => `${n.toLocaleString("en-US")} ฿`;
+  const amounts = new Set(products.map((p) => p.deposit));
+  if (amounts.size <= 1) return say(products[0]?.deposit ?? 0);
+  return products.map((p) => `${say(p.deposit)} (${p.short.toLowerCase()})`).join(" or ");
+}
+
+/** How long one shoot of a product takes, in minutes: what the booth countdown starts from. */
+export function shootMinutesFor(settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes">, product: Product): number {
+  return product === "outdoor" ? settings.outdoor_shoot_minutes : settings.shoot_minutes;
+}
+
+/** How many printed photos a product includes: what an order starts with as free prints. */
+export function includedPrintsFor(settings: Pick<Settings, "included_prints" | "outdoor_included_prints">, product: Product): number {
+  return product === "outdoor" ? settings.outdoor_included_prints : settings.included_prints;
+}
+
+/**
+ * The session a staff slot box shows: always the one asked for. A session with no free slot
+ * left is still shown, as full, so that staff move someone to the other session only by
+ * choosing it, never because the box quietly switched.
+ */
+export function staffSessionChoice(
+  wanted: Product,
+  withFreeSlot: readonly Product[],
+  /** The session of the booking the customer has now: it stays in the list, so staff can go back to it. */
+  current?: Product,
+): { product: Product; options: Product[]; full: boolean } {
+  return { product: wanted, options: PRODUCTS.filter((p) => p === wanted || p === current || withFreeSlot.includes(p)), full: !withFreeSlot.includes(wanted) };
+}
+
+/**
+ * The session a student's slot page shows: the one they chose while students can book it,
+ * else the first one they can book, with `switched` so the page can say that it changed.
+ */
+export function studentSessionChoice(wanted: Product, onOffer: readonly Product[]): { product: Product | null; switched: boolean } {
+  if (onOffer.includes(wanted)) return { product: wanted, switched: false };
+  return { product: onOffer[0] ?? null, switched: onOffer.length > 0 };
+}
+
+/** " · outdoor" after a slot time on the staff screens. Nothing for the studio session: it is the usual case. */
+export function sessionTag(product: Product | undefined): string {
+  return product === "outdoor" ? " · outdoor" : "";
+}
+
+/** What staff are told when the slot they are choosing is in another session than the booking's. Empty when it is the same. */
+export function sessionChangeNote(settings: ProductSettings, from: Product, to: Product): string {
+  if (from === to) return "";
+  const say = (p: ProductInfo) => `${p.name.toLowerCase()} (${p.price.toLocaleString("en-US")} ฿)`;
+  return `This moves them from the ${say(productInfo(settings, from))} to the ${say(productInfo(settings, to))}. Their price and their pass change with it.`;
+}
+
+/**
+ * What staff must know before they move a booking whose deposit is paid to the other session:
+ * the site keeps no record of the amount on the slip, so after the move it counts the new
+ * session's deposit as paid. Empty when nothing changes.
+ */
+export function sessionMoveNote(settings: ProductSettings, from: Product, to: Product): string {
+  const paid = productInfo(settings, from);
+  const counted = productInfo(settings, to);
+  if (from === to || paid.deposit === counted.deposit) return "";
+  const say = (n: number) => `${n.toLocaleString("en-US")} ฿`;
+  return (
+    `They paid the ${paid.short.toLowerCase()} deposit, ${say(paid.deposit)}. After this move the site counts the ` +
+    `${counted.short.toLowerCase()} deposit, ${say(counted.deposit)}, as paid. Settle the ${say(Math.abs(counted.deposit - paid.deposit))} difference with them yourself.`
+  );
+}

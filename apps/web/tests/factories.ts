@@ -7,6 +7,7 @@ export function makeClaim(over: Partial<Claim> = {}): Claim {
     customer_id: "cust-1",
     customer_name: "Test Student",
     customer_email: "student@example.com",
+    product: "studio",
     date: "2027-01-20",
     time: "08:30",
     status: "held",

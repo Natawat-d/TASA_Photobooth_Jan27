@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { PRODUCTS, PRODUCT_SHORT, type Product } from "@/lib/products";
 import { defaultDay } from "@/lib/staffList";
 import { todayBangkok } from "@/lib/time";
 import { DayTabs } from "./DayTabs";
@@ -18,33 +19,61 @@ const LOOK = {
 export function Schedule() {
   const { data, now } = useStaff();
   const [picked, setPicked] = useState("");
+  const [wanted, setWanted] = useState<Product>("studio");
+
+  // The products that have slots at all. With one there is nothing to switch between.
+  const products = useMemo(() => PRODUCTS.filter((p) => (data?.slots ?? []).some((s) => s.product === p)), [data]);
+  const product = products.includes(wanted) ? wanted : (products[0] ?? "studio");
 
   const days = useMemo(() => {
     const byDay = new Map<string, { label: string; taken: number; total: number }>();
     for (const s of data?.slots ?? []) {
+      if (s.product !== product) continue;
       const d = byDay.get(s.date) ?? { label: s.day_label, taken: 0, total: 0 };
       d.total++;
       if (s.state !== "free") d.taken++;
       byDay.set(s.date, d);
     }
     return [...byDay.entries()].map(([date, d]) => ({ date, label: d.label, note: `${d.taken} of ${d.total} taken` }));
-  }, [data]);
+  }, [data, product]);
 
   if (!data) return <p className="py-10 text-center text-sm text-[var(--tasa-muted)]">Loading…</p>;
   if (days.length === 0) {
     return (
       <div className="rounded-2xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-10 text-center text-sm text-[var(--tasa-muted)]">
-        There are no slots yet. Add rows to the Slots tab of the sheet (date, time, open).
+        There are no slots yet. Add rows to the Slots tab of the sheet (date, time, open, product).
       </div>
     );
   }
 
   const day = days.some((d) => d.date === picked) ? picked : defaultDay(days.map((d) => d.date), todayBangkok(now));
-  const slots = data.slots.filter((s) => s.date === day);
+  const slots = data.slots.filter((s) => s.date === day && s.product === product);
 
   return (
     <>
       <h1 className="text-xl font-bold text-[var(--tasa-navy)]">Schedule</h1>
+      {products.length > 1 && (
+        <div role="radiogroup" aria-label="Session" className="mt-3 inline-flex rounded-xl border-2 border-[var(--tasa-navy)]/20 bg-white p-1">
+          {products.map((p) => {
+            const mine = data.slots.filter((s) => s.product === p);
+            return (
+              <button
+                key={p}
+                type="button"
+                role="radio"
+                aria-checked={p === product}
+                onClick={() => setWanted(p)}
+                className={`rounded-lg px-4 py-1.5 text-sm font-bold transition ${p === product ? "bg-[var(--tasa-navy)] text-white" : "text-[var(--tasa-navy)] hover:bg-[var(--tasa-cream)]"}`}
+              >
+                {PRODUCT_SHORT[p]}
+                <span className={`ml-2 text-xs font-semibold tabular-nums ${p === product ? "text-[var(--tasa-gold)]" : "text-[var(--tasa-muted)]"}`}>
+                  {mine.filter((s) => s.state !== "free").length}/{mine.length}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="mt-3">
         <DayTabs days={days} value={day} onChange={setPicked} />
       </div>

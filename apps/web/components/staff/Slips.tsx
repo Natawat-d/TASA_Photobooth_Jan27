@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Eyebrow, Notice, TimeslotBadge, btn } from "@/components/ui";
+import { Eyebrow, Notice, OutdoorBadge, TimeslotBadge, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
+import { PRODUCTS, depositWords, productInfo } from "@/lib/products";
 import type { StaffCustomer } from "@/lib/view";
 import { DECISION_LINE, SlipDecision, SlipImage, mailLine, type DecisionOutcome } from "./SlipDecision";
 import { useStaff } from "./StaffData";
@@ -74,6 +75,10 @@ export function Slips() {
     .filter((c) => c.status === "slip_submitted" && c.booking)
     .sort((a, b) => `${a.booking!.date} ${a.booking!.time}`.localeCompare(`${b.booking!.date} ${b.booking!.time}`));
 
+  // The deposits to look for: one amount, or one for each session when they differ. An
+  // outdoor slip can be waiting even after the team has closed outdoor to new bookings.
+  const products = PRODUCTS.map((p) => productInfo(data.settings, p)).filter((p) => p.open || waiting.some((c) => c.booking!.product === p.id));
+
   const keep = (c: StaffCustomer, outcome: DecisionOutcome) =>
     setDecided((list) => [
       { key: (list[0]?.key ?? 0) + 1, customerId: c.id, name: c.name, day: c.booking?.day_label ?? "", slot: c.booking?.time_label ?? "", whatsapp: c.whatsapp, outcome },
@@ -84,7 +89,7 @@ export function Slips() {
     <>
       <h1 className="text-xl font-bold text-[var(--tasa-navy)]">Slips to check</h1>
       <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-        Check that each slip shows a transfer of <strong>{baht(data.settings.deposit_amount)}</strong>
+        Check that each slip shows a transfer of <strong>{depositWords(products)}</strong>
         {data.settings.promptpay_account_name ? (
           <>
             {" "}
@@ -111,9 +116,10 @@ export function Slips() {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-[var(--tasa-navy)]">{c.name}</h2>
                 <TimeslotBadge day={c.booking!.day_label} slot={c.booking!.time_label} />
+                <OutdoorBadge product={c.booking!.product} />
               </div>
               <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.program, c.student_id, c.whatsapp].filter(Boolean).join(" • ")}</p>
-              <Eyebrow className="mt-3">Payment slip</Eyebrow>
+              <Eyebrow className="mt-3">Payment slip · should show {baht(productInfo(data.settings, c.booking!.product).deposit)}</Eyebrow>
               <SlipImage slipId={c.booking!.slip_id} className="mt-2 max-h-[28rem]" />
               <div className="mt-3">
                 <SlipDecision claimId={c.booking!.claim_id} onDecided={(outcome) => keep(c, outcome)} />

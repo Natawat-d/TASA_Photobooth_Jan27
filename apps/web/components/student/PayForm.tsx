@@ -19,6 +19,8 @@ export function PayForm({ view }: { view: MyView }) {
   const router = useRouter();
   const b = view.booking!;
   const s = view.settings;
+  const product = view.product;
+  const slotLine = `${b.day_label} · ${b.time_label}`;
   const now = useServerNow(view.now);
   const [image, setImage] = useState("");
   const [reading, setReading] = useState(false);
@@ -64,7 +66,7 @@ export function PayForm({ view }: { view: MyView }) {
       <>
         <Steps current={2} />
         <Notice tone="warn">
-          <strong>Your hold on {b.day_label} · {b.time_label} has run out.</strong> The slot went back to everyone. If you already paid, pick a slot again and upload the same slip.
+          <strong>Your hold on {slotLine} has run out.</strong> The slot went back to everyone. If you already paid, pick a slot again and upload the same slip.
         </Notice>
         <Link href="/book" className={`${btn.primary} mt-4 w-full`}>
           Pick a slot again
@@ -81,9 +83,10 @@ export function PayForm({ view }: { view: MyView }) {
       <div className="mt-4 space-y-3">
         <SlotPanel
           eyebrow={held ? "Held for you" : "Your slot"}
-          time={`${b.day_label} · ${b.time_label}`}
+          time={slotLine}
           right={held ? <span className="text-right text-2xl font-bold tabular-nums text-[var(--tasa-gold)]">{left.label}</span> : undefined}
         >
+          {b.product_note && <strong className="mr-1">{b.product_note}.</strong>}
           {held ? "Upload your slip before the time runs out." : "You already uploaded a slip. You can replace it below."}
         </SlotPanel>
 
@@ -95,7 +98,7 @@ export function PayForm({ view }: { view: MyView }) {
 
         <Card className="text-center">
           <Eyebrow>Step 1 · Pay by PromptPay</Eyebrow>
-          <p className="mt-1 text-4xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(s.deposit_amount)}</p>
+          <p className="mt-1 text-4xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(product.deposit)}</p>
           {s.promptpay_qr_image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={s.promptpay_qr_image} alt="PromptPay QR code for the deposit" className="mx-auto mt-3 w-full max-w-[260px] rounded-xl border-2 border-[var(--tasa-cream-deep)]" />
@@ -109,7 +112,7 @@ export function PayForm({ view }: { view: MyView }) {
               Check the account name before you pay: <strong className="text-[var(--tasa-ink)]">{s.promptpay_account_name}</strong>
             </p>
           )}
-          <p className="mt-2 text-xs text-[var(--tasa-muted)]">The deposit counts toward the {baht(s.package_price)} package.</p>
+          <p className="mt-2 text-xs text-[var(--tasa-muted)]">The deposit counts toward the {baht(product.price)} {product.id === "studio" ? "package" : product.name.toLowerCase()}.</p>
         </Card>
 
         <Card>

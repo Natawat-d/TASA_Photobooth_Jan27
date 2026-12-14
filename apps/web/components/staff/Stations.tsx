@@ -7,6 +7,7 @@ import { QueueNumber } from "@/components/booth/QueueNumber";
 import { Pill, StatusPill, btn } from "@/components/ui";
 import { stillToChoose } from "@/lib/choices";
 import { stationBoard } from "@/lib/board";
+import { sessionTag } from "@/lib/products";
 import { boothBoard, dayList, defaultDay, isLate } from "@/lib/staffList";
 import { formatDateTime, todayBangkok } from "@/lib/time";
 import type { Settings } from "@/lib/types";
@@ -27,7 +28,8 @@ type Panel = "" | "picks" | "order" | "email";
 /** "20 Jan, 8:31 AM" → "8:31 AM" */
 const clock = (iso: string) => formatDateTime(iso).split(", ")[1] ?? "";
 
-const slotText = (c: StaffCustomer, day: string) => (c.booking?.date === day ? `${c.booking.time_label} slot` : c.source === "walk-in" ? "Walk-in" : "No slot today");
+const slotText = (c: StaffCustomer, day: string) =>
+  c.booking?.date === day ? `${c.booking.time_label} slot${sessionTag(c.booking.product)}` : c.source === "walk-in" ? "Walk-in" : "No slot today";
 
 /**
  * One customer on the board. The name opens their sheet; the buttons are the ones for the

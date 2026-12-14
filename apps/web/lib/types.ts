@@ -1,3 +1,5 @@
+import type { Product } from "./products";
+
 export type ClaimStatus = "held" | "submitted" | "confirmed" | "lost" | "released" | "cancelled";
 
 /** Where a customer is in the journey. Worked out from the sheet, never stored. */
@@ -32,6 +34,8 @@ export type Claim = {
   customer_id: string;
   customer_name: string;
   customer_email: string;
+  /** Which product the slot belongs to. A blank cell in the sheet is the studio session. */
+  product: Product;
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
   status: ClaimStatus;
@@ -144,7 +148,8 @@ export type Station = {
 /** Where someone is on the booth day: a station, or past the last one. */
 export type Place = { id: string; kind: StationKind | "finished"; name: string };
 
-export type Slot = { date: string; time: string; open: boolean };
+/** One row of the Slots tab. The same date and time may be there once for each product. */
+export type Slot = { product: Product; date: string; time: string; open: boolean };
 
 export type SlotState = Slot & {
   state: "free" | "held" | "submitted" | "confirmed";
@@ -157,6 +162,12 @@ export type Settings = {
   package_price: number;
   package_description: string;
   deposit_amount: number;
+  outdoor_open: boolean;
+  outdoor_price: number;
+  outdoor_deposit: number;
+  outdoor_description: string;
+  outdoor_included_prints: number;
+  outdoor_shoot_minutes: number;
   included_prints: number;
   price_minimal_frame: number;
   price_luxury_frame: number;

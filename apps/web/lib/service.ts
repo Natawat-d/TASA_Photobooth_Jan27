@@ -1,9 +1,10 @@
 // Everything the app can do to the data. Route handlers call these; nothing else writes.
 
 import { randomBytes } from "node:crypto";
-import { deriveStatus, isLive, liveClaimOf, noticeKind, winnerFor } from "./booking";
+import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, type SlotKey } from "./booking";
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
 import { computeBalance } from "./pricing";
+import { pricesFor, productInfo, type Product } from "./products";
 import { parseSlipUpload } from "./slips";
 import {
   DEFAULT_STATIONS,
@@ -63,7 +64,7 @@ export type Details = {
 
 export type BookResult =
   | { ok: true; claim: Claim }
-  | { ok: false; reason: "taken" | "closed" | "locked" | "superseded" };
+  | { ok: false; reason: "taken" | "closed" | "locked" | "paid_other" | "superseded" };
 
 /** One account cannot fill the sheet: after these, the student is sent to TASA staff. */
 export const MAX_SLIPS_PER_CUSTOMER = 10;
@@ -172,14 +173,16 @@ export async function bookSlot(
   date: string,
   time: string,
   actor: string,
-  opts: { staff?: boolean; confirm?: boolean } = {},
+  opts: { staff?: boolean; confirm?: boolean; product?: Product } = {},
 ): Promise<BookResult> {
   const nowMs = Date.now();
+  const wanted: SlotKey = { product: opts.product ?? "studio", date, time };
   /** Whether this slot cannot be booked at all: not in the sheet, or (for a student) not open. */
   const closed = (s: Snapshot) => {
-    const slot = s.slots.find((x) => x.date === date && x.time === time);
+    const slot = s.slots.find((x) => sameSlot(x, wanted));
     if (!slot) return true;
-    return !opts.staff && (!s.settings.registration_open || !slot.open || slotStartMs(date, time) <= nowMs);
+    if (opts.staff) return false;
+    return !s.settings.registration_open || !slot.open || !productInfo(s.settings, wanted.product).open || slotStartMs(date, time) <= nowMs;
   };
   // Refused from the remembered copy when there is one, so it costs no read of the sheet.
   const seen = opts.staff ? null : recentSnapshot();
@@ -190,7 +193,7 @@ export async function bookSlot(
   if (closed(snap)) return { ok: false, reason: "closed" };
 
   const existing = liveClaimOf(snap.claims, customerId, nowMs);
-  if (existing && existing.date === date && existing.time === time) {
+  if (existing && sameSlot(existing, wanted)) {
     if (opts.confirm && existing.status !== "confirmed") {
       const confirmed = await patchClaim(
         existing.claim_id,
@@ -202,8 +205,18 @@ export async function bookSlot(
     return { ok: true, claim: existing };
   }
   if (existing?.status === "confirmed" && !opts.staff) return { ok: false, reason: "locked" };
+  // A slip pays one session's deposit. A student who has sent one changes session only when the
+  // other session's deposit is the same; otherwise staff move them and settle the difference.
+  if (
+    !opts.staff &&
+    existing?.status === "submitted" &&
+    existing.product !== wanted.product &&
+    productInfo(snap.settings, existing.product).deposit !== productInfo(snap.settings, wanted.product).deposit
+  ) {
+    return { ok: false, reason: "paid_other" };
+  }
 
-  const holder = winnerFor(snap.claims, date, time, nowMs);
+  const holder = winnerFor(snap.claims, wanted, nowMs);
   if (holder) return { ok: false, reason: "taken" };
   if (!opts.staff && snap.claims.filter((c) => c.customer_id === customerId).length >= MAX_BOOKINGS_PER_CUSTOMER) {
     throw tooMany("changed your slot");
@@ -222,6 +235,7 @@ export async function bookSlot(
       customer_id: customer.id,
       customer_name: customer.name,
       customer_email: customer.email,
+      product: wanted.product,
       date,
       time,
       status,
@@ -243,7 +257,7 @@ export async function bookSlot(
 
   const after = await loadSnapshot({ fresh: true });
   const mine = findClaim(after, claimId);
-  const winner = winnerFor(after.claims, date, time, Date.now());
+  const winner = winnerFor(after.claims, wanted, Date.now());
   if (winner?.claim_id !== claimId) {
     await patchClaim(claimId, { status: "lost" }, after);
     return { ok: false, reason: "taken" };
@@ -264,8 +278,8 @@ export async function bookSlot(
 }
 
 /** Staff place or move a booking, optionally as already paid. Closed slots are allowed. */
-export function staffReserve(customerId: string, date: string, time: string, actor: string, confirm: boolean) {
-  return bookSlot(customerId, date, time, actor, { staff: true, confirm });
+export function staffReserve(customerId: string, date: string, time: string, actor: string, confirm: boolean, product: Product = "studio") {
+  return bookSlot(customerId, date, time, actor, { staff: true, confirm, product });
 }
 
 /** A student gives their slot back before it is confirmed. */
@@ -313,7 +327,7 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
 
 function requireStanding(snap: Snapshot, claim: Claim): void {
   const nowMs = Date.now();
-  if (!isLive(claim, nowMs) || winnerFor(snap.claims, claim.date, claim.time, nowMs)?.claim_id !== claim.claim_id) {
+  if (!isLive(claim, nowMs) || winnerFor(snap.claims, claim, nowMs)?.claim_id !== claim.claim_id) {
     throw new ServiceError("not_live", "This booking no longer holds its slot.", 409);
   }
 }
@@ -663,7 +677,7 @@ export async function saveOrder(
   const snap = await loadSnapshot({ fresh: true });
   const current = findCustomer(snap, customerId);
   const claim = liveClaimOf(snap.claims, customerId, Date.now());
-  const balance = computeBalance(snap.settings, order, claim?.status === "confirmed");
+  const balance = computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, claim?.status === "confirmed");
   const now = nowIso();
   return patchCustomer(
     customerId,

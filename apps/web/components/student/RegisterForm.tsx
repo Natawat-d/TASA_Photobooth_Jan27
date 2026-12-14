@@ -27,7 +27,9 @@ export function RegisterForm({ view }: { view: MyView }) {
   const [error, setError] = useState("");
 
   const closed = !c && !s.registration_open;
-  const total = s.package_price + minimal * s.price_minimal_frame + luxury * s.price_luxury_frame + prints * s.price_extra_print;
+  const extras = minimal * s.price_minimal_frame + luxury * s.price_luxury_frame + prints * s.price_extra_print;
+  // What they can choose between when they pick a slot. Someone who already has a slot sees that product only.
+  const products = view.booking || view.products.length === 0 ? [view.product] : view.products;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -113,8 +115,30 @@ export function RegisterForm({ view }: { view: MyView }) {
         </Card>
 
         <Card>
-          <Eyebrow>Base package · {baht(s.package_price)}</Eyebrow>
-          <p className="mt-1 text-sm">{s.package_description}</p>
+          {products.length === 1 ? (
+            <>
+              <Eyebrow>
+                {products[0].id === "studio" ? "Base package" : products[0].name} · {baht(products[0].price)}
+              </Eyebrow>
+              <p className="mt-1 text-sm">{products[0].description}</p>
+            </>
+          ) : (
+            <>
+              <Eyebrow>Two kinds of session</Eyebrow>
+              <ul className="mt-1 space-y-2">
+                {products.map((p) => (
+                  <li key={p.id} className="flex items-start justify-between gap-3 text-sm">
+                    <span>
+                      <strong className="block text-[var(--tasa-navy)]">{p.name}</strong>
+                      {p.description}
+                    </span>
+                    <strong className="whitespace-nowrap tabular-nums text-[var(--tasa-red)]">{baht(p.price)}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-xs text-[var(--tasa-muted)]">You choose which one when you pick your time slot.</p>
+            </>
+          )}
           <Eyebrow className="mt-5">Add-ons (optional)</Eyebrow>
           <ul className="mt-1 divide-y divide-[var(--tasa-cream-deep)]">
             {addOns.map(([id, label, price, value, set]) => (
@@ -127,19 +151,23 @@ export function RegisterForm({ view }: { view: MyView }) {
               </li>
             ))}
           </ul>
-          <div className="mt-2 rounded-xl bg-[var(--tasa-cream)] px-4 py-3 text-sm">
-            <p className="flex justify-between font-bold text-[var(--tasa-navy)]">
-              <span>Total</span>
-              <span className="tabular-nums">{baht(total)}</span>
-            </p>
-            <p className="mt-1 flex justify-between text-[var(--tasa-muted)]">
-              <span>Deposit to book a slot</span>
-              <span className="tabular-nums">{baht(s.deposit_amount)}</span>
-            </p>
-            <p className="flex justify-between text-[var(--tasa-muted)]">
-              <span>Pay at the booth</span>
-              <span className="tabular-nums">{baht(Math.max(0, total - s.deposit_amount))}</span>
-            </p>
+          <div className="mt-2 space-y-3 rounded-xl bg-[var(--tasa-cream)] px-4 py-3 text-sm">
+            {products.map((p) => (
+              <div key={p.id}>
+                <p className="flex justify-between font-bold text-[var(--tasa-navy)]">
+                  <span>{products.length > 1 ? `Total with the ${p.name.toLowerCase()}` : "Total"}</span>
+                  <span className="tabular-nums">{baht(p.price + extras)}</span>
+                </p>
+                <p className="mt-1 flex justify-between text-[var(--tasa-muted)]">
+                  <span>Deposit to book a slot</span>
+                  <span className="tabular-nums">{baht(p.deposit)}</span>
+                </p>
+                <p className="flex justify-between text-[var(--tasa-muted)]">
+                  <span>Pay at the booth</span>
+                  <span className="tabular-nums">{baht(Math.max(0, p.price + extras - p.deposit))}</span>
+                </p>
+              </div>
+            ))}
           </div>
         </Card>
 

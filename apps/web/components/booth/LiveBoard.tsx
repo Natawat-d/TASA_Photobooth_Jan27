@@ -16,6 +16,9 @@ function QueueNo({ person, size = "md" }: { person: BoardPerson; size?: "md" | "
     <span className="inline-flex flex-col items-center">
       <span className={`font-extrabold tabular-nums leading-none text-[var(--tasa-gold)] ${size === "xl" ? "text-7xl sm:text-8xl lg:text-9xl" : "text-3xl sm:text-4xl"}`}>{person.no}</span>
       {person.name && <span className={`mt-1 max-w-[9ch] truncate font-semibold text-white/80 ${size === "xl" ? "text-lg sm:text-xl" : "text-xs"}`}>{person.name}</span>}
+      {person.outdoor && (
+        <span className={`mt-1 rounded-full bg-sky-600 font-bold uppercase tracking-wider text-white ${size === "xl" ? "px-3 py-0.5 text-sm" : "px-1.5 py-px text-[9px]"}`}>Outdoor</span>
+      )}
     </span>
   );
 }
