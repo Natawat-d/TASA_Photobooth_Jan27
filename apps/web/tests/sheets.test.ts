@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colLetter, createRestSheets } from "@/lib/sheets";
+import { colLetter, columnsShort, createRestSheets } from "@/lib/sheets";
 
 type Call = { url: string; method: string; body: unknown };
 
@@ -73,7 +73,7 @@ describe("REST calls", () => {
     const { calls, request } = recorder({
       sheets: [
         {
-          properties: { sheetId: 0, title: "Customers" },
+          properties: { sheetId: 0, title: "Customers", gridProperties: { columnCount: 38 } },
           protectedRanges: [{ protectedRangeId: 7, description: "TASA site: written by the booking site." }, { protectedRangeId: 8 }],
         },
         { properties: { sheetId: 42, title: "Slots" } },
@@ -82,15 +82,22 @@ describe("REST calls", () => {
     const meta = await createRestSheets(request, "SHEET").meta();
     expect(meta).toEqual([
       // A protection saved without a description comes back from Google with no description at all.
-      { sheetId: 0, title: "Customers", protections: ["TASA site: written by the booking site.", ""] },
-      { sheetId: 42, title: "Slots", protections: [] },
+      { sheetId: 0, title: "Customers", columnCount: 38, protections: ["TASA site: written by the booking site.", ""] },
+      { sheetId: 42, title: "Slots", columnCount: 0, protections: [] },
     ]);
     expect(calls.length).toBe(1);
     expect(calls[0].method).toBe("GET");
     expect(calls[0].url).toBe(
       "https://sheets.googleapis.com/v4/spreadsheets/SHEET" +
-        "?fields=sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description))",
+        "?fields=sheets(properties(sheetId,title,gridProperties(columnCount)),protectedRanges(protectedRangeId,description))",
     );
+  });
+
+  it("says how many columns a tab must gain before headers can be written past its edge", () => {
+    expect(columnsShort(38, 46)).toBe(8); // the real Customers tab on 14 Dec 2026
+    expect(columnsShort(50, 46)).toBe(0);
+    expect(columnsShort(46, 46)).toBe(0);
+    expect(columnsShort(0, 46)).toBe(0); // not known: leave it to the write
   });
 
   it("lists no tabs when the reply has none", async () => {

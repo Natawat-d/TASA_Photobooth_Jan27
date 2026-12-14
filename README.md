@@ -538,7 +538,10 @@ npx vercel@latest promote <that address>
 ```
 
 Do not open the new version's own address before `setup-sheet` has run: its pages fail until
-the sheet has the new columns.
+the sheet has the new columns. Run `promote` only after `setup-sheet` has printed `Done.`; if it
+stops with an error, the live site still runs the old version and nothing is broken. Never chain
+the two with a pipe, which hides the error. `setup-sheet` widens a tab that is too narrow for
+its new columns (Google refuses to write past the edge of a tab).
 
 **When a change adds a tab or a column, add it to the real sheet before deploying.** The
 site stops on every page ("The … tab is missing the column …", or a plain error page for a

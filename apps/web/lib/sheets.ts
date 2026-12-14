@@ -30,8 +30,21 @@ export function tabRange(tab: string, a1?: string): string {
   return a1 ? `${quoted}!${a1}` : quoted;
 }
 
-/** One tab. `protections` are the descriptions of its protected ranges ("" for one without). */
-export type SheetMeta = { sheetId: number; title: string; protections: string[] };
+/**
+ * One tab. `columnCount` is how wide its grid is (0 when Google did not say); `protections`
+ * are the descriptions of its protected ranges ("" for one without).
+ */
+export type SheetMeta = { sheetId: number; title: string; columnCount: number; protections: string[] };
+
+/**
+ * How many columns a tab must gain so that `needed` columns fit. Google refuses to write past
+ * the edge of a tab's grid, so a tab made by an older version must be widened before a new
+ * header goes in. 0 when it fits, or when its width is not known.
+ */
+export function columnsShort(columnCount: number, needed: number): number {
+  if (!columnCount) return 0;
+  return Math.max(0, needed - columnCount);
+}
 
 export type RestSheets = SheetsApi & {
   /** The tabs of the spreadsheet and their protections. Used only by the scripts. */
@@ -73,16 +86,17 @@ export function createRestSheets(request: Requester, spreadsheetId: string): Res
     },
 
     async meta() {
-      const fields = "sheets(properties(sheetId,title),protectedRanges(protectedRangeId,description))";
+      const fields = "sheets(properties(sheetId,title,gridProperties(columnCount)),protectedRanges(protectedRangeId,description))";
       const data = (await request(`${base}?fields=${fields}`)) as {
         sheets?: {
-          properties: { sheetId: number; title: string };
+          properties: { sheetId: number; title: string; gridProperties?: { columnCount?: number } };
           protectedRanges?: { protectedRangeId?: number; description?: string }[];
         }[];
       };
       return (data.sheets ?? []).map((s) => ({
         sheetId: s.properties.sheetId,
         title: s.properties.title,
+        columnCount: s.properties.gridProperties?.columnCount ?? 0,
         protections: (s.protectedRanges ?? []).map((p) => p.description ?? ""),
       }));
     },

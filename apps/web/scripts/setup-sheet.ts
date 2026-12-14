@@ -11,7 +11,7 @@ import { protectionRequests } from "@/lib/protect";
 import { TABS, TAB_COLS, tabTitle, type TabKey } from "@/lib/schema";
 import { PRODUCTS } from "@/lib/products";
 import { SETTING_DEFS, upgradedDefault } from "@/lib/settings";
-import { createRestSheets, tabRange } from "@/lib/sheets";
+import { columnsShort, createRestSheets, tabRange } from "@/lib/sheets";
 import { SEED_BLOCKS, SLOT_MINUTES, seedTimes } from "@/lib/slotGrid";
 import { DEFAULT_STATIONS } from "@/lib/stations";
 import { nowIso } from "@/lib/time";
@@ -56,6 +56,11 @@ async function main() {
     const toAdd = TAB_COLS[k].filter((c) => !existing.includes(c));
     if (toAdd.length === 0) continue;
     const start = existing.length;
+    const short = columnsShort(tab(k).columnCount, start + toAdd.length);
+    if (short > 0) {
+      await api.batchUpdate([{ appendDimension: { sheetId: sheetId(k), dimension: "COLUMNS", length: short } }]);
+      console.log(`  ${tabTitle(k)}: widened by ${short} column${short > 1 ? "s" : ""}`);
+    }
     await api.updateCells(
       tabTitle(k),
       1,
