@@ -178,9 +178,12 @@ student needs a Google account and a phone or a computer.
    - **WhatsApp number**, with the country code and without the first 0: 081 234 5678
      becomes +66812345678.
    - **Add-ons (optional)**: press **+** once for each frame or extra print you want. The box
-     below shows, for each session, the total, the **Deposit to book a slot** and what you
-     **Pay at the booth**. You choose the session on the next page. You can still change your
+     below shows, for each session, the total, the **Deposit to book a slot** and what you pay
+     **Then at the booth**. You choose the session on the next page. You can still change your
      add-ons at the booth.
+   - Your booking page shows the same sum. It takes the deposit off only once you have sent
+     it (**Deposit paid**, or **Deposit (being checked)** while staff check the slip). If you
+     come without a deposit, you pay the whole total at the booth.
    - **Anything we should know? (optional)**, for example a group you are shooting with.
 5. Tick the box to agree that TASA keeps your details and your payment slip.
 6. Press **Register and pick a slot**. Registering does not book a slot: your slot is booked

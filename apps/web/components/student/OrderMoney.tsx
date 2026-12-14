@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, Eyebrow, Notice, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
+import { depositOff } from "@/lib/orderPay";
 import type { MyView } from "@/lib/view";
 
 /**
@@ -12,6 +13,9 @@ export function OrderLines({ view }: { view: MyView }) {
   const pay = view.payment;
   if (!e) return null;
   const saved = Boolean(pay?.saved);
+  const off = view.status ? depositOff({ status: view.status, estimateDeposit: e.deposit, productDeposit: view.product.deposit, saved }) : null;
+  // Someone who can still book is told what a deposit would do; nothing is taken off until they pay it.
+  const canBook = !saved && !off && (view.status === "registered" || view.status === "slot_held" || view.status === "slip_rejected");
   return (
     <div className="text-sm">
       <ul className="space-y-1">
@@ -24,11 +28,11 @@ export function OrderLines({ view }: { view: MyView }) {
             <span className="tabular-nums">{baht(line.amount)}</span>
           </li>
         ))}
-        {/* A saved order without a deposit (a walk-in) has nothing to take off. */}
-        {!(saved && e.deposit === 0) && (
-          <li className={`flex justify-between ${e.deposit > 0 ? "text-emerald-700" : "text-[var(--tasa-muted)]"}`}>
-            <span>Deposit {e.deposit > 0 ? "paid" : view.status === "slip_submitted" ? "(being checked)" : "(paid when you book)"}</span>
-            <span className="tabular-nums">− {baht(e.deposit > 0 ? e.deposit : view.product.deposit)}</span>
+        {/* Only a deposit that was sent is taken off: without one, everything is paid at the booth. */}
+        {off && (
+          <li className={`flex justify-between ${off.state === "paid" ? "text-emerald-700" : "text-[var(--tasa-muted)]"}`}>
+            <span>Deposit {off.state === "paid" ? "paid" : "(being checked)"}</span>
+            <span className="tabular-nums">− {baht(off.amount)}</span>
           </li>
         )}
         {saved && pay!.paid > 0 && (
@@ -47,9 +51,12 @@ export function OrderLines({ view }: { view: MyView }) {
         <>
           <p className="mt-2 flex justify-between border-t border-[var(--tasa-cream-deep)] pt-2 font-bold text-[var(--tasa-navy)]">
             <span>To pay at the booth</span>
-            <span className="tabular-nums">{baht(Math.max(0, e.total - view.product.deposit))}</span>
+            <span className="tabular-nums">{baht(Math.max(0, e.total - (off?.amount ?? 0)))}</span>
           </p>
-          <p className="mt-1 text-xs text-[var(--tasa-muted)]">An estimate. You can change your add-ons at the booth.</p>
+          <p className="mt-1 text-xs text-[var(--tasa-muted)]">
+            An estimate. You can change your add-ons at the booth.
+            {canBook ? ` If you pay the ${baht(view.product.deposit)} deposit to book a slot, it comes off this.` : ""}
+          </p>
         </>
       )}
     </div>

@@ -1,10 +1,22 @@
 // The money for the order at the booth: what staff saved, what was paid at the booth, what came
 // in by PromptPay slips, and what is still owed. Pure: no sheet access.
 
-import type { Customer, OrderSlipStatus } from "./types";
+import type { Customer, OrderSlipStatus, Status } from "./types";
 
 type Money = Pick<Customer, "balance_paid" | "paid_transfer">;
 type Saved = Money & Pick<Customer, "order_saved_at" | "balance_due">;
+
+/**
+ * The deposit the booking page takes off what is left to pay: an accepted one, or one whose
+ * slip is being checked. Nothing for anyone who has not sent one: the deposit is not needed to
+ * come, and they pay everything at the booth. Once staff save the order, only what staff
+ * counted (an accepted deposit) is taken off, so the page agrees with "Still to pay".
+ */
+export function depositOff(o: { status: Status; estimateDeposit: number; productDeposit: number; saved: boolean }): { amount: number; state: "paid" | "checking" } | null {
+  if (o.estimateDeposit > 0) return { amount: o.estimateDeposit, state: "paid" };
+  if (!o.saved && o.status === "slip_submitted") return { amount: o.productDeposit, state: "checking" };
+  return null;
+}
 
 /** Everything paid for the order: typed in at the booth, plus approved transfer slips. */
 export function paidOf(c: Money): number {

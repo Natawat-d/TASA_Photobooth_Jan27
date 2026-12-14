@@ -163,7 +163,7 @@ export function RegisterForm({ view }: { view: MyView }) {
                   <span className="tabular-nums">{baht(p.deposit)}</span>
                 </p>
                 <p className="flex justify-between text-[var(--tasa-muted)]">
-                  <span>Pay at the booth</span>
+                  <span>Then at the booth</span>
                   <span className="tabular-nums">{baht(Math.max(0, p.price + extras - p.deposit))}</span>
                 </p>
               </div>
