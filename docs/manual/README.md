@@ -113,7 +113,7 @@ console do not need the sheet.
 
 ### The journey of a booking
 
-1. The student signs in with Google and registers. Status: **Not booked**.
+1. The student signs in with Google and registers. Status: **No slot**.
    Registering keeps no slot.
 2. The student chooses a session (when both are open) and picks a free slot. The site holds
    it for 15 minutes. Status: **Waiting for deposit**.
@@ -132,10 +132,10 @@ console do not need the sheet.
 7. After the shoot, staff send the link to the photos by email. The person's row then shows
    **Photos sent**.
 
-**No deposit, no booking.** A person who registered and paid nothing has no slot, no reference
-number and no Early Bird, and the site does not let staff check them in. They can still pick
-a slot and pay. Only a [walk-in](#add-a-walk-in) without a slot can be checked in without a
-deposit: they pay everything at the booth.
+**The deposit keeps a time slot.** A person who registered and paid nothing has no slot, no
+reference number and no Early Bird. They can still come to the booth: staff check them in
+without a slot, take them when there is a free moment, and they pay everything at the booth
+([Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit)).
 
 ---
 
@@ -469,7 +469,7 @@ on the customer's card, with the same buttons.
 2. Type a reference number, or part of a name, email, student ID or phone number, in the
    search box. For a reference number the six digits are enough: `482715` finds TS-482715. Or
    press a filter: **All**, **Slip to check**, **Confirmed**, **Waiting for deposit** (this includes
-   **Slip rejected**), **Not booked**, **At the booth**, **Done**, **Done, not paid**, **Photos to
+   **Slip rejected**), **No slot**, **At the booth**, **Done**, **Done, not paid**, **Photos to
    send**, **No-show / cancelled**. The number on a filter is how many people it holds.
 3. Press a name to open the card. Press it again to close it.
 
@@ -477,7 +477,7 @@ on the customer's card, with the same buttons.
 
 | Status on the card | Meaning |
 | --- | --- |
-| **Not booked** | Registered only: no slot and no deposit. |
+| **No slot** | Registered only: no slot and no deposit. They can still be checked in, and pay everything at the booth. |
 | **Waiting for deposit** | Holds a slot, has not sent a slip yet. |
 | **Slip to check** | Sent a slip. It waits on the **Slips** tab. |
 | **Slip rejected** | The slip was rejected. The slot is held while they upload a new one. |
@@ -557,7 +557,7 @@ yourself." Collect or give back the difference by hand, and write it in the **No
 **Careful:** the slot is free for anyone at once. Cancelling gives no money back; refunds are
 a [team decision](#decide-as-a-team-before-the-event).
 
-The person is then **Not booked**, and their reference number is gone. They can pick a new slot
+The person is then **No slot**, and their reference number is gone. They can pick a new slot
 themselves; a new booking gets a new number.
 
 **If the person is not coming at all**, press **Withdraw** at the bottom of the card, then
@@ -574,14 +574,13 @@ Use this for a person who did not register on the site.
    WhatsApp with +66 like students do; search finds a number in either form. **Google account
    email** is optional: if they later sign in with that Google account, they see this
    booking. If **Email for photos** is empty, the Google account email is used.
-3. Press **Add customer**. The form closes and their card opens, with **Not booked** and
+3. Press **Add customer**. The form closes and their card opens, with **No slot** and
    **Walk-in**.
 
    <img src="img/t09-walk-in.png" alt="The walk-in form: Full name, Student ID, Program, Google account email, Email for photos, WhatsApp, the add-ons, Notes and the Add customer button" width="760">
 
 Then give them a slot (next section), or on booth day press **Arrived** on their card: a walk-in
-without a slot needs no deposit, and pays everything at the booth. Once a walk-in has a slot,
-the deposit rule is the same as for everyone. If the
+without a slot needs no deposit, and pays everything at the booth. If the
 site says "Someone is already registered with that email.", search for that email instead.
 
 ### Give a slot to someone who paid another way
@@ -616,7 +615,7 @@ pays in cash, or shows you the transfer on their phone.
 2. Press **The deposit is paid…**.
 3. The box asks "Have you seen …'s deposit?" Press **Yes, confirm the slot** (or **Not yet**).
 
-<img src="img/t25-deposit-paid.png" alt="The card of someone who holds a slot: a red line that they cannot be checked in without a deposit, and the box that asks whether you have seen the deposit, with the buttons Yes, confirm the slot and Not yet" width="760">
+<img src="img/t25-deposit-paid.png" alt="The card of someone who holds a slot and has not paid: the slot marked No deposit, the box that asks whether you have seen the deposit with the buttons Yes, confirm the slot and Not yet, and under it the Arrived and No-show buttons" width="760">
 
 The same slot is now **Confirmed**. The person gets a reference number and the confirmation
 email, as when you approve a slip.
@@ -858,8 +857,8 @@ It also shows:
 
 People whose deposit is not approved yet (for example **Waiting for deposit** or **Slip
 rejected**) are on the list too. They are not counted in **Still to come**, not shown under
-**Next**, and not on the list to phone. Their **To collect** has no deposit taken off. Their row
-says **No deposit** or **Check the slip first** and has no **Arrived** button: see
+**Next**, and not on the list to phone. Their **To collect** has no deposit taken off. They can
+still be checked in with **Arrived**: see
 [Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit).
 
 ### The reminder email
@@ -917,11 +916,10 @@ What is in each column, and the buttons on its cards:
 - Press a person's name to open a window with everything for that person: the status, **Now
   at:** with their station, the buttons, **Props & pose**, **Order & payment**, **Photo
   email**, and **Open the full card**. **Undo** is in this window, not on the card.
-- The first column lists confirmed bookings only. A walk-in without a slot is not on the board
-  until they are checked in: find them in **Customers** and press **Arrived**
-  ([Someone who is not on the list](#someone-who-is-not-on-the-list)). Someone whose deposit is
-  not approved cannot be checked in
-  ([what to do](#someone-who-has-not-paid-the-deposit)).
+- The first column lists confirmed bookings only. A walk-in without a slot, or someone whose
+  deposit is not approved, is not on the board until they are checked in: find them in
+  **Customers** and press **Arrived**
+  ([Someone who is not on the list](#someone-who-is-not-on-the-list)).
 - Under the name, a card says the slot time, for example "11:10 AM slot". For the outdoor
   session it says "11:10 AM slot · outdoor".
 - The board updates by itself about every 20 seconds. Press **↻** to update it now.
@@ -1117,23 +1115,25 @@ The booth-day list shows only people with a slot on that day.
 1. Search for the person in **Customers** (reference number, name, phone, email or student ID).
 2. Found, with a confirmed slot on another day: open the card and press **Arrived**. They then
    show under **At the booth without a slot today**.
-3. Found, but **Not booked**: they registered and never paid. See the next section.
+3. Found, but **No slot**: they registered and never paid. Press **Arrived**: they have no
+   fixed time and pay everything at the booth. See the next section.
 4. Not found: add them with **＋ Walk-in**, then press **Arrived**. They pay everything at the
    booth.
 
 ### Someone who has not paid the deposit
 
-The site does not check in a person whose deposit is not approved. There is no **Arrived** button,
-and a red line says why. Their card shows one of these:
+They can still come. Press **Arrived** as for anyone else. The deposit only keeps a time slot:
+without an approved deposit they have no fixed time (take them when there is a free moment), no
+reference number and no Early Bird, and nothing is taken off what they pay at the booth. Their
+card shows one of these:
 
 | On the card | What to do |
 | --- | --- |
-| **Slip to check** | Check the slip on the card and press **✓ Approve**. Then press **Arrived**. |
-| **Waiting for deposit** or **Slip rejected** | Take the deposit, then press [**The deposit is paid…**](#confirm-a-held-slot-whose-deposit-came-another-way). Then press **Arrived**. |
-| **Not booked** | If there is a free slot and they pay the deposit now, press [**Give a slot**](#give-a-slot-to-someone-who-paid-another-way) with the box ticked. Then press **Arrived**. |
+| **Slip to check** | Check the slip on the card first. If it is good, press **✓ Approve**: the deposit then comes off what they pay. Then press **Arrived**. |
+| **Waiting for deposit** or **Slip rejected** | If they pay you the deposit now, press [**The deposit is paid…**](#confirm-a-held-slot-whose-deposit-came-another-way) to keep their slot. Or press **Arrived** and take the full price at the booth. |
+| **No slot** | Press **Arrived**. If they want a fixed time and there is a free slot, first take the deposit and press [**Give a slot**](#give-a-slot-to-someone-who-paid-another-way) with the box ticked. |
 
-If they do not pay, they have no booking: the slot is for someone else. Whether you offer a free
-slot to someone who comes without a deposit is a
+How long people without a slot wait, and whether they get a free slot, is a
 [team decision](#decide-as-a-team-before-the-event).
 
 ### After the booth closes
@@ -1512,8 +1512,9 @@ The site does not decide these. Agree on them and tell every staff member:
 
 - **Refunds:** whether a deposit is paid back when a booking is cancelled, after a no-show,
   or after a slip was approved by mistake; and who pays it back.
-- **No deposit on the day:** the site does not check in anyone without an approved deposit.
-  Decide whether staff may take the deposit at the booth and give such a person a free slot
+- **People without a slot:** anyone who registered and did not pay can still come and be
+  checked in. Decide whether they wait for a free moment between booked slots, and whether
+  staff may take the deposit at the booth and give them a free slot
   ([Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit)).
 - **Late arrivals:** what staff do when someone is more than 10 minutes late, and who phones
   the people on the **Not here yet** list.
@@ -1642,14 +1643,12 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | "Wrong username or password." on the staff page | The username or password is not right. | Capitals matter in the password, not in the username. If the password was changed, ask the organiser for the new one. |
 | "Too many wrong tries. Please wait 10 minutes, then try again." | 8 wrong tries from one internet connection (one Wi-Fi). | Wait 10 minutes. People already signed in are not affected, and a Google account in the Staff tab still works. |
 | The staff page has no **Username** and **Password** boxes | The shared sign-in is switched off. | Use a Google account from the Staff tab, and tell the maintainer. |
-| A person has no **Arrived** button, and a red line says "No deposit" | Their deposit is not approved. | [Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit). |
-| "… has not paid the deposit. Accept their slip, or give them a slot with "The deposit is already paid" ticked. Then check them in." | Another staff member cancelled or changed the booking while your screen was open. | Press **↻**, open the card and look at the status. |
 | "No booking has the reference number TS-…" | The number was typed wrong, or that booking was cancelled. | Ask them to show the number. If it is right, search for the person by name. |
-| A student says they registered and have no reference number | Registering gives none. The number comes when the deposit is approved. | Look at the card: if it says **Slip to check**, check the slip. If it says **Not booked** or **Waiting for deposit**, ask them to sign in, pick a slot and pay. |
+| A student says they registered and have no reference number | Registering gives none. The number comes when the deposit is approved. | Look at the card: if it says **Slip to check**, check the slip. If it says **No slot** or **Waiting for deposit**, they have not paid: they can pick a slot and pay, or come without a slot and pay everything at the booth. |
 | A student asks why they are not Early Bird | They registered in time, but the deposit was sent later or not at all; or the slip is not approved yet. | [Early Bird](#early-bird). |
 | "This slip was replaced or decided a moment ago. Please look again." | The customer sent a new slip for the order, or another staff member decided on it. | Press **↻**, then check the slip that is there now. |
 | A customer says "There is nothing to pay right now." | Their order is paid in full, or staff have not saved an order yet. | Open **Order & payment** on their card and check it. |
-| A customer says "Please pay the deposit for your slot first." | Their booking is not confirmed, so the slip for the order is refused. | Check their deposit first ([Someone who has not paid the deposit](#someone-who-has-not-paid-the-deposit)). |
+| A customer says "Staff have not accepted your deposit yet. Ask them to check it, or pay at the booth." | Their slot's deposit is not approved, so the slip for the order is refused: the same money could be counted twice. | Check their deposit slip on the card first, or take the money at the booth. |
 | "That pass does not belong to anyone in the sheet." after scanning | The code on that pass matches nobody. | Search for the person by name in **Customers**. |
 | "You have uploaded a slip too many times" or "You have changed your slot too many times" | One account can upload at most 10 slips and book at most 40 times. | Check their payment and [give a slot](#give-a-slot-to-someone-who-paid-another-way). |
 | "This picture could not be opened" or "This picture is too detailed to upload" | The site could not read the slip picture. | Ask the student to choose a screenshot of the slip. |

@@ -32,7 +32,7 @@ export const FILTERS: { key: FilterKey; label: string; statuses: Status[] | null
   { key: "slips", label: "Slip to check", statuses: null, also: (c) => c.status === "slip_submitted" || c.pay_status === "waiting" },
   { key: "confirmed", label: "Confirmed", statuses: ["confirmed"] },
   { key: "unpaid", label: "Waiting for deposit", statuses: ["slot_held", "slip_rejected"] },
-  { key: "no_slot", label: "Not booked", statuses: ["registered"] },
+  { key: "no_slot", label: "No slot", statuses: ["registered"] },
   { key: "at_booth", label: "At the booth", statuses: ["arrived", "shooting"] },
   { key: "done", label: "Done", statuses: ["done"] },
   { key: "to_pay", label: "Done, not paid", statuses: ["done"], also: (c) => paymentOf(c).state !== "paid" },

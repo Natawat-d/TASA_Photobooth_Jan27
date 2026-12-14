@@ -19,7 +19,8 @@ It replaces the two Google Forms, the queue page and the dashboard used in May 2
 ## How a booking works
 
 1. The student signs in with a Google account and fills in the registration form. This does
-   not book anything: until the deposit is paid they are shown as **Not booked**.
+   not keep a slot: until they book and pay the deposit they are shown as **No slot**. They
+   can still come to the booth without a slot and pay everything there.
 2. They choose a session (the studio session, or the outdoor session when it is open) and
    pick a free slot. The slot is held for 15 minutes.
 3. They pay the deposit by PromptPay and upload the slip. The slot now waits for staff.
@@ -214,11 +215,12 @@ deployments after changing the password.
   station to station. **Edit stations** adds, renames, reorders and removes stations.
 - **Props** — the props and poses customers can choose, each with a picture.
 
-**The deposit.** Nobody who registered online can be checked in without a paid deposit: the
-console shows no **Arrived** button for them, and the server refuses it. A deposit counts as
-paid when staff approve the slip, press **The deposit is paid…** on a held slot, or give a
-slot with "The deposit is already paid" ticked. Only someone staff added as a walk-in, with
-no slot, can be checked in without one; they pay at the desk.
+**The deposit.** The deposit keeps a time slot; it is not needed to come. Anyone can be
+checked in, paid or not: someone without an approved deposit has no fixed time and pays
+everything at the booth. (Until 14 Dec 2026 the site refused to check in people without a
+deposit; the owner changed their mind the same day.) A deposit counts as paid when staff
+approve the slip, press **The deposit is paid…** on a held slot, or give a slot with "The
+deposit is already paid" ticked.
 
 Paying brings two things:
 

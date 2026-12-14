@@ -17,15 +17,6 @@ const NEXT: Partial<Record<StaffCustomer["status"], { action: ProgressAction; la
   shooting: { action: "done", label: "Done" },
 };
 
-/** What has to happen before this person can be checked in. */
-function unpaidLine(c: StaffCustomer, compact: boolean): string {
-  if (c.status === "slip_submitted") return compact ? "Check the slip first" : "Not checked in yet: check their slip first.";
-  if (compact) return "No deposit";
-  return c.booking
-    ? "No deposit, so they cannot be checked in. If they pay you now, press “The deposit is paid”."
-    : "No deposit, so they cannot be checked in. If they pay you now, press “Give a slot” and tick that the deposit is paid.";
-}
-
 /**
  * The booth-day buttons: Arrived → Start shoot → Done, with No-show and Undo. With `only="next"`
  * Undo is left out: on the stations board it sits in the customer's sheet, away from "Back".
@@ -50,16 +41,14 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
   };
 
   if (c.status === "cancelled") return null;
-  const step = NEXT[c.status];
-  // Nobody who registered online is checked in without a deposit. The server refuses it too.
-  const next = c.needs_deposit ? undefined : step;
+  // Anyone can be checked in: someone without a paid deposit has no time slot and pays it all here.
+  const next = NEXT[c.status];
   const canUndo = only !== "next" && Boolean(c.arrived_at || c.started_at || c.done_at || c.no_show_at);
-  const canNoShow = Boolean(step?.action === "arrive" && c.booking);
+  const canNoShow = Boolean(next?.action === "arrive" && c.booking);
   const main = compact ? "!px-3 !py-2 !text-xs" : "";
 
   return (
     <div>
-      {step && c.needs_deposit && <p className={`mb-1.5 font-semibold text-[var(--tasa-red)] ${compact ? "text-xs" : "text-sm"}`}>{unpaidLine(c, compact)}</p>}
       <div className="flex flex-wrap gap-2">
         {next && (
           <button type="button" onClick={() => void act(next.action)} disabled={Boolean(busy)} className={`${btn.navy} ${main} ${compact ? "" : "flex-1"}`}>

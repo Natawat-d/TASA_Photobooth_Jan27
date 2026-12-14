@@ -15,7 +15,7 @@ import { RefNumber } from "./RefNumber";
 const POLL_MS = 20_000;
 
 const LINE: Partial<Record<PassView["status"], string>> = {
-  registered: "Not booked: no slot and no deposit yet.",
+  registered: "No time slot. You can still come: staff take you when they are free.",
   slot_held: "Deposit not paid yet — this slot is not confirmed.",
   slip_submitted: "Slip being checked — this slot is not confirmed yet.",
   slip_rejected: "Slip rejected — this slot is not confirmed.",

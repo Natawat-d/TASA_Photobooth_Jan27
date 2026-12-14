@@ -195,7 +195,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             </SlotPanel>
           ) : (
             <div className="rounded-xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-3 text-center text-sm text-[var(--tasa-muted)]">
-              {c.needs_deposit ? "Not booked: no time slot and no deposit." : "No time slot."}
+              No time slot. They can still be checked in, and pay it all at the booth.
             </div>
           )}
           {b?.status === "held" && <DepositPaid claimId={b.claim_id} name={c.name} onDecided={setDecided} />}

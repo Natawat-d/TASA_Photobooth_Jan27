@@ -3,7 +3,7 @@
 
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { choiceImageUrl } from "./choices";
-import { earlyBirdOf, needsDeposit, type EarlyBird } from "./deposit";
+import { earlyBirdOf, type EarlyBird } from "./deposit";
 import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, type Product, type ProductInfo } from "./products";
@@ -320,8 +320,6 @@ export type StaffCustomer = Omit<Customer, "row"> &
     booking: Booking | null;
     /** Their deposit was sent by the Early Bird cut-off and has been accepted. */
     early_bird: boolean;
-    /** They cannot be checked in yet: their deposit is not in. */
-    needs_deposit: boolean;
     order: Order;
     balance: Balance;
   };
@@ -383,7 +381,6 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     status,
     booking: toBooking(claim, snap.settings),
     early_bird: earlyBirdOf(snap.settings, claim, nowMs).state === "yes",
-    needs_deposit: needsDeposit(c, claim),
     order,
     balance: computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, claim?.status === "confirmed"),
   };

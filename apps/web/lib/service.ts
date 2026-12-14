@@ -3,7 +3,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, type SlotKey } from "./booking";
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
-import { REF_MAX, REF_MIN, needsDeposit, newRefNo } from "./deposit";
+import { REF_MAX, REF_MIN, newRefNo } from "./deposit";
 import { owedOf } from "./orderPay";
 import { computeBalance } from "./pricing";
 import { pricesFor, productInfo, type Product } from "./products";
@@ -450,14 +450,9 @@ export async function progress(customerId: string, action: ProgressAction, actor
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   const now = nowIso();
+  // The deposit keeps a time slot; it is not needed to come. Someone without one is checked in
+  // without a slot and pays it all at the booth.
   const checksIn = action === "arrive" || action === "start" || action === "done";
-  if (checksIn && needsDeposit(c, liveClaimOf(snap.claims, c.id, Date.now()))) {
-    throw new ServiceError(
-      "no_deposit",
-      `${c.name} has not paid the deposit. Accept their slip, or give them a slot with "The deposit is already paid" ticked. Then check them in.`,
-      409,
-    );
-  }
   const live = liveStations(snap.stations);
   // Each step that changes where the person stands notes the station with it, in the same
   // write. A button pressed a second time changes nothing, so it leaves them where they are.
@@ -761,7 +756,7 @@ export async function submitOrderSlip(customerId: string, upload: string): Promi
     const c = findCustomer(snap, customerId);
     const claim = liveClaimOf(snap.claims, customerId, Date.now());
     if (claim && claim.status !== "confirmed") {
-      throw new ServiceError("deposit_first", "Please pay the deposit for your slot first.", 409);
+      throw new ServiceError("deposit_first", "Staff have not accepted your deposit yet. Ask them to check it, or pay at the booth.", 409);
     }
     const owed = owedOf(c);
     if (owed <= 0) throw new ServiceError("nothing_owed", "There is nothing to pay right now.", 409);

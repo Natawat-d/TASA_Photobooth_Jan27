@@ -1,8 +1,8 @@
-// What a paid deposit brings: the reference number, the Early Bird offer, and the right to be
-// checked in. Pure, so the pages and the server go by the same rules.
+// What a paid deposit brings: the reference number and the Early Bird offer. It is not needed
+// to come to the booth. Pure, so the pages and the server go by the same rules.
 
 import { formatDateTime, parseIsoMs } from "./time";
-import type { Claim, Customer, Settings } from "./types";
+import type { Claim, Settings } from "./types";
 
 // ── the reference number ────────────────────────────────────────────────────
 
@@ -68,17 +68,4 @@ export function earlyBirdOf(settings: Pick<Settings, "early_bird_cutoff" | "earl
     return { state: claim.status === "confirmed" ? "yes" : "waiting", ...about };
   }
   return { state: nowMs <= cutoff ? "open" : "none", ...about };
-}
-
-// ── check-in ────────────────────────────────────────────────────────────────
-
-/**
- * Whether this person cannot be checked in because their deposit is not in. Someone staff
- * added at the desk without a slot pays there, so they may; someone already at the booth is
- * never sent back.
- */
-export function needsDeposit(c: Pick<Customer, "source" | "arrived_at" | "started_at" | "done_at">, claim: Pick<Claim, "status"> | null): boolean {
-  if (c.arrived_at || c.started_at || c.done_at) return false;
-  if (claim) return claim.status !== "confirmed";
-  return c.source !== "walk-in";
 }

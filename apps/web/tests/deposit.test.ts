@@ -1,5 +1,5 @@
-// The deposit is what makes a booking: it brings the reference number and the Early Bird offer,
-// and nobody who registered online is checked in without it.
+// The deposit keeps a time slot and brings the reference number and the Early Bird offer. It is
+// not needed to come: someone without one is checked in without a slot and pays at the booth.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { earlyBirdOf, newRefNo, staffLink } from "@/lib/deposit";
@@ -79,16 +79,15 @@ describe("the reference number", () => {
     const seen = await staffSees(ann.id);
     expect(seen.booking).toMatchObject({ time: "08:30", status: "confirmed" });
     expect(seen.booking?.ref_no).toMatch(REF);
-    expect([seen.early_bird, seen.needs_deposit]).toEqual([true, false]);
+    expect(seen.early_bird).toBe(true);
   });
 
-  it("goes with the booking: a cancelled one is not found by its number, and does not let them in", async () => {
+  it("goes with the booking: a cancelled one is not found by its number", async () => {
     const ann = await signUp("Ann");
     const { claim } = await approveClaim((await pay(ann.id, "Ann", "08:30")).claim_id, STAFF);
     await cancelClaim(claim.claim_id, STAFF);
     const seen = await staffSees(ann.id);
     expect(matchesQuery(seen, claim.ref_no)).toBe(false);
-    expect(seen.needs_deposit).toBe(true);
   });
 
   it("stays the same when the slot is moved or the approval is pressed twice", async () => {
@@ -194,46 +193,34 @@ describe("Early Bird", () => {
 });
 
 describe("check-in", () => {
-  it("is refused to someone who registered online and has not paid", async () => {
+  it("is open to someone who registered online and has not paid: they come without a slot and pay it all at the booth", async () => {
     const ann = await signUp("Ann");
-    for (const action of ["arrive", "start", "done"] as const) expect(await codeOf(progress(ann.id, action, STAFF))).toBe("no_deposit");
-    const claim = await pay(ann.id, "Ann", "08:30");
-    expect(await codeOf(progress(ann.id, "arrive", STAFF))).toBe("no_deposit"); // the slip is not approved yet
-    expect((await fresh()).queue).toEqual([]); // and no queue number was used up
-    expect((await staffSees(ann.id)).needs_deposit).toBe(true);
+    expect(await codeOf(progress(ann.id, "arrive", STAFF))).toBe("no error");
+    expect((await fresh()).queue).toHaveLength(1);
+    const seen = await staffSees(ann.id);
+    expect(seen.status).toBe("arrived");
+    expect(seen.early_bird).toBe(false);
+    expect(seen.balance.deposit).toBe(0); // nothing was paid ahead, so nothing comes off
+  });
 
-    await approveClaim(claim.claim_id, STAFF);
-    expect((await staffSees(ann.id)).needs_deposit).toBe(false);
+  it("is open while their deposit slip is still waiting to be checked", async () => {
+    const ann = await signUp("Ann");
+    await pay(ann.id, "Ann", "08:30");
     expect(await codeOf(progress(ann.id, "arrive", STAFF))).toBe("no error");
   });
 
-  it("is open to a walk-in without a slot, who pays at the desk", async () => {
+  it("is open to a walk-in, with or without a held slot", async () => {
     const walk = await addWalkIn({ ...details("Wan"), email: "" }, STAFF);
-    expect((await staffSees(walk.id)).needs_deposit).toBe(false);
     expect(await codeOf(progress(walk.id, "arrive", STAFF))).toBe("no error");
-  });
-
-  it("is refused to a walk-in who only holds a slot, until the deposit is marked as paid", async () => {
-    const walk = await addWalkIn({ ...details("Wan"), email: "" }, STAFF);
-    await staffReserve(walk.id, DAY, "08:30", STAFF, false);
-    expect(await codeOf(progress(walk.id, "arrive", STAFF))).toBe("no_deposit");
-    await staffReserve(walk.id, DAY, "08:30", STAFF, true);
-    expect(await codeOf(progress(walk.id, "arrive", STAFF))).toBe("no error");
+    const held = await addWalkIn({ ...details("Hal"), email: "" }, STAFF);
+    await staffReserve(held.id, DAY, "08:30", STAFF, false);
+    expect(await codeOf(progress(held.id, "arrive", STAFF))).toBe("no error");
   });
 
   it("still lets staff mark a no-show", async () => {
     const ann = await signUp("Ann");
     await bookSlot(ann.id, DAY, "08:30", mail("Ann"));
     expect(await codeOf(progress(ann.id, "no_show", STAFF))).toBe("no error");
-  });
-
-  it("does not stop someone who is already at the booth", async () => {
-    const ann = await signUp("Ann");
-    const claim = await approveClaim((await pay(ann.id, "Ann", "08:30")).claim_id, STAFF);
-    await progress(ann.id, "arrive", STAFF);
-    await cancelClaim(claim.claim.claim_id, STAFF);
-    expect((await staffSees(ann.id)).needs_deposit).toBe(false);
-    expect(await codeOf(progress(ann.id, "start", STAFF))).toBe("no error");
   });
 });
 

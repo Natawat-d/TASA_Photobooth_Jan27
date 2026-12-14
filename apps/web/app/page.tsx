@@ -23,7 +23,7 @@ export default async function Home() {
   const steps = [
     ["Sign in and register", "Use your Google account, then tell us where to send your photos."],
     ["Pick a time slot", products.length > 1 ? "Choose the studio or the outdoor session, then any free time on the booth days." : "Choose any free time on the booth days."],
-    [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes. Without the deposit there is no booking.`],
+    [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes. The deposit keeps your time slot.`],
     ["Get your reference number", "We check your slip, then email you the number. At the booth, tell the staff the number or show your QR code, and pay the rest there."],
   ];
   const action = {

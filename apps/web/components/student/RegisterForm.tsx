@@ -193,7 +193,7 @@ export function RegisterForm({ view }: { view: MyView }) {
         </button>
         {!view.booking && (
           <p className="text-center text-xs text-[var(--tasa-muted)]">
-            Registering does not book a slot. Next, pick a slot and pay the deposit: only then are you booked.
+            Registering does not keep a time slot. Next, pick one and pay the deposit to keep it.
           </p>
         )}
       </fieldset>

@@ -103,12 +103,12 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
         {status === "registered" && (
           <Card>
             <Eyebrow>Next step</Eyebrow>
-            <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">You are not booked yet</p>
+            <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">Pick your time slot</p>
             {s.registration_open ? (
               <>
                 <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-                  Registering does not keep a place for you. Pick a slot and pay the {depositWords(view.products.length ? view.products : [view.product])} deposit. Without the
-                  deposit you cannot come to the booth.
+                  Registering does not keep a time slot. Pick one and pay the {depositWords(view.products.length ? view.products : [view.product])} deposit to keep it. Without a
+                  slot you can still come to the booth: staff take you when they are free, and you pay it all there.
                 </p>
                 <EarlyBirdNote early={view.early_bird} className="mt-3" />
                 <Link href="/book" className={`${btn.primary} mt-4 w-full`}>
