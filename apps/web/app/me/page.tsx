@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { SignOutButton } from "@/components/SignOutButton";
 import { MyStatus } from "@/components/student/MyStatus";
 import { BrandHeader, Shell, btn } from "@/components/ui";
+import { staffLink } from "@/lib/deposit";
 import { siteOrigin } from "@/lib/origin";
 import { getViewer, pageSnapshot } from "@/lib/session";
 import { myView } from "@/lib/view";
@@ -18,7 +19,7 @@ export default async function Me() {
   if (!view.customer) redirect("/register");
 
   // Staff scan this code with a phone camera: it opens the customer in the staff console.
-  const qr = await QRCode.toDataURL(`${await siteOrigin()}/staff?pass=${view.customer.pass_code}`, {
+  const qr = await QRCode.toDataURL(staffLink(await siteOrigin(), view.customer.pass_code, view.booking?.ref_no ?? ""), {
     margin: 1,
     width: 400,
     color: { dark: "#1B2D5B", light: "#FFFFFF" },

@@ -23,6 +23,8 @@ export function makeClaim(over: Partial<Claim> = {}): Claim {
     email_at: "",
     reminder_status: "",
     reminder_at: "",
+    ref_no: "",
+    deposit_at: "",
     ...over,
   };
 }

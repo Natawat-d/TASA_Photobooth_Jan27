@@ -1,8 +1,9 @@
 // Everything the app can do to the data. Route handlers call these; nothing else writes.
 
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, type SlotKey } from "./booking";
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
+import { REF_MAX, REF_MIN, needsDeposit, newRefNo } from "./deposit";
 import { computeBalance } from "./pricing";
 import { pricesFor, productInfo, type Product } from "./products";
 import { parseSlipUpload } from "./slips";
@@ -75,6 +76,8 @@ const tooMany = (what: string) =>
 
 const newId = (prefix: string) => `${prefix}-${randomBytes(5).toString("hex")}`;
 const newPassCode = () => randomBytes(18).toString("base64url");
+/** The reference number a booking has, or a new one: a booking keeps its number for good. */
+const refFor = (snap: Snapshot, claim: Claim | null) => claim?.ref_no || newRefNo(snap.claims, () => randomInt(REF_MIN, REF_MAX + 1));
 
 function blankCustomer(): Omit<Customer, "row"> {
   return {
@@ -195,9 +198,20 @@ export async function bookSlot(
   const existing = liveClaimOf(snap.claims, customerId, nowMs);
   if (existing && sameSlot(existing, wanted)) {
     if (opts.confirm && existing.status !== "confirmed") {
+      const now = nowIso();
       const confirmed = await patchClaim(
         existing.claim_id,
-        { status: "confirmed", decided_by: actor, decided_at: nowIso(), hold_until: "", reject_reason: "", email_status: "", email_at: "" },
+        {
+          status: "confirmed",
+          decided_by: actor,
+          decided_at: now,
+          hold_until: "",
+          reject_reason: "",
+          email_status: "",
+          email_at: "",
+          ref_no: refFor(snap, existing),
+          deposit_at: existing.deposit_at || now,
+        },
         snap,
       );
       return { ok: true, claim: confirmed };
@@ -251,6 +265,8 @@ export async function bookSlot(
       email_at: "",
       reminder_status: "",
       reminder_at: "",
+      ref_no: status === "confirmed" ? refFor(snap, existing) : "",
+      deposit_at: existing?.deposit_at || (opts.confirm ? now : ""),
     },
     snap,
   );
@@ -308,7 +324,8 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
   if ((snap.slipCounts.get(customerId) ?? 0) >= MAX_SLIPS_PER_CUSTOMER) throw tooMany("uploaded a slip");
 
   const slipId = newId("S");
-  await insertSlip({ slip_id: slipId, customer_id: customer.id, claim_id: claim.claim_id, created_at: nowIso(), bytes });
+  const sentAt = nowIso();
+  await insertSlip({ slip_id: slipId, customer_id: customer.id, claim_id: claim.claim_id, created_at: sentAt, bytes });
 
   // The upload took a moment: make sure the hold did not run out meanwhile.
   const after = await loadSnapshot({ fresh: true });
@@ -318,7 +335,16 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
   if (still.status === "confirmed") throw locked();
   return patchClaim(
     claim.claim_id,
-    { status: "submitted", slip_id: slipId, reject_reason: "", hold_until: "", email_status: "", email_at: "" },
+    {
+      status: "submitted",
+      slip_id: slipId,
+      reject_reason: "",
+      hold_until: "",
+      email_status: "",
+      email_at: "",
+      // A clearer picture in place of one still waiting does not make the deposit later.
+      deposit_at: still.deposit_at || sentAt,
+    },
     after,
   );
 }
@@ -340,10 +366,21 @@ export async function approveClaim(claimId: string, actor: string): Promise<Clai
   const claim = findClaim(snap, claimId);
   requireStanding(snap, claim);
   const customer = findCustomer(snap, claim.customer_id);
+  const now = nowIso();
   const updated = await patchClaim(
     claimId,
-    // The email outcome is cleared with the decision, so an old one never shows against a new decision.
-    { status: "confirmed", decided_by: actor, decided_at: nowIso(), reject_reason: "", hold_until: "", email_status: "", email_at: "" },
+    {
+      status: "confirmed",
+      decided_by: actor,
+      decided_at: now,
+      reject_reason: "",
+      hold_until: "",
+      // The email outcome is cleared with the decision, so an old one never shows against a new decision.
+      email_status: "",
+      email_at: "",
+      ref_no: refFor(snap, claim),
+      deposit_at: claim.deposit_at || now,
+    },
     snap,
   );
   return { claim: updated, customer, settings: snap.settings };
@@ -368,6 +405,7 @@ export async function rejectClaim(claimId: string, reason: string, actor: string
       decided_at: now,
       email_status: "",
       email_at: "",
+      deposit_at: "", // that was not a deposit: the next slip is the one that counts
     },
     snap,
   );
@@ -410,6 +448,14 @@ export async function progress(customerId: string, action: ProgressAction, actor
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   const now = nowIso();
+  const checksIn = action === "arrive" || action === "start" || action === "done";
+  if (checksIn && needsDeposit(c, liveClaimOf(snap.claims, c.id, Date.now()))) {
+    throw new ServiceError(
+      "no_deposit",
+      `${c.name} has not paid the deposit. Accept their slip, or give them a slot with "The deposit is already paid" ticked. Then check them in.`,
+      409,
+    );
+  }
   const live = liveStations(snap.stations);
   // Each step that changes where the person stands notes the station with it, in the same
   // write. A button pressed a second time changes nothing, so it leaves them where they are.
@@ -440,7 +486,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
   // this person is noted as here on a day. It is added before the change itself, so a failure
   // in between leaves a number without a check-in (pressing the button again finds it), never
   // a check-in without a number. Undoing a check-in keeps the line, and so the number.
-  if (action === "arrive" || action === "start" || action === "done") {
+  if (checksIn) {
     const day = (patch.arrived_at ?? c.arrived_at).slice(0, 10);
     if (day && queueNoOf(snap.queue, c.id, day) === null) await appendQueue(day, c.id);
   }

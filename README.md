@@ -18,16 +18,19 @@ It replaces the two Google Forms, the queue page and the dashboard used in May 2
 
 ## How a booking works
 
-1. The student signs in with a Google account and fills in the registration form.
+1. The student signs in with a Google account and fills in the registration form. This does
+   not book anything: until the deposit is paid they are shown as **Not booked**.
 2. They choose a session (the studio session, or the outdoor session when it is open) and
    pick a free slot. The slot is held for 15 minutes.
 3. They pay the deposit by PromptPay and upload the slip. The slot now waits for staff.
 4. Staff open **Slips** in the staff console and approve or reject the slip.
-   - Approved: the slot is confirmed and the student gets an email with their pass.
+   - Approved: the slot is confirmed and the student gets a **reference number**
+     (`TS-482715`), on their page, on their pass and by email.
    - Rejected: the student gets an email with the reason. The slot stays theirs for 24 hours
      so they can upload again.
-5. On the day the student gets a reminder email 20 to 45 minutes before the slot, and shows
-   the QR pass at the booth. Staff mark them arrived: they get a queue number and walk
+5. On the day the student gets a reminder email 20 to 45 minutes before the slot. At the
+   booth they tell the staff their reference number, or show its QR code. Staff mark them
+   arrived: they get a queue number and walk
    through the stations of the booth (at hand-over: check in, props and pose, photo, check
    out). Staff send them on from station to station, start and end the shoot, and record
    what they bought.
@@ -74,13 +77,14 @@ before opening registration:
 | `promptpay_account_name` | The account name students should see after scanning the QR. |
 | `promptpay_qr_image` | Address of the PromptPay QR picture. Blank hides the QR. |
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
-| `early_bird_cutoff` | Registrations up to this time get an Early Bird badge. Blank turns it off. |
+| `early_bird_cutoff` | Deposits sent up to this time get the Early Bird offer, once staff accept the slip. Registering alone does not count. Blank turns it off. |
+| `early_bird_offer` | What Early Bird customers get (`1 free printed photo`). Students see it with the last moment to pay. Blank hides the note. |
 | `drive_parent_folder_id` | The Google Drive folder that holds one folder of photos per customer. |
 | `reminder_minutes` | A reminder email goes out about this many minutes before a confirmed slot (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | Length of one studio shoot (10) and one outdoor shoot (20) in minutes. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public queue board at `/board`; `no` switches it off. |
 | `board_names` | `no`: the queue board shows queue numbers only. `yes`: it also shows first names. |
-| `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site; `{product}` becomes "Studio session" or "Outdoor session". |
+| `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site; `{product}` becomes "Studio session" or "Outdoor session", `{ref}` the reference number. |
 
 **Typing the values.**
 
@@ -202,12 +206,28 @@ deployments after changing the password.
   shooting now and how many minutes are left, who is next, who has not come and must be
   phoned (with phone and WhatsApp links), and for every booking what they asked for, whether
   the deposit and the balance are paid, and whether the photos are sent. One-tap buttons
-  move people on. Scanning a student's QR pass with a phone camera opens that customer.
+  move people on. Scanning a student's QR code with a phone camera opens that customer.
 - **Stations** — the same day as a board: one column per station, one card per customer,
   with the buttons of that station (check in, choose props and pose, start and end the
   shoot, take the payment, send the photo email) and **Next** / **Back** to send people from
   station to station. **Edit stations** adds, renames, reorders and removes stations.
 - **Props** — the props and poses customers can choose, each with a picture.
+
+**The deposit.** Nobody who registered online can be checked in without a paid deposit: the
+console shows no **Arrived** button for them, and the server refuses it. A deposit counts as
+paid when staff approve the slip, press **The deposit is paid…** on a held slot, or give a
+slot with "The deposit is already paid" ticked. Only someone staff added as a walk-in, with
+no slot, can be checked in without one; they pay at the desk.
+
+Paying brings two things:
+
+- **The reference number**, `TS-` and six digits, in the `ref_no` column of **Bookings**. It
+  stays the same when staff move the booking to another slot. Staff find the customer by
+  typing it in the search box of **Customers** (with or without `TS-`), or by scanning the QR
+  code, which opens `/staff?ref=TS-…`. It is not a secret: check the name as well.
+- **Early Bird**, when the deposit was sent by `early_bird_cutoff`. The site goes by the
+  moment the slip arrived (`deposit_at` in **Bookings**), not by when staff checked it. After
+  a rejected slip, the new slip's time counts. Staff add the free print to the order by hand.
 
 **Two sessions.** A slot belongs to the studio session or to the outdoor session (the
 `product` column of the Slots tab), and each session has its own price and deposit. The

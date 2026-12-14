@@ -11,6 +11,7 @@ import { paymentOf, phoneLinks } from "@/lib/staffList";
 import { countdown, formatDateTime } from "@/lib/time";
 import type { Settings } from "@/lib/types";
 import type { StaffCustomer } from "@/lib/view";
+import { DepositPaid } from "./DepositPaid";
 import { DetailsForm } from "./DetailsForm";
 import { EmailComposer } from "./EmailComposer";
 import { OrderForm } from "./OrderForm";
@@ -147,7 +148,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             <OutdoorBadge product={b?.product} />
             {emailStatus === "failed" && <Pill tone="red">Email not sent</Pill>}
           </div>
-          <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.program, c.student_id, c.source === "walk-in" ? "Walk-in" : ""].filter(Boolean).join(" • ")}</p>
+          <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[b?.ref_no, c.program, c.student_id, c.source === "walk-in" ? "Walk-in" : ""].filter(Boolean).join(" • ")}</p>
         </div>
         <span className="mt-1 text-xs text-[var(--tasa-navy)]/40" aria-hidden>
           {expanded ? "▾" : "▸"}
@@ -179,11 +180,24 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               {b.status === "held" && `Held until ${formatDateTime(b.hold_until)} (${countdown(b.hold_until, now).label} left). `}
               {b.status === "held" && b.reject_reason && `Last slip rejected: ${b.reject_reason}`}
               {b.status === "submitted" && "A slip is waiting to be checked."}
-              {deposited && "Deposit received. The slot is theirs."}
+              {deposited && (
+                <>
+                  Deposit received. The slot is theirs.
+                  {b.ref_no && (
+                    <>
+                      {" "}
+                      Reference number: <strong className="whitespace-nowrap tabular-nums text-[var(--tasa-gold)]">{b.ref_no}</strong>
+                    </>
+                  )}
+                </>
+              )}
             </SlotPanel>
           ) : (
-            <div className="rounded-xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-3 text-center text-sm text-[var(--tasa-muted)]">No time slot.</div>
+            <div className="rounded-xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-3 text-center text-sm text-[var(--tasa-muted)]">
+              {c.needs_deposit ? "Not booked: no time slot and no deposit." : "No time slot."}
+            </div>
           )}
+          {b?.status === "held" && <DepositPaid claimId={b.claim_id} name={c.name} onDecided={setDecided} />}
 
           {b && emailStatus === "failed" && (
             <Notice tone="error" className="mt-3">

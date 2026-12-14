@@ -54,6 +54,10 @@ export type Claim = {
   // The reminder sent shortly before the slot. Free text in the sheet: see `reminderStatusOf`.
   reminder_status: string;
   reminder_at: string; // when the reminder was last tried, Bangkok time
+  /** The reference number, "TS-" and six digits, given when the deposit is accepted. See `lib/deposit.ts`. */
+  ref_no: string;
+  /** When the deposit that stands was sent in. Early Bird goes by this. Empty while there is none. */
+  deposit_at: string;
 };
 
 /** One row of the Customers tab. */
@@ -184,6 +188,7 @@ export type Settings = {
   promptpay_account_name: string;
   promptpay_qr_image: string;
   early_bird_cutoff: string;
+  early_bird_offer: string;
   contact: string;
   drive_parent_folder_id: string;
   email_photo_subject: string;

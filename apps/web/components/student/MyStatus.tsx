@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Card, Eyebrow, Notice, SlotPanel, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
@@ -9,12 +10,15 @@ import { depositWords } from "@/lib/products";
 import { countdown } from "@/lib/time";
 import type { MyView } from "@/lib/view";
 import { useServerNow } from "../useServerNow";
+import { EarlyBirdNote } from "./EarlyBirdNote";
+import { RefNumber } from "./RefNumber";
 import { Steps } from "./Steps";
 
 const POLL_MS = 15_000;
 const WATCHED = new Set(["slot_held", "slip_submitted", "slip_rejected", "confirmed", "arrived", "shooting"]);
 
 export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
+  const router = useRouter();
   const [view, setView] = useState(initial);
   const now = useServerNow(view.now);
   const [busy, setBusy] = useState(false);
@@ -38,6 +42,14 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
     }, POLL_MS);
     return () => clearInterval(poll);
   }, [status, refresh]);
+
+  // The QR code is drawn on the server. When the reference number arrives while this page is
+  // open, ask for the page again so that the code carries it.
+  const refNo = view.booking?.ref_no ?? "";
+  const drawnFor = initial.booking?.ref_no ?? "";
+  useEffect(() => {
+    if (refNo !== drawnFor) router.refresh();
+  }, [refNo, drawnFor, router]);
 
   const holdUntil = view.booking?.status === "held" ? view.booking.hold_until : "";
 
@@ -84,12 +96,14 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
         {status === "registered" && (
           <Card>
             <Eyebrow>Next step</Eyebrow>
-            <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">Pick your time slot</p>
+            <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">You are not booked yet</p>
             {s.registration_open ? (
               <>
                 <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-                  You are registered, but you do not have a slot yet. A slot is only yours after you pay the {depositWords(view.products.length ? view.products : [view.product])} deposit.
+                  Registering does not keep a place for you. Pick a slot and pay the {depositWords(view.products.length ? view.products : [view.product])} deposit. Without the
+                  deposit you cannot come to the booth.
                 </p>
+                <EarlyBirdNote early={view.early_bird} className="mt-3" />
                 <Link href="/book" className={`${btn.primary} mt-4 w-full`}>
                   Pick a slot
                 </Link>
@@ -108,6 +122,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
               {session}
               Pay the {deposit} deposit and upload your slip before the time runs out, or the slot goes back to everyone.
             </SlotPanel>
+            <EarlyBirdNote early={view.early_bird} />
             <Link href="/pay" className={`${btn.primary} w-full`}>
               Pay the deposit
             </Link>
@@ -145,6 +160,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
               {session}
               Upload a new slip before the time runs out to keep this slot.
             </SlotPanel>
+            <EarlyBirdNote early={view.early_bird} />
             <Link href="/pay" className={`${btn.primary} w-full`}>
               Upload a new slip
             </Link>
@@ -154,8 +170,9 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
         {status === "slip_submitted" && b && (
           <>
             <SlotPanel eyebrow="Slip received — being checked" time={slotLine}>
-              {session}A TASA member will check your slip. You will get an email when it is confirmed, and this page updates by itself.
+              {session}A TASA member will check your slip. You will get an email with your reference number when it is accepted, and this page updates by itself.
             </SlotPanel>
+            <EarlyBirdNote early={view.early_bird} />
             <Link href="/pay" className={`${btn.ghost} w-full`}>
               Upload a different slip
             </Link>
@@ -175,11 +192,12 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
               {session}
               Please come a few minutes early. If you are more than {s.late_minutes} minutes late, your slot may be given to someone else.
             </SlotPanel>
+            <EarlyBirdNote early={view.early_bird} />
             <Card className="text-center">
-              <Eyebrow>Your pass</Eyebrow>
+              {refNo ? <RefNumber value={refNo} /> : <Eyebrow>Your pass</Eyebrow>}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={qr} alt="QR code of your booth pass" width={200} height={200} className="mx-auto mt-2 rounded-lg" />
-              <p className="mt-2 text-sm text-[var(--tasa-muted)]">Show this code to TASA staff at the booth.</p>
+              <p className="mt-2 text-sm text-[var(--tasa-muted)]">{refNo ? "At the booth, tell TASA staff this number or show them this code." : "Show this code to TASA staff at the booth."}</p>
               <Link href={`/pass/${c.pass_code}`} className={`${btn.navy} mt-3 w-full`}>
                 Open my pass
               </Link>

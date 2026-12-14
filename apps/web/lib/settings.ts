@@ -40,7 +40,8 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "board_names", value: "no", description: "yes or no. Set to yes to show first names beside the queue numbers on the live queue board. Anyone with the address can read the board." },
   { key: "promptpay_account_name", value: "", description: "Account name students should see after scanning the PromptPay QR." },
   { key: "promptpay_qr_image", value: "", description: "Address of the PromptPay QR image, e.g. /promptpay.jpg. Blank hides the QR." },
-  { key: "early_bird_cutoff", value: "", description: "Registrations up to this Bangkok time get the Early Bird badge, e.g. 2027-01-10T23:59:59+07:00. Blank turns it off." },
+  { key: "early_bird_cutoff", value: "", description: "Deposits sent up to this Bangkok time get the Early Bird offer once staff accept the slip, e.g. 2027-01-10T23:59:59+07:00. Registering alone does not count. Blank turns it off." },
+  { key: "early_bird_offer", value: "1 free printed photo", description: "What Early Bird customers get. Shown to students with the last moment to pay. Staff add it to the order by hand at the booth. Blank hides the note." },
   { key: "contact", value: "", description: "How students reach TASA, e.g. a WhatsApp number or LINE ID. Shown on the site." },
   { key: "drive_parent_folder_id", value: "", description: "ID of the Google Drive folder that holds one sub-folder of photos per customer." },
   { key: "email_photo_subject", value: "TASA-Snap-Studio - {name}", description: "Subject of the photo-link email. {name} is replaced." },
@@ -54,8 +55,8 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   {
     key: "email_confirm_body",
     value:
-      "Dear {name},\n\nWe have received your deposit. Your slot is confirmed:\n\n{day} at {time}\n{product}\n\nPlease show your pass at the booth:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you there,\nTASA Snap Studio Team",
-    description: "Body of the approval email. {name}, {day}, {time}, {product}, {pass_link} and {late_minutes} are replaced.",
+      "Dear {name},\n\nWe have received your deposit. Your slot is confirmed:\n\n{day} at {time}\n{product}\n\nYour reference number: {ref}\n\nAt the booth, tell the staff this number or show the QR code on your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you there,\nTASA Snap Studio Team",
+    description: "Body of the approval email. {name}, {day}, {time}, {product}, {ref}, {pass_link} and {late_minutes} are replaced.",
   },
   { key: "email_reject_subject", value: "Please upload your TASA Snap Studio payment slip again", description: "Subject of the email sent when a slip is rejected." },
   {
@@ -68,8 +69,8 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   {
     key: "email_reminder_body",
     value:
-      "Dear {name},\n\nYour photo slot ({product}) is coming up: {day} at {time}, in about {minutes} minutes.\n\nPlease come to the booth a few minutes early and show your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you soon,\nTASA Snap Studio Team",
-    description: "Body of the reminder email. {name}, {day}, {time}, {product}, {minutes}, {pass_link} and {late_minutes} are replaced.",
+      "Dear {name},\n\nYour photo slot ({product}) is coming up: {day} at {time}, in about {minutes} minutes.\n\nYour reference number: {ref}\n\nPlease come to the booth a few minutes early. Tell the staff this number or show the QR code on your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you soon,\nTASA Snap Studio Team",
+    description: "Body of the reminder email. {name}, {day}, {time}, {product}, {ref}, {minutes}, {pass_link} and {late_minutes} are replaced.",
   },
 ];
 
@@ -79,14 +80,17 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
  * current default. A text the team has changed in any way is theirs and is left alone.
  */
 const EARLIER_DEFAULTS: Partial<Record<keyof Settings, string[]>> = {
-  // Before the outdoor session: these three did not say which session the slot is for.
+  // The oldest of each is from before the outdoor session and does not say which session the
+  // slot is for; the next one is from before the reference number.
   email_confirm_body: [
+    "Dear {name},\n\nWe have received your deposit. Your slot is confirmed:\n\n{day} at {time}\n{product}\n\nPlease show your pass at the booth:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you there,\nTASA Snap Studio Team",
     "Dear {name},\n\nWe have received your deposit. Your slot is confirmed:\n\n{day} at {time}\n\nPlease show your pass at the booth:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you there,\nTASA Snap Studio Team",
   ],
   email_reject_body: [
     "Dear {name},\n\nWe could not accept the payment slip you uploaded.\n\nReason: {reason}\n\nYour slot ({day} at {time}) is still held for you for {reject_hold_hours} hours. Please upload a new slip here:\n{status_link}\n\nTASA Snap Studio Team",
   ],
   email_reminder_body: [
+    "Dear {name},\n\nYour photo slot ({product}) is coming up: {day} at {time}, in about {minutes} minutes.\n\nPlease come to the booth a few minutes early and show your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you soon,\nTASA Snap Studio Team",
     "Dear {name},\n\nYour photo slot is coming up: {day} at {time}, in about {minutes} minutes.\n\nPlease come to the booth a few minutes early and show your pass:\n{pass_link}\n\nIf you arrive more than {late_minutes} minutes late, your slot may be given to someone else.\n\nSee you soon,\nTASA Snap Studio Team",
   ],
 };

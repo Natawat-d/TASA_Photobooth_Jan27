@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Notice, btn, inputClass } from "@/components/ui";
+import { readRefNo } from "@/lib/deposit";
 import { FILTERS, countByFilter, filterCustomers, type FilterKey } from "@/lib/staffList";
 import { CustomerCard } from "./CustomerCard";
 import { DetailsForm } from "./DetailsForm";
@@ -10,10 +11,10 @@ import { useStaff } from "./StaffData";
 const PAGE = 40;
 
 /**
- * The customer list: search, filter, open a card. `pass` and `find` open one customer
- * directly; `filter` opens the list on one group (the booth-day page links here that way).
+ * The customer list: search, filter, open a card. `refNo` and `pass` (from a scanned QR code)
+ * and `find` open one customer directly; `filter` opens the list on one group (the booth-day page links here that way).
  */
-export function Customers({ pass = "", find = "", filter: startFilter = "" }: { pass?: string; find?: string; filter?: string }) {
+export function Customers({ pass = "", refNo = "", find = "", filter: startFilter = "" }: { pass?: string; refNo?: string; find?: string; filter?: string }) {
   const { data } = useStaff();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterKey>(() => FILTERS.find((f) => f.key === startFilter)?.key ?? "all");
@@ -32,10 +33,12 @@ export function Customers({ pass = "", find = "", filter: startFilter = "" }: { 
 
   // Arriving from a scanned pass or from the schedule: open that customer.
   const target = useMemo(() => {
-    if (!all || (!pass && !find)) return null;
+    if (!all || (!refNo && !pass && !find)) return null;
+    const wanted = readRefNo(refNo);
+    if (refNo) return (wanted && all.find((c) => c.booking?.ref_no === wanted)) || null;
     return all.find((c) => (pass ? c.pass_code === pass : c.id === find)) ?? null;
-  }, [all, pass, find]);
-  const missing = Boolean(all && (pass || find) && !target);
+  }, [all, refNo, pass, find]);
+  const missing = Boolean(all && (refNo || pass || find) && !target);
 
   useEffect(() => {
     if (!target || jumped.current) return;
@@ -61,7 +64,7 @@ export function Customers({ pass = "", find = "", filter: startFilter = "" }: { 
             setQuery(e.target.value);
             setShown(PAGE);
           }}
-          placeholder="Search name, email, student ID or phone"
+          placeholder="Search name, reference number, email, student ID or phone"
           className={inputClass}
         />
         <button type="button" onClick={() => setAdding((a) => !a)} className={`${adding ? btn.ghost : btn.navy} shrink-0 whitespace-nowrap`}>
@@ -102,7 +105,9 @@ export function Customers({ pass = "", find = "", filter: startFilter = "" }: { 
 
       {missing && (
         <Notice tone="warn" className="mt-3">
-          {pass ? "That pass does not belong to anyone in the sheet." : "That customer is no longer in the sheet."}
+          {refNo
+            ? `No booking has the reference number ${readRefNo(refNo) ?? `"${refNo.slice(0, 20)}"`}. It may have been cancelled: search for the person by name.`
+            : pass ? "That pass does not belong to anyone in the sheet." : "That customer is no longer in the sheet."}
         </Notice>
       )}
 

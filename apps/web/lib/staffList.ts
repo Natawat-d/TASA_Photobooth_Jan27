@@ -1,5 +1,6 @@
 // Searching and grouping the customer list in the staff console. Pure.
 
+import { readRefNo } from "./deposit";
 import { shootMinutesFor } from "./products";
 import { parseIsoMs, slotStartMs, todayBangkok } from "./time";
 import type { Settings, Status } from "./types";
@@ -28,7 +29,7 @@ export const FILTERS: { key: FilterKey; label: string; statuses: Status[] | null
   { key: "slips", label: "Slip to check", statuses: ["slip_submitted"] },
   { key: "confirmed", label: "Confirmed", statuses: ["confirmed"] },
   { key: "unpaid", label: "Waiting for deposit", statuses: ["slot_held", "slip_rejected"] },
-  { key: "no_slot", label: "No slot", statuses: ["registered"] },
+  { key: "no_slot", label: "Not booked", statuses: ["registered"] },
   { key: "at_booth", label: "At the booth", statuses: ["arrived", "shooting"] },
   { key: "done", label: "Done", statuses: ["done"] },
   { key: "to_pay", label: "Done, not paid", statuses: ["done"], also: (c) => paymentOf(c).state !== "paid" },
@@ -51,7 +52,9 @@ function localPhone(value: string): string {
 export function matchesQuery(c: StaffCustomer, query: string): boolean {
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return true;
-  const text = [c.name, c.email, c.photo_email, c.student_id, c.program, c.whatsapp, c.pass_code, c.id].join("\n").toLowerCase();
+  const ref = c.booking?.ref_no ?? "";
+  if (ref && readRefNo(query) === ref) return true;
+  const text = [ref, c.name, c.email, c.photo_email, c.student_id, c.program, c.whatsapp, c.pass_code, c.id].join("\n").toLowerCase();
   const phone = localPhone(c.whatsapp);
   return words.every((word) => {
     if (text.includes(word)) return true;

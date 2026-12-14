@@ -52,6 +52,7 @@ function values(settings: Settings, customer: Customer, claim: Claim, baseUrl: s
     day: formatDay(claim.date),
     time: formatTime(claim.time),
     product: PRODUCT_NAME[claim.product],
+    ref: claim.ref_no,
     late_minutes: settings.late_minutes,
     reject_hold_hours: settings.reject_hold_hours,
     pass_link: `${baseUrl}/pass/${customer.pass_code}`,

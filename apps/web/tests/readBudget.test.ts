@@ -16,6 +16,7 @@ import {
   progress,
   register,
   saveOrder,
+  staffReserve,
   submitSlip,
 } from "@/lib/service";
 import {
@@ -232,6 +233,7 @@ describe("sheet reads for one action: the service call, then the cached read a r
 
   it("a staff progress step: 1 read", async () => {
     const mya = await signUp("Mya");
+    await staffReserve(mya.id, DAY, "08:30", STAFF, true);
     seconds(10);
     const reads = await readsDuring(async () => {
       await progress(mya.id, "arrive", STAFF);
@@ -273,6 +275,10 @@ describe("sheet reads for one action: the service call, then the cached read a r
       await submitSlip(id, jpeg());
       await loadSnapshot();
     });
+    spent.approve = await readsDuring(async () => {
+      await approveClaim(liveClaimOf((await loadSnapshot()).claims, id, Date.now())!.claim_id, STAFF);
+      await loadSnapshot();
+    });
     spent.arrive = await readsDuring(async () => {
       await progress(id, "arrive", STAFF);
       await loadSnapshot();
@@ -281,7 +287,7 @@ describe("sheet reads for one action: the service call, then the cached read a r
       await saveOrder(id, order, STAFF);
       await loadSnapshot();
     });
-    expect(spent).toEqual({ register: 1, book: 2, change: 2, slip: 2, arrive: 1, order: 1 });
+    expect(spent).toEqual({ register: 1, book: 2, change: 2, slip: 2, approve: 1, arrive: 1, order: 1 });
     sheet.after = null;
     await expectCacheIsTheSheet();
   });
@@ -388,6 +394,7 @@ describe("sheet reads for one request, through the real route handlers", () => {
 
   it("PATCH /api/staff/customers/[id] replies with the step or the order after 1 read", async () => {
     const mya = await signUp("Mya");
+    await staffReserve(mya.id, DAY, "08:30", STAFF, true);
     signedIn.email = STAFF;
     await warm();
     let body!: { customer: StaffCustomer };
@@ -404,7 +411,7 @@ describe("sheet reads for one request, through the real route handlers", () => {
     const saved = await readsDuring(async () => {
       body = await answer(await staffCustomerRoute(request("/x", { order }, "PATCH"), param(mya.id)));
     });
-    expect(body.customer.balance).toMatchObject({ due: 299 });
+    expect(body.customer.balance).toMatchObject({ due: 199 }); // 299 less the deposit
     expect(body.customer.balance_paid).toBe(199);
     expect(saved).toBe(1);
     await expectCacheIsTheSheet();

@@ -3,12 +3,13 @@
 
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { choiceImageUrl } from "./choices";
+import { earlyBirdOf, needsDeposit, type EarlyBird } from "./deposit";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, type Product, type ProductInfo } from "./products";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
 import type { Snapshot } from "./store";
-import { formatDay, formatTime, nowIso, parseIsoMs, slotStartMs } from "./time";
+import { formatDay, formatTime, nowIso, slotStartMs } from "./time";
 import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, Place, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
 
 const PUBLIC_KEYS = [
@@ -55,6 +56,8 @@ export type Booking = {
   hold_until: string;
   reject_reason: string;
   slip_id: string;
+  /** The reference number, e.g. "TS-482715". Empty until the deposit is accepted. */
+  ref_no: string;
   /** How the email about the decision this booking shows went. Empty when there is none. */
   email_status: EmailStatus;
   email_at: string;
@@ -90,6 +93,7 @@ function toBooking(claim: Claim | null, settings: Pick<Settings, "outdoor_open">
     hold_until: claim.hold_until,
     reject_reason: claim.reject_reason,
     slip_id: claim.slip_id,
+    ref_no: claim.status === "confirmed" ? claim.ref_no : "",
     email_status,
     email_at: email_status ? (claim.email_at ?? "") : "",
     reminder_status,
@@ -165,6 +169,7 @@ export type MyView = {
   product: ProductInfo;
   /** What students can book now: the studio session, and the outdoor one when it is open. */
   products: ProductInfo[];
+  early_bird: EarlyBird;
 };
 
 export function findByEmail(snap: Snapshot, email: string): Customer | null {
@@ -176,7 +181,7 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
   const start = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings), products: productsOnOffer(snap.settings) };
   const c = findByEmail(snap, email);
-  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null };
+  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs) };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const product = claim?.product ?? "studio";
   const base = { ...start, product: productInfo(snap.settings, product) };
@@ -199,6 +204,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
     status: deriveStatus(c, claim, nowMs),
     booking: forStudent(toBooking(claim, snap.settings)),
     estimate: computeBalance(pricesFor(snap.settings, product), startingOrder(snap.settings, c, product), claim?.status === "confirmed"),
+    early_bird: earlyBirdOf(snap.settings, claim, nowMs),
   };
 }
 
@@ -241,7 +247,7 @@ export type PassView = {
   event_name: string;
   name: string;
   status: Status;
-  booking: Pick<Booking, "product" | "product_label" | "product_note" | "date" | "time" | "day_label" | "time_label"> | null;
+  booking: Pick<Booking, "product" | "product_label" | "product_note" | "date" | "time" | "day_label" | "time_label" | "ref_no"> | null;
   late_minutes: number;
   /** Their queue number once they have checked in. */
   queue_no: number | null;
@@ -281,7 +287,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     event_name: snap.settings.event_name,
     name: c.name,
     status,
-    booking: b ? { product: b.product, product_label: b.product_label, product_note: b.product_note, date: b.date, time: b.time, day_label: b.day_label, time_label: b.time_label } : null,
+    booking: b ? { product: b.product, product_label: b.product_label, product_note: b.product_note, date: b.date, time: b.time, day_label: b.day_label, time_label: b.time_label, ref_no: b.ref_no } : null,
     late_minutes: snap.settings.late_minutes,
     queue_no: facts.queue_no,
     stations: live.map((s) => ({ name: s.name, kind: s.kind })),
@@ -302,7 +308,10 @@ export type StaffCustomer = Omit<Customer, "row"> &
   BoothFacts & {
     status: Status;
     booking: Booking | null;
+    /** Their deposit was sent by the Early Bird cut-off and has been accepted. */
     early_bird: boolean;
+    /** They cannot be checked in yet: their deposit is not in. */
+    needs_deposit: boolean;
     order: Order;
     balance: Balance;
   };
@@ -355,8 +364,6 @@ export function savedOrder(settings: Settings, c: Customer, product: Product = "
 
 export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: Station[] = liveStations(snap.stations)): StaffCustomer {
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
-  const cutoff = parseIsoMs(snap.settings.early_bird_cutoff);
-  const created = parseIsoMs(c.created_at);
   const order = savedOrder(snap.settings, c, claim?.product ?? "studio");
   const { row: _row, ...fields } = c;
   const status = deriveStatus(c, claim, nowMs);
@@ -365,7 +372,8 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     ...boothFacts(snap, c, status, live),
     status,
     booking: toBooking(claim, snap.settings),
-    early_bird: Number.isFinite(cutoff) && Number.isFinite(created) && created <= cutoff,
+    early_bird: earlyBirdOf(snap.settings, claim, nowMs).state === "yes",
+    needs_deposit: needsDeposit(c, claim),
     order,
     balance: computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, claim?.status === "confirmed"),
   };

@@ -59,6 +59,7 @@ function Row({ c, late, now, choices }: { c: StaffCustomer; late: boolean; now: 
               {c.status === "done" && (c.photo_email_sent_at ? <Pill tone="green">Photos sent</Pill> : <Pill tone="gold">Photos to send</Pill>)}
             </div>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--tasa-muted)]">
+              {c.booking?.ref_no && <span className="whitespace-nowrap font-semibold tabular-nums text-[var(--tasa-navy)]">{c.booking.ref_no}</span>}
               <span>{addOns.length ? addOns.join(" · ") : "Package only"}</span>
               <PhoneLinks number={c.whatsapp} />
               {reminder === "sent" && <span>Reminder sent{c.booking?.reminder_at ? ` ${clock(c.booking.reminder_at)}` : ""}</span>}

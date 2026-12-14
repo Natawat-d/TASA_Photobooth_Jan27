@@ -191,6 +191,11 @@ export function RegisterForm({ view }: { view: MyView }) {
         <button type="submit" className={`${btn.primary} w-full`}>
           {busy ? "Saving…" : c ? "Save my details" : "Register and pick a slot"}
         </button>
+        {!view.booking && (
+          <p className="text-center text-xs text-[var(--tasa-muted)]">
+            Registering does not book a slot. Next, pick a slot and pay the deposit: only then are you booked.
+          </p>
+        )}
       </fieldset>
     </form>
   );

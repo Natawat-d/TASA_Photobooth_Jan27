@@ -163,12 +163,15 @@ describe("staffView", () => {
     expect(view.customers[0].balance.due).toBe(359);
   });
 
-  it("flags early birds only when a cut-off is set", () => {
-    const early = { ...ann, created_at: "2027-01-05T12:00:00+07:00" };
-    const late = { ...ben, created_at: "2027-01-09T12:00:00+07:00" };
-    const withCutoff = staffView(snapshot({ customers: [early, late], settings: [{ key: "early_bird_cutoff", value: "2027-01-07T23:59:59+07:00" }] }), NOW);
-    expect(withCutoff.customers.map((c) => c.early_bird)).toEqual([true, false]);
-    expect(staffView(snapshot({ customers: [early] }), NOW).customers[0].early_bird).toBe(false);
+  it("flags early birds only when a cut-off is set, by when the deposit was sent", () => {
+    const settings = [{ key: "early_bird_cutoff", value: "2027-01-07T23:59:59+07:00" }];
+    const inTime = { ...confirmed(ben, "08:30", 2), deposit_at: "2027-01-07T23:50:00+07:00" };
+    const tooLate = { ...confirmed(ann, "08:45", 3), deposit_at: "2027-01-08T00:10:00+07:00" };
+    const early = (claims: Claim[], rows = settings) =>
+      staffView(snapshot({ customers: [ann, ben], claims, settings: rows }), NOW).customers.map((c) => c.early_bird);
+    expect(early([inTime, tooLate])).toEqual([false, true]);
+    expect(early([])).toEqual([false, false]); // registered in time, nothing paid
+    expect(early([inTime], [])).toEqual([false, false]);
   });
 
   it("shows who holds each slot, and counts the slips waiting to be checked", () => {

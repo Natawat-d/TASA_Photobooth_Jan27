@@ -92,7 +92,7 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
       <Steps current={2} />
       <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">Pick your time slot</h1>
       <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-        The slot is held for {s.hold_minutes} minutes while you pay the {baht(product.deposit)} deposit.
+        The slot is held for {s.hold_minutes} minutes while you pay the {baht(product.deposit)} deposit. If you do not pay, it goes back to everyone.
       </p>
 
       {slots.products.length > 1 && (

@@ -1,24 +1,30 @@
 import Link from "next/link";
 import { Poster } from "@/components/Poster";
+import { EarlyBirdNote } from "@/components/student/EarlyBirdNote";
 import { SignOutButton } from "@/components/SignOutButton";
 import { BrandHeader, Card, Eyebrow, Notice, Shell, btn } from "@/components/ui";
+import { earlyBirdOf } from "@/lib/deposit";
 import { baht } from "@/lib/labels";
 import { depositWords, productsOnOffer } from "@/lib/products";
 import { getViewer, pageSnapshot } from "@/lib/session";
-import { publicSettings } from "@/lib/view";
+import { myView, publicSettings } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const viewer = await getViewer();
-  const settings = (await pageSnapshot()).settings;
+  const snap = await pageSnapshot();
+  const settings = snap.settings;
+  const now = Date.now();
+  // Someone who has already paid reads what they get, not that they should pay.
+  const early = viewer && !viewer.staffLogin ? myView(snap, viewer.email, now).early_bird : earlyBirdOf(settings, null, now);
   const s = publicSettings(settings);
   const products = productsOnOffer(settings);
   const steps = [
     ["Sign in and register", "Use your Google account, then tell us where to send your photos."],
     ["Pick a time slot", products.length > 1 ? "Choose the studio or the outdoor session, then any free time on the booth days." : "Choose any free time on the booth days."],
-    [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes.`],
-    ["Show your pass", "We confirm by email. Show your QR pass at the booth and pay the rest there."],
+    [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes. Without the deposit there is no booking.`],
+    ["Get your reference number", "We check your slip, then email you the number. At the booth, tell the staff the number or show your QR code, and pay the rest there."],
   ];
   const action = {
     href: viewer?.staffLogin ? "/staff" : viewer ? "/me" : "/signin",
@@ -52,6 +58,8 @@ export default async function Home() {
         <Link href={action.href} className={`${btn.primary} mt-6 w-full`}>
           {action.label}
         </Link>
+
+        {s.registration_open && <EarlyBirdNote early={early} className="mt-4" />}
 
         <Poster className="mt-6" />
 

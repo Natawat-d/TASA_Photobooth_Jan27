@@ -24,6 +24,14 @@ const details = (name: string) => ({
   notes: "",
 });
 const signUp = (name: string) => register(`${name.toLowerCase()}@example.com`, details(name));
+/** Someone with a paid slot of their own: nobody who registered online is checked in without one. */
+async function paidUp(name: string) {
+  const c = await signUp(name);
+  const time = `13:${String(sheet.tabs.get(TABS.slots)!.length).padStart(2, "0")}`;
+  sheet.addRow(TABS.slots, [DAY, time, "yes"]);
+  await staffReserve(c.id, DAY, time, STAFF, true);
+  return c;
+}
 const minutes = (n: number) => vi.setSystemTime(new Date(Date.now() + n * 60_000));
 
 async function codeOf(p: Promise<unknown>): Promise<string> {
@@ -111,7 +119,7 @@ describe("where a customer is noted to be", () => {
   beforeEach(sixStations);
 
   it("is the first station after check-in once they check in", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     expect(await stationOf(ann.id)).toBe("");
     await progress(ann.id, "arrive", STAFF);
     expect(await stationOf(ann.id)).toBe("s-gown");
@@ -120,7 +128,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("moves on one station at a time, and back", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     minutes(3);
     const moved = await moveCustomer(ann.id, "next", STAFF);
@@ -133,7 +141,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("refuses a move there is none of, and changes nothing", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     expect(await codeOf(moveCustomer(ann.id, "next", STAFF))).toBe("no_move"); // not checked in
     await progress(ann.id, "arrive", STAFF);
     expect(await codeOf(moveCustomer(ann.id, "back", STAFF))).toBe("no_move"); // undo the check-in instead
@@ -145,7 +153,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("refuses a move pressed on a screen that still shows the station they have left", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF); // at Gown
     await moveCustomer(ann.id, "next", STAFF, "s-gown"); // one phone sends them on to Props
     expect(await codeOf(moveCustomer(ann.id, "next", STAFF, "s-gown"))).toBe("moved"); // a second phone, not updated yet
@@ -157,7 +165,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("does not send someone past check-out from a screen that still shows them before the camera", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await moveCustomer(ann.id, "next", STAFF, "s-gown");
     await progress(ann.id, "start", STAFF);
@@ -168,7 +176,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("takes Finished as the place a button was on, like any station", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "done", STAFF);
     await moveCustomer(ann.id, "next", STAFF, "s-print");
     await moveCustomer(ann.id, "next", STAFF, "s-out");
@@ -179,17 +187,17 @@ describe("where a customer is noted to be", () => {
   });
 
   it("is the camera when their shoot starts, wherever they were waiting", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await progress(ann.id, "start", STAFF);
     expect(await stationOf(ann.id)).toBe("s-cam");
-    const ben = await signUp("Ben");
+    const ben = await paidUp("Ben");
     await progress(ben.id, "start", STAFF); // straight to the camera, no check-in pressed
     expect(await stationOf(ben.id)).toBe("s-cam");
   });
 
   it("is the station after the camera when the shoot is done, and finished after the last one", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await progress(ann.id, "start", STAFF);
     await progress(ann.id, "done", STAFF);
@@ -204,7 +212,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("goes back to the camera when Done or Start is undone, and is cleared when the check-in is undone", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await moveCustomer(ann.id, "next", STAFF);
     await progress(ann.id, "start", STAFF);
@@ -221,7 +229,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("leaves someone where they are when Arrived is pressed a second time", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await moveCustomer(ann.id, "next", STAFF);
     await progress(ann.id, "arrive", STAFF);
@@ -229,7 +237,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("starts a second visit from the top: a station left from before does not carry over", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await moveCustomer(ann.id, "next", STAFF);
     await moveCustomer(ann.id, "next", STAFF);
@@ -239,7 +247,7 @@ describe("where a customer is noted to be", () => {
   });
 
   it("costs one read of the sheet and one write to move someone", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     const reads = sheet.reads;
     const writes = sheet.writes;
@@ -269,7 +277,7 @@ describe("saving props and pose at the station", () => {
 
   it("sends them on to the next station when staff ask for that, in the same write", async () => {
     const hat = await addChoice({ kind: "prop", name: "Hat" }, STAFF);
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await moveCustomer(ann.id, "next", STAFF); // at Props
     const writes = sheet.writes;
@@ -281,7 +289,7 @@ describe("saving props and pose at the station", () => {
 
   it("only saves when staff did not ask to send them on", async () => {
     const hat = await addChoice({ kind: "prop", name: "Hat" }, STAFF);
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await moveCustomer(ann.id, "next", STAFF);
     await setPicks(ann.id, [hat.id], { self: false });
@@ -290,11 +298,11 @@ describe("saving props and pose at the station", () => {
 
   it("moves nobody who is not at the props station", async () => {
     const hat = await addChoice({ kind: "prop", name: "Hat" }, STAFF);
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF); // at Gown
     await setPicks(ann.id, [hat.id], { self: false, advance: true });
     expect(await stationOf(ann.id)).toBe("s-gown");
-    const ben = await signUp("Ben"); // not here yet
+    const ben = await paidUp("Ben"); // not here yet
     await setPicks(ben.id, [hat.id], { self: false, advance: true });
     expect(await stationOf(ben.id)).toBe("");
   });
@@ -390,7 +398,7 @@ describe("editing the stations", () => {
   });
 
   it("will not remove a station while someone is at it today", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF); // at Props & pose
     expect(await codeOf(updateStation("ST-choose", { active: false }, STAFF))).toBe("in_use");
     await moveCustomer(ann.id, "next", STAFF);
@@ -399,7 +407,7 @@ describe("editing the stations", () => {
   });
 
   it("is not held up by someone left at a station on an earlier day", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     vi.setSystemTime(new Date("2027-01-21T08:20:00+07:00"));
     await updateStation("ST-choose", { active: false }, STAFF);
@@ -422,7 +430,7 @@ describe("editing the stations", () => {
   });
 
   it("keeps people where they are when a station is renamed or moved", async () => {
-    const ann = await signUp("Ann");
+    const ann = await paidUp("Ann");
     await progress(ann.id, "arrive", STAFF);
     await updateStation("ST-choose", { name: "Props table" }, STAFF);
     await addStation({ name: "Gown", after: "ST-checkin" }, STAFF);

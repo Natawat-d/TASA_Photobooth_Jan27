@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChoicePicker, PicksLine } from "@/components/booth/ChoicePicker";
 import { QueueNumber } from "@/components/booth/QueueNumber";
@@ -8,11 +9,12 @@ import { Eyebrow, Notice, SlotPanel, StatusPill, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { MAX_PICKS } from "@/lib/choices";
 import type { PassView } from "@/lib/view";
+import { RefNumber } from "./RefNumber";
 
 const POLL_MS = 20_000;
 
 const LINE: Partial<Record<PassView["status"], string>> = {
-  registered: "No slot booked yet.",
+  registered: "Not booked: no slot and no deposit yet.",
   slot_held: "Deposit not paid yet — this slot is not confirmed.",
   slip_submitted: "Slip being checked — this slot is not confirmed yet.",
   slip_rejected: "Slip rejected — this slot is not confirmed.",
@@ -54,6 +56,7 @@ function StationSteps({ pass }: { pass: PassView }) {
 }
 
 export function PassLive({ code, initial, qr }: { code: string; initial: PassView; qr: string }) {
+  const router = useRouter();
   const [pass, setPass] = useState(initial);
   // What is ticked on this screen. Null until the customer touches the list: until then the
   // list follows what is saved, so a change made by staff at the booth shows up here too.
@@ -78,6 +81,14 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
       document.removeEventListener("visibilitychange", load);
     };
   }, [code]);
+
+  // The QR code is drawn on the server: when the reference number arrives or goes while this
+  // page is open, ask for the page again so that the code matches it.
+  const refNo = pass.booking?.ref_no ?? "";
+  const drawnFor = initial.booking?.ref_no ?? "";
+  useEffect(() => {
+    if (refNo !== drawnFor) router.refresh();
+  }, [refNo, drawnFor, router]);
 
   const picks = draft ?? pass.picks;
   const changed = draft !== null && !sameList(draft, pass.picks);
@@ -183,10 +194,15 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
 
         {!finished && (
           <div>
+            {refNo && (
+              <div className="mb-2">
+                <RefNumber value={refNo} />
+              </div>
+            )}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={qr} alt="QR code for TASA staff to scan" width={atBooth ? 140 : 240} height={atBooth ? 140 : 240} className="mx-auto rounded-lg" />
             <p className="mt-2 text-center text-xs text-[var(--tasa-muted)]">
-              Show this screen to TASA staff.
+              {refNo ? "Tell TASA staff this number, or show them this code." : "Show this screen to TASA staff."}
               {confirmed && ` If you are more than ${pass.late_minutes} minutes late, your slot may be given to someone else.`}
             </p>
           </div>

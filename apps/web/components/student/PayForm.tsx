@@ -10,6 +10,7 @@ import { dataUrlBytes, shrinkToJpeg } from "@/lib/shrink";
 import { countdown } from "@/lib/time";
 import type { MyView } from "@/lib/view";
 import { useServerNow } from "../useServerNow";
+import { EarlyBirdNote } from "./EarlyBirdNote";
 import { Steps } from "./Steps";
 
 /** The page stops offering the upload this long before the hold really ends, so a slip sent at the last second still arrives in time. */
@@ -89,6 +90,8 @@ export function PayForm({ view }: { view: MyView }) {
           {b.product_note && <strong className="mr-1">{b.product_note}.</strong>}
           {held ? "Upload your slip before the time runs out." : "You already uploaded a slip. You can replace it below."}
         </SlotPanel>
+
+        <EarlyBirdNote early={view.early_bird} />
 
         {b.reject_reason && (
           <Notice tone="warn">
