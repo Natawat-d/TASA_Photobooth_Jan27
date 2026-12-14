@@ -89,7 +89,9 @@ console do not need the sheet.
   PromptPay QR. **The amounts in the pictures are examples.** The real amounts come from the
   Settings tab of the sheet, and the site always shows the real ones.
 - In the practice copy both sessions are open, and the outdoor session costs 399 ฿ with a
-  200 ฿ deposit. These are examples too. While the outdoor session is closed (see
+  200 ฿ deposit. These are examples too. Only the picture of the home page was taken with
+  the hand-over prices (599 ฿ and 150 ฿), so that it agrees with the poster on it. While the
+  outdoor session is closed (see
   [The outdoor session](#the-outdoor-session)), students see no choice of session, and the
   pages show one price and one deposit.
 - Emails were switched off in the practice copy, so some pictures say "test mode". On the
@@ -136,20 +138,23 @@ student needs a Google account and a phone or a computer.
 
 ### What a student needs to know
 
-- **Price and deposit:** the home page shows the price of each session, the deposit, the
-  add-ons and what each session includes.
+- **Price and deposit:** the home page shows the poster, the price of each session, the
+  deposit, the add-ons and what each session includes. The poster is there for everyone,
+  signed in or not. Tap it to open it full size and zoom in.
 - **Dates and times:** the slot page shows every day and every free time. Slots are 20
   minutes apart.
 - **One slot each:** a student has one slot at a time, in the studio or outdoor, not both.
-- **Place and opening hours of the booth:** these are not on the site. Tell students
+- **Place and opening hours of the booth:** the poster on the home page gives the days and
+  the place. The opening hours are not on the site. Tell students
   yourself (see [Decide as a team](#decide-as-a-team-before-the-event)).
 
 ### Sign in and register
 
-1. Open https://tasa-photobooth.vercel.app. The page shows each session with its price, the
-   add-on prices and **How it works**.
+1. Open https://tasa-photobooth.vercel.app. The page shows the **Sign in to register**
+   button, the poster, each session with its price and the add-on prices. Further down is
+   **How it works**.
 
-   <img src="img/s01-home.png" alt="The home page: the Studio session and the Outdoor session with their prices, the add-on prices, the Sign in to register button and How it works" width="300">
+   <img src="img/s01-home.png" alt="The top of the home page: the Sign in to register button, the event poster with the line Tap the poster to see it full size, then the Studio session and the Outdoor session with their prices, the add-on prices and the Sign in to register button again" width="300">
 
 2. Press **Sign in to register**.
 3. Press **Sign in with Google** and choose your Google account.
@@ -1397,8 +1402,8 @@ The site does not decide these. Agree on them and tell every staff member:
   is a public page.
 - **Wrong amount:** what to do with a slip that shows more than the deposit, or the deposit
   of the other session.
-- **Place and hours:** where the booth is and when it opens each day. Tell students; the site
-  does not show it.
+- **Place and hours:** where the booth is and when it opens each day. The poster on the home
+  page gives the days and the place. The opening hours are not on the site: tell students.
 - **Extras:** how long one unit of **Extra time** is and what it costs (`price_extra_time`
   is 0). External prints cost 50 ฿ each, as on the poster.
 - **People:** who checks slips and how often; who makes the customers' photo folders, sends
@@ -1440,7 +1445,9 @@ Do these in order:
    on **Schedule** for slots that already have a name before you change anything.
 4. **Contact:** fill in `contact`, for example the TASA WhatsApp or LINE.
 5. **Prices:** check the prices and the deposits of both sessions on the home page against
-   the poster.
+   the poster, which is on the same page. The poster is a picture: it does not change when
+   you change a price in the sheet. To put up another poster, ask the person who maintains
+   the code (see *Change the poster* in the repository's README).
 6. **Outdoor session:** it is open at 599 ฿ with a 150 ฿ deposit. Check the deposit, and
    check that the outdoor crew can shoot at every outdoor time in the Slots tab
    ([The outdoor session](#the-outdoor-session)). To stop offering it, type `no` in

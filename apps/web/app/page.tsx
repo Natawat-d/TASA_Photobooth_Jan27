@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Poster } from "@/components/Poster";
 import { SignOutButton } from "@/components/SignOutButton";
 import { BrandHeader, Card, Eyebrow, Notice, Shell, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
@@ -19,6 +20,10 @@ export default async function Home() {
     [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes.`],
     ["Show your pass", "We confirm by email. Show your QR pass at the booth and pay the rest there."],
   ];
+  const action = {
+    href: viewer?.staffLogin ? "/staff" : viewer ? "/me" : "/signin",
+    label: viewer?.staffLogin ? "Open the staff console" : viewer ? "Go to my booking" : s.registration_open ? "Sign in to register" : "Sign in",
+  };
   return (
     <>
       <BrandHeader>{viewer && <SignOutButton />}</BrandHeader>
@@ -43,6 +48,13 @@ export default async function Home() {
           </Notice>
         )}
 
+        {/* The button comes before the poster so that nobody has to scroll past the poster to reach it. */}
+        <Link href={action.href} className={`${btn.primary} mt-6 w-full`}>
+          {action.label}
+        </Link>
+
+        <Poster className="mt-6" />
+
         <Card className="mt-6">
           <div className="space-y-4">
             {products.map((p) => (
@@ -66,8 +78,8 @@ export default async function Home() {
               <span className="block text-base font-bold text-[var(--tasa-navy)]">{baht(s.price_extra_print)}</span>Extra print
             </li>
           </ul>
-          <Link href={viewer?.staffLogin ? "/staff" : viewer ? "/me" : "/signin"} className={`${btn.primary} mt-5 w-full`}>
-            {viewer?.staffLogin ? "Open the staff console" : viewer ? "Go to my booking" : s.registration_open ? "Sign in to register" : "Sign in"}
+          <Link href={action.href} className={`${btn.primary} mt-5 w-full`}>
+            {action.label}
           </Link>
         </Card>
 

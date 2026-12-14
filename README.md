@@ -306,7 +306,9 @@ load) and have to try again.
 1. Slots tab: the real dates and times of both sessions. Check them on the **Schedule** page.
 2. Settings tab: prices, package description, PromptPay name and QR, contact. For the
    outdoor session: `outdoor_price`, `outdoor_deposit`, `outdoor_description`, then
-   `outdoor_open` set to `yes` (or left at `no` if you do not offer it).
+   `outdoor_open` set to `yes` (or left at `no` if you do not offer it). The home page also
+   shows the poster, which is a picture and does not follow the sheet: check that the two
+   agree, and [change the poster](#change-the-poster) if they do not.
 3. Staff tab: every staff member's Google account. Check that the staff username and
    password open `/staff`, and that only the team has them.
 4. **Stations** tab of the staff console: the stations the booth will have, in order.
@@ -437,6 +439,30 @@ Staff. They stop nobody,
 and the site's own writes are not affected. Their descriptions start with `TASA site:`,
 which is how the script knows not to add them twice. A sheet set up with an older version
 has none: run the command once more to add them.
+
+### Change the poster
+
+The home page shows the event poster to everyone, signed in or not, between the first
+button and the prices. Tapping it opens the full-size picture. The poster is the file
+`apps/web/public/poster.jpg`. To put up another one:
+
+1. Save the new poster as a JPEG about 1,600 pixels wide and under 1.5 MB, and put it in
+   place of `apps/web/public/poster.jpg`. From a PDF:
+
+   ```bash
+   pdftoppm -r 200 -f 1 -l 1 -jpeg -jpegopt quality=85,progressive=y poster.pdf poster
+   mv poster-1.jpg apps/web/public/poster.jpg
+   ```
+
+2. In `apps/web/components/Poster.tsx`, rewrite `POSTER_TEXT` to say what the new poster
+   says. It is read out to people who cannot see the picture.
+3. Run `npm test` in `apps/web` (it checks the file's type, weight and width), then
+   [deploy](#deploy).
+
+The poster is a picture, so it does not change when a price changes in the Settings tab.
+It is also in this public repository: use only a poster the people in it agreed to show.
+To take the poster off the page, remove the line `<Poster className="mt-6" />` from
+`apps/web/app/page.tsx`.
 
 ### Rebuilding the manual's PDF
 
