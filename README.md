@@ -249,17 +249,28 @@ the order again never wipes a transfer. The columns in **Customers**: `pay_slip_
 `pay_decided_at` and `paid_transfer`. The picture is a row in **Slips** whose `slip_id` starts
 with `P-` and whose `claim_id` is `order`.
 
-**Rounds (coming again).** A person can come more than once. Staff press **Next round…** on a
-card whose shoot is done and whose order is settled (saved, nothing owed, no slip waiting).
-That adds a new row to **Customers** for the same person: `round` is 2 (3, …) and `round_of`
-holds the id of their first row; it gets a new pass code, is checked in at once with a new
-queue number, and starts a new order at the package price. First rows leave `round` empty or
-1. The site reads rows that share an email as one person: sign-in and the booking page go to
-the latest round, and a second registration row without `round_of` is still ignored. If two
-staff press at once, the first row for that round counts. **Reset status…** on a card clears
-check-in, shoot, station and No-show at once (money and the queue line stay). The booking page
-also shows where the person is while at the booth (queue number, station, minutes left at the
-camera).
+**Sessions (coming again).** On screen each visit is a **session** (in the sheet: `round`).
+A session is not a new customer: it is one more row in **Customers** for the same person,
+with `round` 2 (3, …) and `round_of` holding the id of their first row, a pass code of its own,
+and its own booking, deposit, queue number, order and payment. First rows leave `round` empty
+or 1. The customer books another session from their page (**Book another session**, not
+checked in: they pick a time and pay its deposit), or staff press **New session…** on a card at
+the booth (checked in at once). Either way the session before must be done and settled (order
+saved, nothing owed, no slip waiting). Sign-in, the booking page and an open pass follow the
+latest session; a second registration row without `round_of` is still ignored, and if the same
+session is started twice at once the first row counts. **Reset status…** clears check-in,
+shoot, station, no-show, the saved order and the cash typed in; a slip the customer attached
+(`pay_*`, `paid_transfer`) stays. Resets and new sessions are written to the **Log** tab (`at`,
+`actor`, `customer_id`, `name`, `round`, `action`, `before`), which the site never reads.
+
+**Staff-given slots.** A slot staff give without "The deposit is already paid" is confirmed
+with no deposit time (`deposit_at` empty): booked like a walk-in, full price at the booth, no
+Early Bird, nothing to run out. Everywhere, a deposit counts as paid only when the booking is
+confirmed **and** has a `deposit_at`.
+
+**Paying on the phone.** Whatever is owed for a saved order (at the **Payment** station before
+the shoot, or extras at **Photo printing**) appears on the customer's booking page with the
+PromptPay QR and the slip upload; staff approve the slip on the Slips tab or the card.
 
 **Two sessions.** A slot belongs to the studio session or to the outdoor session (the
 `product` column of the Slots tab), and each session has its own price and deposit. The

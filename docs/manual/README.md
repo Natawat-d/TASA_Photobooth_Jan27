@@ -125,10 +125,17 @@ console do not need the sheet.
      stays theirs for 24 hours so they can upload a new slip.
 5. On booth day, 20 to 45 minutes before the slot, the student gets a reminder email with
    the link to their pass.
-6. The student tells staff the reference number, or shows the QR code. Staff press
-   **Arrived**: the student gets a queue number and goes to the first station. Staff send them
-   on from station to station (at hand-over: props and pose, photo, check out), press **Start
-   shoot** and **Done** at the camera, and record what the student bought and paid.
+6. At **Register** the student tells staff the reference number, or shows the QR code. Staff
+   press **Arrived**: the student gets a queue number. The stations at hand-over:
+   **Register** → **Payment** → **Waiting area** → **Photo area** → **Photo printing**.
+   - **Payment:** staff save the order (**Order & payment**, **Save order**) and the student
+     pays all of it before the shoot, on their own phone: the amount, the PromptPay QR and the
+     place to attach the slip appear on their booking page. Staff approve the slip.
+   - **Waiting area:** they wait for their number.
+   - **Photo area:** staff press **Start shoot** and **Done** at the camera.
+   - **Photo printing:** staff print, send the link to the photos, and add anything else the
+     student wants (more prints, a frame). The extra shows on the student's phone to pay the
+     same way.
 7. After the shoot, staff send the link to the photos by email. The person's row then shows
    **Photos sent**.
 
@@ -300,29 +307,41 @@ number, the station you are at and the next one, and at the camera **Photo · 8 
 
 <img src="img/s16-at-the-camera.png" alt="The booking page during the shoot: queue number 01, Your turn at the camera, Photo with 10 min left, and the line Smile! This page updates by itself, above the details and the amount to pay at the booth" width="300">
 
-**Coming back for another round.** If you want another shoot later (for example with your
-family), tell the staff. Once the first round is paid, they start **Round 2** for you: a new
-queue number and a new order. Your booking page then says **Round 2** next to your name.
+### Book another session
 
-<img src="img/s17-round-2.png" alt="The booking page in a second round: Hi Dao with a Round 2 mark, queue number 02, You are at Props and pose, Next: Photo" width="300">
+Want another shoot later, for example in the evening or with your family? Each shoot is a
+**session**, with its own time slot, deposit, queue number, order and payment.
+
+1. When your session is done and paid, your booking page shows **Your sessions** and the
+   button **Book another session**.
+2. Press it, then **Yes, book session 2**.
+3. Your page now says **Session 2** next to your name. Pick a time and pay its deposit, as the
+   first time, then come at that time.
+
+<img src="img/s19-book-another-session.png" alt="The booking page after a paid session: the Your sessions box with the button Book another session" width="300">
+
+<img src="img/s17-session-2.png" alt="The booking page for session 2: Hi Dao with a Session 2 mark, Pick your time slot, and Your sessions listing Session 1 Done, Paid 379 baht, and Session 2 No slot" width="300">
+
+Staff can also start your next session at the booth. Your booking page and your open pass then
+move to the new session by themselves.
 
 ### Pay for your order at the booth
 
-When TASA staff save your order at the booth (for example a frame or an extra print), your
-booking page shows **Your order, as saved at the booth** instead of the estimate, and at the
-top **Payment for your order** with what is **Still to pay**. Your pass says it too.
+At the **Payment** station, TASA staff save your order. Your booking page then shows
+**Payment** with what is **Still to pay**, the PromptPay QR and the place to attach your slip,
+right there on your phone. Your pass says it too. Each session is paid on its own.
 
-<img src="img/s15-order-owed.png" alt="The top of the booking page: Payment for your order, Still to pay 229 baht, the line that staff saved the order, and the button Pay 229 baht by PromptPay, above the confirmed slot" width="300">
+<img src="img/s18-pay-on-phone.png" alt="The booking page with a payment due: Still to pay 379 baht, Step 1 Pay by PromptPay with the QR code, Step 2 Upload your slip with Choose a picture and Send my slip, and the order below: Package 299, Luxury frames 80" width="300">
 
-You can pay the staff at the booth, or by PromptPay:
-
-1. Press **Pay … ฿ by PromptPay**.
-2. Pay the amount shown with your banking app, by the QR code, and check the account name.
-3. Press **Choose a picture**, choose the screenshot of the slip, and press **Send my slip**.
+1. Under **Step 1 · Pay by PromptPay**, pay the amount shown with your banking app, by the QR
+   code, and check the account name.
+2. Under **Step 2**, press **Choose a picture**, choose the screenshot of the slip, and press
+   **Send my slip**.
 
 Your booking page then says **Slip received — being checked**. When TASA accepts it, it says
-**Paid in full ✓**. If the slip is not accepted, the page says why: press **Upload a new
-slip** and send the right one. No email is sent about this slip: look at your booking page.
+**Paid in full ✓**. If the slip is not accepted, the page says why: attach the right one in the
+same place. If you add something later at **Photo printing** (more prints, a frame), the extra
+appears the same way. No email is sent about these slips: look at your booking page.
 
 ### If the slip is rejected
 
@@ -607,16 +626,18 @@ slip too many times.
 1. Find the person in **Customers** and open the card. If they are not there, add them first
    ([Add a walk-in](#add-a-walk-in)).
 2. Press **Give a slot**, and choose the **Session**, the **Day** and a **Free time**.
-3. If you have seen that the deposit is paid, tick **The deposit is already paid — confirm the
-   slot now.** If you leave it empty, the slot is held for 24 hours while they pay on the
-   site.
+3. If you have seen that the deposit is paid, tick **The deposit is already paid.** Either way
+   the slot is theirs at once. Left empty, it is booked with **no deposit**, like a walk-in:
+   they pay everything at the booth, there is no Early Bird, and nothing runs out. Their booking
+   page says **Booked by TASA · no deposit**.
 4. Press **Put in this slot**.
 
    <img src="img/t10-give-slot.png" alt="The Give a slot box on a walk-in's card: Session, Day, Free time, the ticked box The deposit is already paid — confirm the slot now, and the Put in this slot button" width="760">
 
-**Careful:** tick the box only when the deposit is really paid. A ticked box makes the booking
-**Confirmed** with **✓ Deposited**, and the deposit of that session is taken off the amount to
-collect at the booth.
+**Careful:** tick the box only when the deposit is really paid. A ticked box shows **✓ Deposited**,
+and the deposit of that session is taken off the amount to collect at the booth.
+
+<img src="img/s20-staff-slot-no-deposit.png" alt="A student's booking page for a slot staff gave without the deposit: Your slot, Booked by TASA, no deposit, the reference number and QR code, and To pay at the booth 299 baht" width="300">
 
 The person now has a reference number: it is on the card. The site sends no email when you give
 a slot, so tell them the number yourself.
@@ -1122,32 +1143,33 @@ is still owed.
 - **Undo** steps back once: it removes the last step (**No-show**, **Done**, **Start shoot**
   or **Arrived**).
 - **Reset status…** (on the full card and in the station window) puts the person back to
-  **not checked in** in one press: check-in, shoot, station and No-show are cleared. Press
-  **Yes, reset** to confirm, or **Keep**. Their queue number for the day, their order and what
-  they paid stay. Use it for a mistake, or after a practice run.
+  **not checked in** in one press: check-in, shoot, station, No-show, **the order and the cash
+  typed in** are cleared, so that session is paid again. A slip the customer attached stays,
+  with what it paid. Their queue number for the day stays. Press **Yes, reset**, or **Keep**.
+  Every reset is written to the **Log** tab with what was there before.
 
-  <img src="img/t29-reset-status.png" alt="A card in round 2 with the box Put Dao Meesuk back to not checked in? and the buttons Yes, reset and Keep" width="760">
+  <img src="img/t29-reset-status.png" alt="A Session 2 card with the box Put Dao Meesuk back to not checked in? Their check-in, shoot, station, order and cash paid are cleared, and the buttons Yes, reset and Keep" width="760">
 
-### Another round for the same person
+### Another session for the same person
 
-A customer can come more than once, for example a second shoot with their family. Each visit is
-a **round** with its own queue number, order and payment.
+A customer can come more than once: each shoot is a **session**, with its own time slot,
+deposit, queue number, order and payment. It is not a new customer: in **Customers** their
+sessions sit together, marked **Session 2**, **Session 3**. Customers can book another session
+themselves ([Book another session](#book-another-session)); staff can start one at the booth:
 
-1. Finish round 1 as usual: **Done**, then **Order & payment** and **Save order**, and take the
-   money, or approve their slip for the order
-   ([Check a slip for the order](#check-a-slip-for-the-order)).
-2. Open their card and press **Next round…**. It is grey until round 1 is settled (order saved,
-   nothing owed, no slip waiting); a line under it says what is missing.
-3. Press **Yes, start round 2**. A second card appears with **Round 2**: the person is checked in
-   at once with a new queue number and goes to the first station. The order starts again at the
-   package price, with nothing paid.
+1. The session before must be done and paid: order saved, nothing owed, no slip waiting.
+2. Open their card and press **New session…**. It is grey until the session before is paid; a
+   line under it says what is missing.
+3. Press **Yes, start session 2**. A **Session 2** card appears under the first: the person is
+   checked in at once with a new queue number. Its order starts again at the package price.
 
-<img src="img/t28-next-round.png" alt="A done card whose order is paid, with the box Start round 2 for Dao Meesuk? and the buttons Yes, start round 2 and Not now" width="760">
+<img src="img/t28-new-session.png" alt="A Session 2 card with the box Start session 3 for Dao Meesuk? and the buttons Yes, start session 3 and Not now" width="760">
 
-- Round 1 stays as it was. Its card says the person is already in round 2.
-- Their booking page and the email they sign in with follow the latest round; their pass link
-  from round 1 keeps showing round 1.
-- Both rounds count in the day's takings, and each round has its own photo email.
+- Each session's order and payment are its own: a frame added to session 2 changes neither
+  session 1 nor session 3.
+- The customer's booking page and pass move to the newest session by themselves.
+- All sessions count in the day's takings, and each has its own photo email.
+- Each new session is written to the **Log** tab.
 - Students are told that if they are more than 10 minutes late, their slot may be given to
   someone else. The site only shows the **Late** mark; what staff then do is a
   [team decision](#decide-as-a-team-before-the-event).
@@ -1320,12 +1342,13 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Settings** | Prices, PromptPay details, email texts, open or closed. Columns: `key`, `value`, `description`. | You |
 | **Slots** | One row per time slot. Columns: `date`, `time`, `open`, `product`. | You |
 | **Staff** | The Google accounts allowed into the staff console. Columns: `email`, `name`. | You |
-| **Customers** | One row per person, and one more for each extra round they come for (`round`, `round_of`). | Only the site |
+| **Customers** | One row per person, and one more for each extra session they come for (`round` is the session number, `round_of` the first row). | Only the site |
 | **Bookings** | One row per slot booking, with its status. | Only the site |
 | **Slips** | The payment slip pictures, stored as text. | Only the site |
 | **Choices** | The props and poses, with their pictures stored as text. | Only the site (use the **Props** tab of the staff console) |
 | **Queue** | One line per person per booth day: the order of the queue numbers. | Only the site |
 | **Stations** | The stations of the booth day and their order. | Only the site (use **Edit stations**) |
+| **Log** | One line per reset and per new session: when, who, and what was there before. | Only the site |
 
 After an edit, check the result on the site ([When changes show](#when-changes-show)).
 
@@ -1608,8 +1631,9 @@ The site does not decide these. Agree on them and tell every staff member:
 - `contact` is empty.
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and
   `outdoor_shoot_minutes` is 20.
-- The stations are the four the site starts with: **Check in**, **Props & pose**, **Photo**,
-  **Check out**. No props or poses have been added yet.
+- The stations (set on 15 December): **Register**, **Payment**, **Waiting area**, **Photo
+  area**, **Photo printing**. **Props & pose** is switched off; **Edit stations** can bring it
+  back. No props or poses have been added.
 - The queue board is on and shows numbers only: `board_open` is `yes`, `board_names` is `no`.
 - The **Staff** tab is empty: only the staff username and password open the staff console.
 - The **Slots** tab holds 92 slots on the two booth days, 16 and 17 December 2026: 23 a day
@@ -1693,9 +1717,9 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | A student says they registered and have no reference number | Registering gives none. The number comes when the deposit is approved. | Look at the card: if it says **Slip to check**, check the slip. If it says **No slot** or **Waiting for deposit**, they have not paid: they can pick a slot and pay, or come without a slot and pay everything at the booth. |
 | A student asks why they are not Early Bird | They registered in time, but the deposit was sent later or not at all; or the slip is not approved yet. | [Early Bird](#early-bird). |
 | "This slip was replaced or decided a moment ago. Please look again." | The customer sent a new slip for the order, or another staff member decided on it. | Press **↻**, then check the slip that is there now. |
-| "Settle round 1 first: save …'s order, then take the money or approve their slip." | **Next round** needs the round before to be paid. | Save the order and take the money, or approve their slip. Then press **Next round…** again. |
-| "… is already in a later round. Open that card." | Someone pressed **Next round** on an older card. | Search for the name: the card marked **Round 2** (or higher) is the current one. |
-| "… has not finished this round yet. Press Done first." | **Next round** is only for someone whose shoot is done. | Press **Done** first. |
+| "Session 1 must be paid first: save …'s order, then approve their slip or take the money." | A new session needs the one before to be paid. | Save the order and approve their slip, or take the money. Then press **New session…** again. |
+| "… already has a later session. Open that card." | Someone pressed **New session** on an older card. | Search for the name: the card with the highest **Session** number is the current one. |
+| "…'s session 1 is not finished yet: its shoot must be done first." | A new session is only for someone whose shoot is done. | Press **Done** first. |
 | A customer says "There is nothing to pay right now." | Their order is paid in full, or staff have not saved an order yet. | Open **Order & payment** on their card and check it. |
 | A customer says "Staff have not accepted your deposit yet. Ask them to check it, or pay at the booth." | Their slot's deposit is not approved, so the slip for the order is refused: the same money could be counted twice. | Check their deposit slip on the card first, or take the money at the booth. |
 | "That pass does not belong to anyone in the sheet." after scanning | The code on that pass matches nobody. | Search for the person by name in **Customers**. |

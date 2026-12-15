@@ -21,47 +21,50 @@ team manual (`docs/manual`, or the printed PDF).
 
 ## Who does what
 
-| Station | Screen | Main buttons |
+| Station | Screen | What happens |
 | --- | --- | --- |
-| Check-in desk | **Customers** (search) or **Booth day** | **Arrived**, **＋ Walk-in**, **Give a slot** |
-| Props & pose | **Stations** | choose props and pose, **Next** |
-| Photo (camera) | **Stations** or **Booth day** | **Start shoot**, **Done** |
-| Check out | the customer's card | **Order & payment**, **Save order**, **Photo email** |
-| Slips | **Slips** | **✓ Approve**, reject with a reason |
+| 1. Register | **Customers** (search) or **Booth day** | Check them in: **Arrived**. They get a queue number. **＋ Walk-in** for people not on the site. |
+| 2. Payment | the customer's card, **Order & payment** | Save the order. The customer pays **all of it here, before the shoot**: the amount, the QR and the slip upload appear on their phone. Approve the slip (**Slips** tab, or on the card). |
+| 3. Waiting area | **Stations** | They wait for their number. Watch the time; send them on with **Next**. |
+| 4. Photo area | **Stations** or **Booth day** | **Start shoot**, then **Done**. |
+| 5. Photo printing | the customer's card | Print, send the photo link (**Photo email**). If they want more prints or a frame, add it in **Order & payment**; the extra goes to their phone to pay the same way. |
 
 ## The run-through
 
 Do this once for each practice customer. Swap jobs, so that everyone does each station at least once.
 
 1. **Register (customer).** Open **tasa-photobooth.vercel.app**, sign in with Google and
-   register. Ask for one frame.
+   register.
 2. **Deposit (customer, then Slips).** Pick a slot on 16 or 17 December and upload a screenshot
    as the slip. On **Slips**, reject it with the reason "Practice". The customer uploads again,
    and staff press **✓ Approve**. The customer gets a reference number (`TS-…`) by email and on
    their page.
-3. **Move to today (check-in desk).** Open the customer's card, press **Change slot** and pick a
+3. **Move to today (Register desk).** Open the customer's card, press **Change slot** and pick a
    15 December time marked "(closed to students)". This frees the real slot.
-4. **Check in (check-in desk).** The customer says the reference number or shows the QR code.
-   Type the six digits in the search box, then press **Arrived**. Check the customer's phone: it
-   shows the queue number and **You are at: Props & pose**.
-5. **Props & pose.** Choose a prop and a pose for them (or let them choose on their pass), then
-   send them on with **Next**.
-6. **Photo.** Press **Start shoot**. Check that the customer's phone says **Photo · 10 min left**
-   and that the board shows their number at the camera. Press **Done**.
-7. **Check out.** On the card, press **Order & payment**, add an extra print and press **Save
-   order**. The customer's page now shows **Still to pay**. Practise both ways to pay:
-   - The customer pays by slip (any screenshot), and staff approve it under **Slips for the order**.
-   - Or staff type the cash amount in **Paid at the booth** and save again.
-8. **Photo email.** Send the photo email to the customer's own address, as a test.
-9. **Another round.** On the done card, press **Next round…** and then **Yes, start round 2**.
-   The customer is checked in again with a new number. Then press **Reset status…** and **Yes,
-   reset** to practise undoing a mistake.
+4. **Check in (Register).** The customer says the reference number or shows the QR code. Type
+   the six digits in the search box, then press **Arrived**. Check the customer's phone: it shows
+   the queue number and **You are at: Payment**.
+5. **Payment.** On the card, press **Order & payment**, add a frame, and press **Save order**.
+   The customer's phone shows **Still to pay** with the QR. They attach a screenshot as the slip;
+   staff approve it. Their phone says **Paid in full ✓**. Then **Next**.
+6. **Waiting area.** Check the board on the screen, then send them on with **Next**.
+7. **Photo area.** Press **Start shoot**. Check that the customer's phone says **Photo area · 10
+   min left** and that the board shows their number at the camera. Press **Done**.
+8. **Photo printing.** Add an extra print in **Order & payment** and save: the extra shows on
+   their phone; they pay it by slip and staff approve it. Send the photo email to the customer's
+   own address, as a test.
+9. **Another session (customer).** On their phone, the customer presses **Book another
+   session**, picks a time and pays its deposit. Check that session 1 still shows as paid and
+   that session 2 has its own order. Then, on the staff side, practise **Reset status…** on a
+   session: it clears the check-in, the order and the cash, keeps a slip, and writes to the
+   **Log** tab.
 
 Also try these once:
 
 - **Walk-in.** Add someone with **＋ Walk-in**, press **Arrived** and take them through the stations.
+- **Staff-given slot.** **Give a slot** without ticking the deposit box: the customer's page says
+  **Booked by TASA · no deposit**, and they pay the full price at Payment.
 - **No deposit.** A customer who registered but did not pay can still be checked in with **Arrived**.
-  They pay the full price at the booth.
 - **No-show and Undo.** Press **No-show** on a booked customer, then **Undo**.
 
 ## Check before you go home
@@ -70,8 +73,9 @@ Also try these once:
 - [ ] Every station has been done at least twice, by different people.
 - [ ] The board on the screen showed the numbers moving.
 - [ ] A customer page showed the queue number, the station and the minutes left.
-- [ ] One order was paid by slip and one in cash.
-- [ ] A round 2 was started and reset.
+- [ ] Every customer paid at **Payment** before the shoot, by slip on their phone.
+- [ ] An extra at **Photo printing** was paid the same way.
+- [ ] A customer booked session 2 themselves, and session 1 stayed paid.
 
 ## After the rehearsal (the organiser)
 
@@ -80,3 +84,4 @@ Also try these once:
 - Agree on the open questions from the manual: refunds, late arrivals, people without a slot,
   and who checks slips during the day.
 - Tomorrow, the **Booth day** and **Stations** pages open on 16 December by themselves.
+- To bring **Props & pose** back as a station, use **Edit stations** on the Stations page.
