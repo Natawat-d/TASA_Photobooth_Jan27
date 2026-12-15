@@ -460,6 +460,31 @@ export async function noticeFor(claimId: string): Promise<ClaimForEmail & { kind
 
 export type ProgressAction = "arrive" | "start" | "done" | "no_show" | "undo" | "reset";
 
+/**
+ * What a reset (and a withdrawal) clears: check-in, shoot, station, no-show, the saved order
+ * and the cash typed in. A slip the customer attached stays, with what it paid.
+ */
+function resetPatch(c: Customer): Partial<Customer> {
+  return {
+    arrived_at: "",
+    started_at: "",
+    done_at: "",
+    no_show_at: "",
+    station: "",
+    station_at: "",
+    order_saved_at: "",
+    o_all_prints: 0,
+    o_free_prints: 0,
+    o_luxury_frames: 0,
+    o_minimal_frames: 0,
+    o_extra_time: 0,
+    o_external_print: 0,
+    balance_due: 0,
+    balance_paid: 0,
+    paid_at: c.paid_transfer > 0 ? c.paid_at : "",
+  };
+}
+
 /** What a reset takes away, in words, for the Log tab. */
 function beforeReset(snap: Snapshot, c: Customer, live: Station[]): string {
   const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, Date.now()), Date.now());
@@ -506,24 +531,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
     // Cash typed by staff goes; a slip the customer sent stays with what it paid, because it
     // is a transfer that happened. The queue line stays, so checking in again gives the same
     // number. What was there goes into the Log tab first, so nothing is lost without a trace.
-    patch = {
-      arrived_at: "",
-      started_at: "",
-      done_at: "",
-      no_show_at: "",
-      station: "",
-      station_at: "",
-      order_saved_at: "",
-      o_all_prints: 0,
-      o_free_prints: 0,
-      o_luxury_frames: 0,
-      o_minimal_frames: 0,
-      o_extra_time: 0,
-      o_external_print: 0,
-      balance_due: 0,
-      balance_paid: 0,
-      paid_at: c.paid_transfer > 0 ? c.paid_at : "",
-    };
+    patch = resetPatch(c);
     await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "reset", before: beforeReset(snap, c, live) });
   } else {
     // step back once: undo whatever happened last
@@ -871,14 +879,20 @@ export async function decideOrderSlip(customerId: string, slipId: string, action
 }
 
 /** Staff withdraw a customer entirely (or bring them back). Their slot is freed. */
+/**
+ * Withdraws a customer, or brings them back. Withdrawing frees their slot and resets everything
+ * else, as Reset does (a slip they sent stays), and goes in the Log tab. Bringing them back starts
+ * them clean: registered, no slot.
+ */
 export async function setCancelled(customerId: string, cancelled: boolean, actor: string): Promise<Customer> {
   const snap = await loadSnapshot({ fresh: true });
-  findCustomer(snap, customerId);
-  if (cancelled) {
-    const claim = liveClaimOf(snap.claims, customerId, Date.now());
-    if (claim) await patchClaim(claim.claim_id, { status: "cancelled", decided_by: actor, decided_at: nowIso() }, snap);
-  }
-  return patchCustomer(customerId, { cancelled_at: cancelled ? nowIso() : "" });
+  const c = findCustomer(snap, customerId);
+  if (!cancelled) return patchCustomer(customerId, { cancelled_at: "" });
+  const claim = liveClaimOf(snap.claims, customerId, Date.now());
+  const before = `${beforeReset(snap, c, liveStations(snap.stations))}${claim ? `; booking ${claim.date} ${claim.time} ${claim.status}${claim.ref_no ? ` ${claim.ref_no}` : ""} cancelled` : ""}`;
+  await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "withdraw", before });
+  if (claim) await patchClaim(claim.claim_id, { status: "cancelled", decided_by: actor, decided_at: nowIso() }, snap);
+  return patchCustomer(customerId, { cancelled_at: nowIso(), ...resetPatch(c) });
 }
 
 export async function markPhotoEmailSent(customerId: string, actor: string): Promise<Customer> {

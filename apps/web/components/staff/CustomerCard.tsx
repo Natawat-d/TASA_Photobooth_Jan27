@@ -389,7 +389,10 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
 
           {asking && (
             <Notice tone="warn" className="mt-2">
-              <p>Withdraw {c.name} from the photo booth? Their slot, if any, becomes free. Their record stays in the sheet and can be brought back.</p>
+              <p>
+                Withdraw {c.name} from the photo booth? Their slot, if any, becomes free, and everything else is reset: check-in, order and cash paid (a slip they
+                sent stays). Their record stays in the sheet and can be brought back, with nothing on it. This goes in the Log tab.
+              </p>
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => void setCancelled(true)} className={`${btn.primary} flex-1`}>
                   Yes, withdraw

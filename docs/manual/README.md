@@ -600,8 +600,11 @@ The person is then **No slot**, and their reference number is gone. They can pic
 themselves; a new booking gets a new number.
 
 **If the person is not coming at all**, press **Withdraw** at the bottom of the card, then
-**Yes, withdraw**. Their slot becomes free and their status is **Cancelled**; their record
-stays. **Bring back** undoes this, but does not give the slot back: give them a slot again.
+**Yes, withdraw**. Their slot becomes free, their status is **Cancelled**, and everything else
+is reset as with **Reset status…**: check-in, order and cash paid (a slip they sent stays). Their
+record stays, and the withdrawal goes in the **Log** tab. **Bring back** makes them active again
+with nothing on their record: give them a slot again. A withdrawn customer does not count in the
+sales or the stock.
 
 ### Add a walk-in
 
