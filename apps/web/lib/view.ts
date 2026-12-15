@@ -276,13 +276,17 @@ export type SlotsView = { products: SlotProduct[] };
 export function slotsView(snap: Snapshot, customerId: string | null, nowMs: number): SlotsView {
   const states = slotStates(snap.slots, snap.claims, nowMs);
   const products: SlotProduct[] = [];
+  // A test account sees only the test days, their staff-only slots as open; nobody else sees them.
+  const testDays = testDaysOf(snap.settings);
+  const tester = Boolean(customerId) && snap.customers.find((c) => c.id === customerId)?.test === "yes";
   for (const info of productsOnOffer(snap.settings)) {
     const days = new Map<string, SlotChoice[]>();
     for (const s of states) {
       if (s.product !== info.id || slotStartMs(s.date, s.time) <= nowMs) continue; // another product, or already started
+      if (testDays.has(s.date) !== tester) continue;
       let state: SlotChoice["state"];
       if (s.claim) state = customerId && s.claim.customer_id === customerId ? "mine" : "taken";
-      else state = s.open ? "free" : "closed";
+      else state = s.open || tester ? "free" : "closed";
       const list = days.get(s.date) ?? [];
       list.push({ time: s.time, label: formatTime(s.time), state });
       days.set(s.date, list);

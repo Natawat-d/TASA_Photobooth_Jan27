@@ -17,8 +17,8 @@ import { RefNumber } from "./RefNumber";
 import { Sessions } from "./Sessions";
 import { Steps } from "./Steps";
 
-const POLL_MS = 15_000;
-const WATCHED = new Set(["slot_held", "slip_submitted", "slip_rejected", "confirmed", "arrived", "shooting"]);
+/** How often the page asks for news while it is on screen: staff actions show within seconds. */
+const POLL_MS = 5_000;
 
 export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   const router = useRouter();
@@ -38,18 +38,22 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   }, []);
 
   const status = view.status;
-  // After the shoot, staff may still save the order, and a slip for it may be waiting.
-  const pay = view.payment;
-  const moneyOpen = Boolean(pay && (!pay.saved || pay.owed > 0 || pay.slip === "waiting"));
-  // A finished session stays watched too: staff may start the next one, and the page then shows it.
-  void moneyOpen;
-  const watched = Boolean(status && (WATCHED.has(status) || status === "done"));
+  // Whatever the status, staff can change it (give a slot, check in, save the order, start the
+  // next session), so the page keeps asking while it is on screen, and at once when it comes back.
+  const watched = Boolean(status);
   useEffect(() => {
     if (!watched) return;
-    const poll = setInterval(() => {
+    const now = () => {
       if (document.visibilityState === "visible") void refresh();
-    }, POLL_MS);
-    return () => clearInterval(poll);
+    };
+    const poll = setInterval(now, POLL_MS);
+    document.addEventListener("visibilitychange", now);
+    window.addEventListener("focus", now);
+    return () => {
+      clearInterval(poll);
+      document.removeEventListener("visibilitychange", now);
+      window.removeEventListener("focus", now);
+    };
   }, [watched, refresh]);
 
   // The QR code is drawn on the server. When the reference number arrives while this page is

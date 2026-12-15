@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TABS } from "@/lib/schema";
-import { ServiceError, addStock, approveClaim, bookSlot, progress, recordSale, register, saveOrder, setCancelled, submitSlip, voidSale } from "@/lib/service";
+import { ServiceError, addStock, approveClaim, bookSlot, progress, recordSale, register, saveOrder, setCancelled, staffReserve, submitSlip, voidSale } from "@/lib/service";
 import { loadSnapshot, setSheetsApi } from "@/lib/store";
 import { staffView } from "@/lib/view";
 import { FakeSheets } from "./fakeSheets";
@@ -116,10 +116,7 @@ describe("test days", () => {
     await addStock({ item: "luxury_frame", qty: 10, note: "" }, STAFF);
     // A rehearsal customer with a deposit for a slot on the test day, checked in with a frame.
     const tom = await register(mail("Tom"), details("Tom"));
-    const held = await bookSlot(tom.id, DAY, "10:00", mail("Tom"));
-    if (!held.ok) throw new Error(held.reason);
-    await submitSlip(tom.id, JPEG);
-    await approveClaim(held.claim.claim_id, STAFF);
+    await staffReserve(tom.id, DAY, "10:00", STAFF, true); // staff give the rehearsal slot, deposit paid
     await progress(tom.id, "arrive", STAFF);
     await saveOrder(tom.id, { all_prints: 1, free_prints: 1, luxury_frames: 1, minimal_frames: 0, extra_time: 0, external_print: 0, note: "", balance_paid: 229 }, STAFF);
     await recordSale({ ...none, luxury_frames: 1, method: "cash", note: "" }, STAFF);

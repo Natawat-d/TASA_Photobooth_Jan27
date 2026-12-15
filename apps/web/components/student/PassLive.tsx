@@ -13,7 +13,8 @@ import type { PassView } from "@/lib/view";
 import { PromptPayCard, SlipUploadCard } from "./PromptPay";
 import { RefNumber } from "./RefNumber";
 
-const POLL_MS = 20_000;
+/** How often the pass asks for news while it is on screen: a move by staff shows within seconds. */
+const POLL_MS = 5_000;
 
 const LINE: Partial<Record<PassView["status"], string>> = {
   registered: "No time slot. You can still come: staff take you when they are free.",
@@ -78,9 +79,11 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
     };
     const poll = setInterval(() => void load(), POLL_MS);
     document.addEventListener("visibilitychange", load);
+    window.addEventListener("focus", load);
     return () => {
       clearInterval(poll);
       document.removeEventListener("visibilitychange", load);
+      window.removeEventListener("focus", load);
     };
   }, [code]);
 

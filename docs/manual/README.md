@@ -108,7 +108,8 @@ console do not need the sheet.
   to about 5 seconds to reach the site. After that:
   - the staff console shows it at its next update, about every 20 seconds, or at once when
     you press **↻**;
-  - a student's booking page updates by itself while a slip is being checked;
+  - a student's booking page and their pass update by themselves about every 5 seconds while
+    they are on screen, and at once when the phone is switched back on;
   - any other page shows it when you reload the page.
 
 ### The journey of a booking
@@ -294,7 +295,7 @@ the booth. If you do not choose, TASA staff ask you at the booth.
 
 2. The pass says where you are and where you go next, for example "You are at: Gown fitting.
    Next: Props table.", and lists the stations under **Where you are**. It updates by itself
-   about every 20 seconds.
+   about every 5 seconds.
 3. Press **See the live queue board** to see which number is at the camera and who is next.
    The same board may be on a screen at the booth. When your number says **Ready**, you are
    at the camera station and your turn is close.
@@ -1046,7 +1047,7 @@ button **See the live queue board** on their pass. Staff find the link at the to
 
 <img src="img/b02-board-phone.png" alt="The queue board on a phone: the same parts one under the other" width="300">
 
-- The board updates by itself about every 10 seconds. A red **Reconnecting…** at the top means
+- The board updates by itself about every 5 seconds. A red **Reconnecting…** at the top means
   it lost the connection for a moment: it keeps the last picture and tries again.
 - It shows numbers only: no names, phone numbers or emails. To show the first name under each
   number, the organiser sets `board_names` to `yes` in the Settings tab. To switch the board
@@ -1266,6 +1267,10 @@ To try the live site without spoiling the figures, make the account a test accou
 mark, but the sales, the stock and the day's takings leave it out. The mark covers all of a
 person's sessions; **Not a test account** takes it off. Each change goes in the **Log** tab. A real
 customer should never be a test account.
+
+A test account books only on the test days named in the `test_days` setting (15 December 2026 at
+hand-over): its slot picker shows only those days, their staff-only slots too. Real customers
+never see or book a test day.
 
 <img src="img/t31-tests.png" alt="The Tests tab: the list of test accounts with Not a test account, and the search to make someone a test account" width="760">
 

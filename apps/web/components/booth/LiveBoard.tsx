@@ -5,8 +5,8 @@ import { api } from "@/lib/api";
 import type { BoardPerson, PublicBoard } from "@/lib/board";
 import { formatDateTime } from "@/lib/time";
 
-/** How often the board asks for news. The answer is shared for ten seconds, however many screens ask. */
-const POLL_MS = 8_000;
+/** How often the board asks for news. The answer is shared for about four seconds, however many screens ask. */
+const POLL_MS = 5_000;
 /** How many people the "next" list names before it only counts the rest. */
 const NEXT_SHOWN = 8;
 

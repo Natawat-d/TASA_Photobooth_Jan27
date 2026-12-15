@@ -5,7 +5,7 @@ import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, typ
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
 import { REF_MAX, REF_MIN, depositPaid, newRefNo } from "./deposit";
 import { owedOf } from "./orderPay";
-import { STOCK_ITEMS, saleTotal, type SaleItems } from "./pos";
+import { STOCK_ITEMS, saleTotal, testDaysOf, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { savedOrder } from "./view";
 import { computeBalance } from "./pricing";
@@ -191,7 +191,12 @@ export async function bookSlot(
     const slot = s.slots.find((x) => sameSlot(x, wanted));
     if (!slot) return true;
     if (opts.staff) return false;
-    return !s.settings.registration_open || !slot.open || !productInfo(s.settings, wanted.product).open || slotStartMs(date, time) <= nowMs;
+    if (slotStartMs(date, time) <= nowMs) return true;
+    // A test account books only on the test days (their staff-only slots too); nobody else does.
+    const testDay = testDaysOf(s.settings).has(date);
+    if (s.customers.find((c) => c.id === customerId)?.test === "yes") return !testDay;
+    if (testDay) return true;
+    return !s.settings.registration_open || !slot.open || !productInfo(s.settings, wanted.product).open;
   };
   // Refused from the remembered copy when there is one, so it costs no read of the sheet.
   const seen = opts.staff ? null : recentSnapshot();

@@ -309,9 +309,11 @@ choose props and a pose from the moment the booking is confirmed until the shoot
 **The queue board** (`/board`) is public and needs no sign-in: which number is at the camera
 and about how long is left, who is next, who is at each station, and the next booked slots.
 It carries no customer ids, emails or phone numbers; first names show only when
-`board_names` is `yes`. It refreshes about every 10 seconds, and all screens share one
-answer for 10 seconds, so any number of open boards costs the sheet about six reads a
-minute.
+`board_names` is `yes`. It refreshes about every 5 seconds, and all screens share one
+answer for about 4 seconds. The customer's booking page and pass ask every 5 seconds while on
+screen. All of them are answered from the server's copy of the sheet, which is at most about 5
+seconds old, so any number of open screens costs the sheet about one read every 5 seconds per
+server, not one per screen.
 
 **Stations are a list the team edits.** The site starts with four. The check-in desk is
 always first, and it and the camera cannot be removed; there is one station each for props
