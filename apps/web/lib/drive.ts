@@ -144,13 +144,25 @@ async function shareByLink(id: string): Promise<void> {
 }
 
 /**
+ * The day's folder in the photos folder ("20-01-2027"), made when missing. A day folder written
+ * another way, like "20-1-2027", is used. Making the booth days' folders before the first
+ * check-in means two check-ins at the same moment cannot each make one.
+ */
+export async function makeDayFolder(parentId: string, day: string): Promise<{ id: string; name: string }> {
+  const there = (await childFolders(parentId)).find((f) => dayOfFolderName(f.name) === day);
+  if (there) return { id: there.id, name: there.name };
+  const made = await createFolder(parentId, dayFolderName(day));
+  cache = null; // the list of folders changed
+  return { id: made.id, name: made.name };
+}
+
+/**
  * Makes the customer's folder "05-Arun Wattana" in that day's folder ("20-01-2027", made too
  * when missing; a day folder written another way, like "20-1-2027", is used), and shares it by
  * link. A folder of that name already in the day folder is used as it is.
  */
 export async function makeCustomerFolder(parentId: string, day: string, queueNo: number, customerName: string): Promise<{ id: string; name: string; link: string }> {
-  const top = await childFolders(parentId);
-  const dayFolder = top.find((f) => dayOfFolderName(f.name) === day) ?? (await createFolder(parentId, dayFolderName(day)));
+  const dayFolder = await makeDayFolder(parentId, day);
   const name = customerFolderName(queueNo, customerName);
   const there = (await childFolders(dayFolder.id)).find((f) => f.name.trim().toLowerCase() === name.toLowerCase());
   const folder = there ?? (await createFolder(dayFolder.id, name));

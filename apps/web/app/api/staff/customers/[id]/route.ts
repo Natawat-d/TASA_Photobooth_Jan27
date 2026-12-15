@@ -10,8 +10,9 @@ import type { Customer } from "@/lib/types";
 
 /**
  * Once someone is checked in, their photos folder is made in Google Drive after the reply is
- * sent, so the desk never waits for Drive, and a Drive problem never stops a check-in. Nothing
- * happens while no photos folder is set, or outside a web request (a script or a test).
+ * sent, so the desk never waits for Drive, and a Drive problem never stops a check-in. Someone
+ * checked in whose folder could not be made then gets it at the next press on their card.
+ * Nothing happens while no photos folder is set, or outside a web request (a script).
  */
 function photoFolderLater(snap: Snapshot, c: Customer | undefined): void {
   if (!c || !c.arrived_at || c.photo_folder_id || !snap.settings.drive_parent_folder_id.trim()) return;
@@ -90,6 +91,6 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
   const snap = await loadSnapshot();
   const customer = snap.customers.find((c) => c.id === id);
   if (!customer) throw new HttpError(404, "not_found", "That customer is not in the sheet.");
-  if (body.progress !== undefined) photoFolderLater(snap, customer);
+  photoFolderLater(snap, customer);
   return Response.json({ customer: staffCustomer(snap, customer, Date.now()) });
 });

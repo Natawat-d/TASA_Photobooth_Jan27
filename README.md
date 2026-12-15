@@ -383,7 +383,10 @@ finds or makes the day folder (`20-01-2027`; another date style already there is
 `[queue number]-[name]` in it (`05-Mali Srisuk`; one with that name already there is used),
 shares it as "anyone with the link: viewer", and stores its id in the Customers column
 `photo_folder_id`. A failure is logged (`photo folder not made`) and tried again at the
-person's next step. The folders belong to the service account, which uses the full `drive`
+next change to that customer (any PATCH on the route, e.g. Next on Stations). Two calls for
+one customer in the same instance share one making. The booth days' folders
+(`16-12-2026`, `17-12-2026`) were made ahead, so two first check-ins of a day at once cannot
+each make a day folder (`makeDayFolder` in `lib/drive.ts`). The folders belong to the service account, which uses the full `drive`
 scope for this. On a customer's card, **Photo email** uses that folder's link
 (`photoFolderOf`); without one, `lib/drive.ts` lists the main folder and every day folder in it
 (one Drive request each, kept 30 s) and matches names (dashes, underscores and a number in

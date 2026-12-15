@@ -1388,14 +1388,14 @@ Each customer gets one email with the link to their own Google Drive folder of p
   anyone with the link can see it. Each session has its own folder, with that day's queue
   number.
 - **Put the photos in it.** On the customer's card (under **Photos (Google Drive)**) and in
-  their window on **Stations**, **📁 Photos folder** opens it. Upload that customer's photos
-  there.
+  their window on **Stations**, **📁 Photos folder** opens it (the link shows within about
+  20 seconds of **Arrived**, when the screen reloads). Upload that customer's photos there.
 - **The link.** The photo email already has the link to this folder in place of
   `[GG drive link]`.
 - **No folder after check-in?** The site could not make it: usually the main photos folder is
   not shared with the site as **Editor** ([Photos folder](#photos-folder)). The site tries
-  again at the person's next step (Start shoot, Done). Meanwhile make the folder by hand, as
-  below.
+  again the next time staff press anything on their card (**Next**, **Start shoot**,
+  **Done**). Meanwhile make the folder by hand, as below.
 
 <img src="img/t34-folder-link.png" alt="The window of customer 01 Bee Thanakorn on the Stations tab: Done, the 9:10 AM slot, Copy name, the phone number, WhatsApp, and the link Photos folder, then the buttons" width="700">
 

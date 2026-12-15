@@ -1264,7 +1264,18 @@ function folderNameOf(snap: Snapshot, c: Customer): { day: string; queueNo: numb
  * its id on the customer for the photo email. Asked again, it gives the same folder. Nothing is
  * made before check-in or while no photos folder is set (null). The check-in never waits on it.
  */
-export async function makePhotoFolder(customerId: string): Promise<{ id: string; name: string; link: string } | null> {
+export function makePhotoFolder(customerId: string): Promise<{ id: string; name: string; link: string } | null> {
+  // Two presses on the same card close together share one making, so one folder is made.
+  const going = folderMaking.get(customerId);
+  if (going) return going;
+  const making = makePhotoFolderNow(customerId).finally(() => folderMaking.delete(customerId));
+  folderMaking.set(customerId, making);
+  return making;
+}
+
+const folderMaking = new Map<string, Promise<{ id: string; name: string; link: string } | null>>();
+
+async function makePhotoFolderNow(customerId: string): Promise<{ id: string; name: string; link: string } | null> {
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   const parent = snap.settings.drive_parent_folder_id.trim();

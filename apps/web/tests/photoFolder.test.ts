@@ -42,8 +42,24 @@ vi.mock("@/lib/google", async () => {
   };
 });
 
+// The site's sign-in is replaced, and work the routes leave for after the reply is kept here to
+// run when the test says so.
+const signedIn = vi.hoisted(() => ({ email: "" }));
+vi.mock("@/auth", () => ({
+  auth: async () => (signedIn.email ? { user: { email: signedIn.email, name: "" } } : null),
+}));
+const later = vi.hoisted(() => [] as (() => Promise<unknown>)[]);
+vi.mock("next/server", async (original) => ({
+  ...(await original<typeof import("next/server")>()),
+  after: (task: () => Promise<unknown>) => void later.push(task),
+}));
+const runLater = async () => {
+  while (later.length) await later.shift()!();
+};
+
+import { PATCH as customerRoute } from "@/app/api/staff/customers/[id]/route";
 import { TABS } from "@/lib/schema";
-import { customerFolderName, dayFolderName } from "@/lib/drive";
+import { customerFolderName, dayFolderName, makeDayFolder } from "@/lib/drive";
 import { ServiceError, makePhotoFolder, photoFolderOf, progress, register } from "@/lib/service";
 import { loadSnapshot, setSheetsApi } from "@/lib/store";
 import { FakeSheets } from "./fakeSheets";
@@ -60,6 +76,9 @@ const mail = (name: string) => `${name.toLowerCase()}@example.com`;
 const fresh = () => loadSnapshot({ fresh: true });
 const customer = async (id: string) => (await fresh()).customers.find((c) => c.id === id)!;
 const folderNamed = (name: string) => drive.nodes.find((n) => n.name === name);
+const patch = (body: unknown) =>
+  new Request("http://localhost/api/staff/customers/x", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const param = (id: string) => ({ params: Promise.resolve({ id }) });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -71,6 +90,9 @@ beforeEach(() => {
   drive.shared.length = 0;
   drive.writable = true;
   drive.calls = 0;
+  later.length = 0;
+  sheet.addRow(TABS.staff, [STAFF, "Staff"]);
+  signedIn.email = STAFF;
 });
 afterEach(() => void vi.useRealTimers());
 
@@ -151,6 +173,43 @@ describe("photos folder made at check-in", () => {
     const found = await photoFolderOf(await fresh(), await customer(ann.id), false);
     expect(found).toEqual({ folder: { name: "01-Ann", link: made!.link }, problem: "" });
     expect(drive.calls).toBe(calls);
+  });
+
+  it("two presses at the same moment make one folder, not two", async () => {
+    const ann = await register(mail("Ann"), details("Ann"));
+    await progress(ann.id, "arrive", STAFF);
+    const [a, b] = await Promise.all([makePhotoFolder(ann.id), makePhotoFolder(ann.id)]);
+    expect(a?.id).toBe(b?.id);
+    expect(drive.nodes.map((n) => n.name)).toEqual(["20-01-2027", "01-Ann"]);
+  });
+
+  it("makes a day's folder ahead of time, once", async () => {
+    const first = await makeDayFolder("main", "2027-01-21");
+    expect(await makeDayFolder("main", "2027-01-21")).toEqual(first);
+    expect(drive.nodes.map((n) => n.name)).toEqual(["21-01-2027"]);
+  });
+
+  it("pressing Arrived on the staff screen makes the folder after the reply", async () => {
+    const ann = await register(mail("Ann"), details("Ann"));
+    const res = await customerRoute(patch({ progress: { action: "arrive" } }), param(ann.id));
+    expect(res.status).toBe(200);
+    expect(folderNamed("01-Ann")).toBeUndefined();
+    await runLater();
+    expect((await customer(ann.id)).photo_folder_id).toBe(folderNamed("01-Ann")!.id);
+  });
+
+  it("someone checked in before the folder could be made gets it at the next press on their card", async () => {
+    const ann = await register(mail("Ann"), details("Ann"));
+    drive.writable = false;
+    const arrived = (await (await customerRoute(patch({ progress: { action: "arrive" } }), param(ann.id))).json()) as { customer: { place: { id: string } } };
+    await runLater();
+    expect((await customer(ann.id)).photo_folder_id).toBe("");
+
+    drive.writable = true;
+    const res = await customerRoute(patch({ move: "next", from: arrived.customer.place.id }), param(ann.id));
+    expect(res.status).toBe(200);
+    await runLater();
+    expect((await customer(ann.id)).photo_folder_id).toBe(folderNamed("01-Ann")!.id);
   });
 
   it("still searches by name for someone who has no folder made at check-in", async () => {
