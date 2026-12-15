@@ -24,6 +24,7 @@ const builtIn = (id: string, name: string, kind: StationKind, sort: number): Sta
   active: true,
   created_at: "",
   updated_at: "",
+  product: "",
 });
 
 /** The stations a new sheet starts with, and the ones used until the team sets up their own. */
@@ -58,19 +59,35 @@ export function liveStations(all: Station[]): Station[] {
   const sorted = [...all].sort(inOrder);
   const live: Station[] = sorted.filter((s) => s.active && s.kind === "step");
   for (const kind of ONE_OF) {
-    const rows = sorted.filter((s) => s.kind === kind);
+    // The outdoor session may have a camera of its own, besides the main one.
+    const rows = sorted.filter((s) => s.kind === kind && !(kind === "shoot" && s.product === "outdoor"));
     const chosen =
       rows.find((s) => s.active) ??
       (REQUIRED.includes(kind) ? (rows[0] ?? DEFAULT_STATIONS.find((s) => s.kind === kind)) : undefined);
     if (chosen) live.push(chosen);
   }
+  const outdoorCamera = sorted.find((s) => s.kind === "shoot" && s.product === "outdoor" && s.active);
+  if (outdoorCamera) live.push(outdoorCamera);
   live.sort(inOrder);
   const checkin = live.findIndex((s) => s.kind === "checkin");
   return [live[checkin], ...live.filter((_, i) => i !== checkin)];
 }
 
 /** What the rules below need to know of a station. */
-export type Spot = Pick<Station, "id" | "kind" | "name">;
+export type Spot = Pick<Station, "id" | "kind" | "name"> & { product?: Station["product"] };
+
+/**
+ * The stations one session walks through, in order: the ones for both sessions and the ones
+ * for theirs. With an outdoor camera, the outdoor session shoots there and the studio at the
+ * main camera; without one, everyone uses the main camera.
+ */
+export function routeFor<T extends Spot>(live: T[], product: "studio" | "outdoor" = "studio"): T[] {
+  const mine = live.filter((s) => !s.product || s.product === product || (s.kind === "checkin"));
+  const cameras = mine.filter((s) => s.kind === "shoot");
+  if (cameras.length <= 1) return mine;
+  const own = cameras.find((s) => s.product === product) ?? cameras[0];
+  return mine.filter((s) => s.kind !== "shoot" || s === own);
+}
 
 const asPlace = (s: Spot): Place => ({ id: s.id, kind: s.kind, name: s.name });
 const shootIndex = (live: Spot[]) => live.findIndex((s) => s.kind === "shoot");
@@ -85,7 +102,8 @@ const shootIndex = (live: Spot[]) => live.findIndex((s) => s.kind === "shoot");
  *   shot            → the station staff moved them to, if it is after the camera; otherwise
  *                     the station right after the camera, or finished when there is none
  */
-export function placeOf(c: { status: Status; station: string }, live: Spot[]): Place | null {
+export function placeOf(c: { status: Status; station: string; product?: "studio" | "outdoor" }, all: Spot[]): Place | null {
+  const live = routeFor(all, c.product);
   const cam = shootIndex(live);
   // `liveStations` always has a check-in desk and a camera. Any other list has no answer.
   if (cam < 1) return null;
@@ -113,7 +131,8 @@ export function placeOf(c: { status: Status; station: string }, live: Spot[]): P
  * status changes instead: check-in (undo the check-in), the camera (start, finish or reopen the
  * shoot), and it cannot start before someone has checked in.
  */
-export function moveFrom(c: { status: Status; station: string }, to: "next" | "back", live: Spot[]): string | null {
+export function moveFrom(c: { status: Status; station: string; product?: "studio" | "outdoor" }, to: "next" | "back", all: Spot[]): string | null {
+  const live = routeFor(all, c.product);
   const place = placeOf(c, live);
   if (!place) return null;
   const cam = shootIndex(live);
@@ -133,10 +152,14 @@ export function moveFrom(c: { status: Status; station: string }, to: "next" | "b
 
 /** The station someone is at when they check in: the check-in desk (Register). Staff send them on with Next. */
 export const checkInStation = (live: Station[]): string => live[0].id;
-/** The camera. */
-export const shootStation = (live: Station[]): string => live[shootIndex(live)].id;
-/** Where someone goes when their shoot is done: the station after the camera, or finished. */
-export function stationAfterShoot(live: Station[]): string {
+/** The camera of a session. */
+export const shootStation = (all: Station[], product: "studio" | "outdoor" = "studio"): string => {
+  const live = routeFor(all, product);
+  return live[shootIndex(live)].id;
+};
+/** Where someone goes when their shoot is done: the station after their camera, or finished. */
+export function stationAfterShoot(all: Station[], product: "studio" | "outdoor" = "studio"): string {
+  const live = routeFor(all, product);
   const cam = shootIndex(live);
   return cam + 1 < live.length ? live[cam + 1].id : FINISHED;
 }

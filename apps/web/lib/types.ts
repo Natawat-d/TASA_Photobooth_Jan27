@@ -173,6 +173,8 @@ export type Station = {
   active: boolean;
   created_at: string;
   updated_at: string;
+  /** Which session goes through it: "" both, or only "studio" or "outdoor" (an outdoor camera). */
+  product: "" | "studio" | "outdoor";
 };
 
 /** Where someone is on the booth day: a station, or past the last one. */

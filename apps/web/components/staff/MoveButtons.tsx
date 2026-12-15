@@ -9,7 +9,8 @@ import { useCustomerChange } from "./useCustomerChange";
 /** Where "next" and "back" would take a customer, by name: null when there is no such move. */
 export function movesOf(c: StaffCustomer, stations: StationView[]): { next: string | null; back: string | null } {
   const name = (to: "next" | "back") => {
-    const id = moveFrom({ status: c.status, station: c.place?.id ?? "" }, to, stations);
+    // Each session walks its own path (an outdoor session to its own camera).
+    const id = moveFrom({ status: c.status, station: c.place?.id ?? "", product: c.booking?.product ?? "studio" }, to, stations);
     if (id === null) return null;
     return id === FINISHED ? "Finish" : (stations.find((s) => s.id === id)?.name ?? null);
   };

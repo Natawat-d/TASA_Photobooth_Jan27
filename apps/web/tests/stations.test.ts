@@ -12,6 +12,7 @@ const station = (id: string, kind: Station["kind"], name: string, sort: number, 
   active: true,
   created_at: "",
   updated_at: "",
+  product: "",
   ...over,
 });
 

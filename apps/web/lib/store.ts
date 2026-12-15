@@ -471,6 +471,7 @@ function rowToStation(cells: string[], row: number): Station | null {
     active: get("active").trim() === "" ? true : parseBool(get("active")),
     created_at: get("created_at"),
     updated_at: get("updated_at"),
+    product: ((p) => (p === "studio" || p === "outdoor" ? p : ""))(get("product").trim().toLowerCase()),
   };
 }
 
@@ -787,7 +788,7 @@ export async function appendQueue(day: string, customerId: string): Promise<void
   );
 }
 
-const stationCells = (s: Omit<Station, "row">): string[] => [s.id, s.name, s.kind, String(s.sort), s.active ? "yes" : "no", s.created_at, s.updated_at];
+const stationCells = (s: Omit<Station, "row">): string[] => [s.id, s.name, s.kind, String(s.sort), s.active ? "yes" : "no", s.created_at, s.updated_at, s.product];
 
 /** Adds stations at the end of the Stations tab, all in one request. */
 export async function insertStations(list: Omit<Station, "row">[]): Promise<void> {
@@ -806,7 +807,7 @@ export async function insertStations(list: Omit<Station, "row">[]): Promise<void
 /** Changes a station: its name, its place in the order, or whether it is in use. */
 export async function patchStation(
   id: string,
-  patch: { name?: string; sort?: number; active?: boolean },
+  patch: { name?: string; sort?: number; active?: boolean; product?: Station["product"] },
   snap?: Snapshot,
 ): Promise<Station> {
   const s = await forWrite(snap);
@@ -816,6 +817,7 @@ export async function patchStation(
   if (patch.name !== undefined) changes.name = patch.name;
   if (patch.sort !== undefined) changes.sort = patch.sort;
   if (patch.active !== undefined) changes.active = patch.active;
+  if (patch.product !== undefined) changes.product = patch.product;
   const next = { ...current, ...changes };
   const all = stationCells(next);
   const cells = (Object.keys(changes) as (keyof typeof STATION_COL)[]).map((key) => ({ col: STATION_COL[key], value: all[STATION_COL[key]] }));

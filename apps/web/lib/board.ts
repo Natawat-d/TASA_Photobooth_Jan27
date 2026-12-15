@@ -40,7 +40,7 @@ function columns(list: StaffCustomer[], day: string, board: Board, stations: Sta
       const after = through.filter(at(station.id)).sort((a, b) => since(a).localeCompare(since(b)));
       const before = waiting.filter(at(station.id));
       // At the camera: whoever is in front of it first, then the people waiting for it.
-      return { station, people: station.kind === "shoot" ? [...shooting, ...before, ...after] : [...before, ...after] };
+      return { station, people: station.kind === "shoot" ? [...shooting.filter(at(station.id)), ...before, ...after] : [...before, ...after] };
     }),
     finished: through.filter(at(FINISHED)).sort((a, b) => since(b).localeCompare(since(a))),
   };

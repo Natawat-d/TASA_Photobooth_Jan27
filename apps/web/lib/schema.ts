@@ -150,7 +150,7 @@ export const QUEUE_COLS = ["day", "customer_id", "at"] as const;
  * The Stations tab, by position: the stations of the booth day, which the team edits on the
  * Stations page. `kind` is checkin, choose, shoot, checkout or step.
  */
-export const STATION_COLS = ["id", "name", "kind", "sort", "active", "created_at", "updated_at"] as const;
+export const STATION_COLS = ["id", "name", "kind", "sort", "active", "created_at", "updated_at", "product"] as const;
 export const STATION_KINDS = ["checkin", "choose", "shoot", "checkout", "step"] as const;
 
 /**

@@ -34,6 +34,7 @@ const station = (id: string, kind: Station["kind"], name: string, sort: number, 
   active: true,
   created_at: "",
   updated_at: "",
+  product: "",
   ...over,
 });
 // The day as this team set it up: two steps of their own around the four usual stations.
@@ -144,14 +145,14 @@ describe("what staff see of each customer", () => {
 
   it("lists the stations in use in order, and the removed ones apart", () => {
     expect(view.stations).toEqual([
-      { id: "s-in", name: "Check in", kind: "checkin" },
-      { id: "s-gown", name: "Gown", kind: "step" },
-      { id: "s-props", name: "Props", kind: "choose" },
-      { id: "s-cam", name: "Photo", kind: "shoot" },
-      { id: "s-print", name: "Prints", kind: "step" },
-      { id: "s-out", name: "Check out", kind: "checkout" },
+      { id: "s-in", name: "Check in", kind: "checkin", product: "" },
+      { id: "s-gown", name: "Gown", kind: "step", product: "" },
+      { id: "s-props", name: "Props", kind: "choose", product: "" },
+      { id: "s-cam", name: "Photo", kind: "shoot", product: "" },
+      { id: "s-print", name: "Prints", kind: "step", product: "" },
+      { id: "s-out", name: "Check out", kind: "checkout", product: "" },
     ]);
-    expect(view.stations_removed).toEqual([{ id: "s-old", name: "Old desk", kind: "step" }]);
+    expect(view.stations_removed).toEqual([{ id: "s-old", name: "Old desk", kind: "step", product: "" }]);
   });
 
   it("uses the four built-in stations when the team has set none up", () => {

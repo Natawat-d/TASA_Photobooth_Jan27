@@ -721,7 +721,13 @@ queue board and on every customer's pass.
 4. **Rename:** press **Rename**, type the new name, and press **Save**.
 5. **Remove:** press **Remove**. The station goes to the **Removed** list at the bottom.
    Nothing is deleted: press **Bring back** there to use it again.
-6. Press **Done** to close the editor.
+6. **Who goes through it:** the list on each station says **Both sessions**, **Studio only** or
+   **Outdoor only**. Each customer walks only the stations of their own session.
+7. **A camera for the outdoor session:** press **Add a camera for the outdoor session** (under
+   **Add a station**). It adds **Outdoor photo** after the main camera. Outdoor customers then
+   go to that camera, studio customers to the main one. Rename it like any station; **Remove**
+   sends everyone back to the main camera.
+8. Press **Done** to close the editor.
 
 The small line under each station's name says what kind it is:
 
@@ -737,8 +743,9 @@ The rules the site keeps:
 
 - The check-in desk is always first. It and the camera cannot be removed. You can rename
   both.
-- There is one station of each of the first four kinds. A station you add is always an extra
-  step.
+- There is one station of each of the first four kinds, plus at most one camera for the
+  outdoor session. A station you add is otherwise an extra step.
+- The check-in desk is for everyone, and each camera keeps its session.
 - There can be at most 12 stations.
 - A station cannot be removed while people who checked in today are at it. The site says, for
   example, "2 people are at "Props table" right now. Move them on first."
@@ -1698,7 +1705,8 @@ The site does not decide these. Agree on them and tell every staff member:
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and
   `outdoor_shoot_minutes` is 20.
 - The stations (set on 15 December): **Register**, **Payment**, **Waiting area**, **Photo
-  area**, **Photo printing**. **Props & pose** is switched off; **Edit stations** can bring it
+  area** (the studio camera), **Outdoor photo** (the outdoor session's camera), **Photo
+  printing**. Studio customers skip Outdoor photo; outdoor customers skip Photo area. **Props & pose** is switched off; **Edit stations** can bring it
   back. No props or poses have been added.
 - The queue board is on and shows numbers only: `board_open` is `yes`, `board_names` is `no`.
 - The **Staff** tab is empty: only the staff username and password open the staff console.

@@ -315,7 +315,10 @@ screen. All of them are answered from the server's copy of the sheet, which is a
 seconds old, so any number of open screens costs the sheet about one read every 5 seconds per
 server, not one per screen.
 
-**Stations are a list the team edits.** The site starts with four. The check-in desk is
+**Stations are a list the team edits.** Each station has a `product` (column H of the Stations
+tab): empty for both sessions, or `studio` / `outdoor`. A customer walks only the stations of
+their own session (`routeFor` in `lib/stations.ts`); there may be one extra camera with
+`product` `outdoor`, which the outdoor session uses instead of the main one. The site starts with four. The check-in desk is
 always first, and it and the camera cannot be removed; there is one station each for props
 and pose and for check-out; anything the team adds is a plain step. Removing a station
 switches it off (it can be brought back), and is refused while people who checked in today

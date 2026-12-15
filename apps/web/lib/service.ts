@@ -513,6 +513,8 @@ export async function progress(customerId: string, action: ProgressAction, actor
   // without a slot and pays it all at the booth.
   const checksIn = action === "arrive" || action === "start" || action === "done";
   const live = liveStations(snap.stations);
+  // An outdoor session shoots at its own camera, when the team has one.
+  const product = liveClaimOf(snap.claims, c.id, Date.now())?.product ?? "studio";
   // Each step that changes where the person stands notes the station with it, in the same
   // write. A button pressed a second time changes nothing, so it leaves them where they are.
   const at = (station: string): Partial<Customer> => ({ station, station_at: now });
@@ -520,14 +522,14 @@ export async function progress(customerId: string, action: ProgressAction, actor
   if (action === "arrive") {
     patch = { arrived_at: c.arrived_at || now, no_show_at: "", ...(c.arrived_at ? {} : at(checkInStation(live))) };
   } else if (action === "start") {
-    patch = { arrived_at: c.arrived_at || now, started_at: c.started_at || now, no_show_at: "", ...(c.started_at ? {} : at(shootStation(live))) };
+    patch = { arrived_at: c.arrived_at || now, started_at: c.started_at || now, no_show_at: "", ...(c.started_at ? {} : at(shootStation(live, product))) };
   } else if (action === "done") {
     patch = {
       arrived_at: c.arrived_at || now,
       started_at: c.started_at || now,
       done_at: c.done_at || now,
       no_show_at: "",
-      ...(c.done_at ? {} : at(stationAfterShoot(live))),
+      ...(c.done_at ? {} : at(stationAfterShoot(live, product))),
     };
   } else if (action === "no_show") {
     patch = { no_show_at: now };
@@ -541,8 +543,8 @@ export async function progress(customerId: string, action: ProgressAction, actor
   } else {
     // step back once: undo whatever happened last
     if (c.no_show_at) patch = { no_show_at: "" };
-    else if (c.done_at) patch = { done_at: "", ...at(shootStation(live)) };
-    else if (c.started_at) patch = { started_at: "", ...at(shootStation(live)) }; // back to waiting at the camera
+    else if (c.done_at) patch = { done_at: "", ...at(shootStation(live, product)) };
+    else if (c.started_at) patch = { started_at: "", ...at(shootStation(live, product)) }; // back to waiting at the camera
     else if (c.arrived_at) patch = { arrived_at: "", ...at("") };
   }
   // Checking in opens the session's order, if staff have not saved one: the package and the
@@ -585,7 +587,8 @@ export async function progress(customerId: string, action: ProgressAction, actor
 /** Where a customer is on the booth day as the sheet stands now. */
 function placeNow(snap: Snapshot, c: Customer, live: Station[]): Place | null {
   const nowMs = Date.now();
-  return placeOf({ status: deriveStatus(c, liveClaimOf(snap.claims, c.id, nowMs), nowMs), station: c.station }, live);
+  const claim = liveClaimOf(snap.claims, c.id, nowMs);
+  return placeOf({ status: deriveStatus(c, claim, nowMs), station: c.station, product: claim?.product ?? "studio" }, live);
 }
 
 /**
@@ -598,14 +601,16 @@ export async function moveCustomer(customerId: string, to: "next" | "back", acto
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   const nowMs = Date.now();
-  const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, nowMs), nowMs);
+  const claim = liveClaimOf(snap.claims, c.id, nowMs);
+  const status = deriveStatus(c, claim, nowMs);
+  const product = claim?.product ?? "studio";
   const live = liveStations(snap.stations);
   // `from` is the station the button was on. Another phone may have moved them since that
   // screen was drawn: pressing "Next" there must not send them on a second time.
-  if (from !== undefined && placeOf({ status, station: c.station }, live)?.id !== from) {
+  if (from !== undefined && placeOf({ status, station: c.station, product }, live)?.id !== from) {
     throw new ServiceError("moved", "Someone else has just moved them. Look at the board again before you press.", 409);
   }
-  const station = moveFrom({ status, station: c.station }, to, live);
+  const station = moveFrom({ status, station: c.station, product }, to, live);
   if (station === null) {
     throw new ServiceError("no_move", "They cannot be moved that way from where they are. Please refresh the page.", 409);
   }
@@ -637,8 +642,9 @@ export async function setPicks(customerId: string, wanted: string[], by: { self:
     const live = liveStations(snap.stations);
     const place = placeNow(snap, c, live);
     const nowMs = Date.now();
-    const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, nowMs), nowMs);
-    const next = place?.kind === "choose" ? moveFrom({ status, station: c.station }, "next", live) : null;
+    const claim = liveClaimOf(snap.claims, c.id, nowMs);
+    const status = deriveStatus(c, claim, nowMs);
+    const next = place?.kind === "choose" ? moveFrom({ status, station: c.station, product: claim?.product ?? "studio" }, "next", live) : null;
     if (next !== null) {
       patch.station = next;
       patch.station_at = patch.picked_at;
@@ -684,7 +690,7 @@ function peopleAt(snap: Snapshot, stationId: string, live: Station[]): number {
 }
 
 /** Adds a station: a plain step, placed after the station given or at the end. */
-export async function addStation(input: { name: string; after?: string }, actor: string): Promise<Station> {
+export async function addStation(input: { name: string; after?: string; outdoor_camera?: boolean }, actor: string): Promise<Station> {
   void actor;
   const name = stationName(input.name);
   // Refused from the stations as they stand, before the built-in ones are written.
@@ -692,17 +698,22 @@ export async function addStation(input: { name: string; after?: string }, actor:
   const before = liveStations(first.stations);
   if (before.length >= MAX_STATIONS) throw tooManyStations();
   requireFreeStationName(before, name, null);
+  // The outdoor session may have one camera of its own; a second one is refused.
+  if (input.outdoor_camera && first.stations.some((s) => s.kind === "shoot" && s.product === "outdoor" && s.active)) {
+    throw new ServiceError("exists", "There is already a camera for the outdoor session. Rename that one instead.", 409);
+  }
   const snap = await stationsForEdit(first);
   const live = liveStations(snap.stations);
   const now = nowIso();
   const station: Omit<Station, "row"> = {
     id: newId("ST"),
     name,
-    kind: "step",
+    kind: input.outdoor_camera ? "shoot" : "step",
     sort: sortAfter(live, input.after ?? ""),
     active: true,
     created_at: now,
     updated_at: now,
+    product: input.outdoor_camera ? "outdoor" : "",
   };
   await insertStations([station]);
   const found = (s: Snapshot) => s.stations.find((x) => x.id === station.id);
@@ -717,7 +728,7 @@ export async function addStation(input: { name: string; after?: string }, actor:
  */
 export async function updateStation(
   id: string,
-  patch: { name?: string; active?: boolean; move?: "up" | "down" },
+  patch: { name?: string; active?: boolean; move?: "up" | "down"; product?: Station["product"] },
   actor: string,
 ): Promise<Station> {
   void actor;
@@ -728,8 +739,13 @@ export async function updateStation(
   const liveNow = liveStations(first.stations);
   // Everything that can refuse does so here, before the built-in stations are written.
   if (name !== undefined) requireFreeStationName(liveNow, name, id);
+  const outdoorCamera = known.kind === "shoot" && known.product === "outdoor";
+  if (patch.product !== undefined && (known.kind === "checkin" || known.kind === "shoot")) {
+    // Everyone checks in; each camera keeps the session it is for.
+    throw new ServiceError("required", `"${known.name}" is for ${known.kind === "checkin" ? "everyone" : outdoorCamera ? "the outdoor session" : "the studio"} and stays that way.`, 409);
+  }
   if (patch.active === false) {
-    if (known.kind === "checkin" || known.kind === "shoot") {
+    if (known.kind === "checkin" || (known.kind === "shoot" && !outdoorCamera)) {
       throw new ServiceError("required", `The booth cannot run without "${known.name}". You can rename it instead.`, 409);
     }
     const here = peopleAt(first, id, liveNow);
@@ -742,7 +758,7 @@ export async function updateStation(
   if (sort === null) throw new ServiceError("no_move", "That station cannot move further that way.", 409);
 
   const snap = await stationsForEdit(first);
-  return patchStation(id, { name, active: patch.active, sort }, snap);
+  return patchStation(id, { name, active: patch.active, sort, product: patch.product }, snap);
 }
 
 /** Whether a customer may choose on their own pass right now: confirmed or checked in, shoot not started. */

@@ -42,7 +42,10 @@ function StationRow({ station, place, count }: { station: StationView; place: nu
   const [name, setName] = useState(station.name);
   const [renaming, setRenaming] = useState(false);
   const url = `/api/staff/stations/${encodeURIComponent(station.id)}`;
-  const fixed = station.kind === "checkin" || station.kind === "shoot";
+  const outdoorCamera = station.kind === "shoot" && station.product === "outdoor";
+  const fixed = station.kind === "checkin" || (station.kind === "shoot" && !outdoorCamera);
+  // Who goes through it: both sessions, or one. Check-in and the cameras keep theirs.
+  const canChooseSession = station.kind !== "checkin" && station.kind !== "shoot";
   // Check-in stays first, and nothing goes above it.
   const canUp = place > 1;
   const canDown = place > 0 && place < count - 1;
@@ -81,7 +84,9 @@ function StationRow({ station, place, count }: { station: StationView; place: nu
             <>
               <p className="truncate text-sm font-bold text-[var(--tasa-navy)]">{station.name}</p>
               <p className="text-[11px] leading-tight text-[var(--tasa-muted)]">
-                {KIND_LABEL[station.kind]} · {HINT[station.kind]}
+                {outdoorCamera ? "Camera for the outdoor session" : `${KIND_LABEL[station.kind]} · ${HINT[station.kind]}`}
+                {station.product === "studio" && " · studio only"}
+                {station.product === "outdoor" && !outdoorCamera && " · outdoor only"}
               </p>
             </>
           )}
@@ -97,6 +102,19 @@ function StationRow({ station, place, count }: { station: StationView; place: nu
             <button type="button" disabled={Boolean(busy)} onClick={() => setRenaming(true)} className={btn.small}>
               Rename
             </button>
+            {canChooseSession && (
+              <select
+                aria-label={`Who goes through ${station.name}`}
+                value={station.product}
+                disabled={Boolean(busy)}
+                onChange={(e) => void send("session", url, "PATCH", { product: e.target.value })}
+                className="rounded border border-[var(--tasa-navy)]/20 bg-white px-1.5 py-1 text-[11px] font-semibold text-[var(--tasa-navy)]"
+              >
+                <option value="">Both sessions</option>
+                <option value="studio">Studio only</option>
+                <option value="outdoor">Outdoor only</option>
+              </select>
+            )}
             {!fixed && (
               <button type="button" disabled={Boolean(busy)} onClick={() => void send("remove", url, "PATCH", { active: false })} className={btn.small}>
                 {busy === "remove" ? "Removing…" : "Remove"}
@@ -138,6 +156,9 @@ export function StationEditor({ stations, removed, onClose }: { stations: Statio
     e.preventDefault();
     if (await send("add", "/api/staff/stations", "POST", { name, after: place })) setName("");
   };
+  const hasOutdoorCamera = stations.some((s) => s.kind === "shoot" && s.product === "outdoor");
+  const camera = stations.find((s) => s.kind === "shoot");
+  const addOutdoorCamera = () => void send("outdoor", "/api/staff/stations", "POST", { name: "Outdoor photo", after: camera?.id, outdoor_camera: true });
 
   return (
     <Card className="mt-3 !p-4">
@@ -186,6 +207,16 @@ export function StationEditor({ stations, removed, onClose }: { stations: Statio
             </div>
             <button type="submit" disabled={Boolean(busy) || !name.trim()} className={btn.navy}>
               {busy === "add" ? "Adding…" : "Add"}
+            </button>
+          </div>
+        )}
+        {!full && !hasOutdoorCamera && (
+          <div className="mt-3 border-t border-[var(--tasa-cream-deep)] pt-3">
+            <p className="text-xs text-[var(--tasa-muted)]">
+              The outdoor session can have a camera of its own: outdoor customers then go there, and studio customers to {camera?.name ?? "the camera"}.
+            </p>
+            <button type="button" onClick={addOutdoorCamera} disabled={Boolean(busy)} className={`${btn.ghost} mt-2 !px-3 !py-1.5 !text-xs`}>
+              {busy === "outdoor" ? "Adding…" : "Add a camera for the outdoor session"}
             </button>
           </div>
         )}

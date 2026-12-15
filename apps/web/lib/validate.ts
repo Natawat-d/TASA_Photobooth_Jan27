@@ -129,12 +129,12 @@ const stationName = z
   .max(MAX_STATION_NAME, `Please keep the name to ${MAX_STATION_NAME} letters.`);
 
 /** A new station: its name, and the station it comes after (left out: at the end). */
-export const stationCreateInput = z.object({ name: stationName, after: z.string().trim().min(1).max(40).optional() });
+export const stationCreateInput = z.object({ name: stationName, after: z.string().trim().min(1).max(40).optional(), outdoor_camera: z.boolean().optional() });
 
 /** One change to a station: a new name, one place up or down, or removed (false) / brought back (true). */
 export const stationPatchInput = z
-  .object({ name: stationName.optional(), active: z.boolean().optional(), move: z.enum(["up", "down"]).optional() })
-  .refine((v) => [v.name, v.active, v.move].filter((x) => x !== undefined).length === 1, "Please change one thing at a time.");
+  .object({ name: stationName.optional(), active: z.boolean().optional(), move: z.enum(["up", "down"]).optional(), product: z.enum(["", "studio", "outdoor"]).optional() })
+  .refine((v) => [v.name, v.active, v.move, v.product].filter((x) => x !== undefined).length === 1, "Please change one thing at a time.");
 
 const choiceName = text(60).min(1, "Please give it a name.");
 

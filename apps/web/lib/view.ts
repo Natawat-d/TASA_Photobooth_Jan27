@@ -10,7 +10,7 @@ import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, shootMinutesLeft, type Product, type ProductInfo } from "./products";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { reminderStatusOf } from "./reminders";
-import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
+import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf, routeFor } from "./stations";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, slotStartMs, todayBangkok } from "./time";
 import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
@@ -118,8 +118,8 @@ const toChoiceView = (c: Choice): ChoiceView => ({ id: c.id, kind: c.kind, name:
 const hasChoices = (snap: Snapshot): boolean => snap.choices.some((c) => c.active);
 
 /** A station as the staff pages show it. */
-export type StationView = { id: string; name: string; kind: StationKind };
-const toStationView = (s: Station): StationView => ({ id: s.id, name: s.name, kind: s.kind });
+export type StationView = { id: string; name: string; kind: StationKind; product: Station["product"] };
+const toStationView = (s: Station): StationView => ({ id: s.id, name: s.name, kind: s.kind, product: s.product });
 
 type BoothFacts = {
   /** Their number on the day they checked in; null before that. */
@@ -135,7 +135,7 @@ function boothFacts(snap: Snapshot, c: Customer, status: Status, live: Station[]
   return {
     queue_no: queueNoOf(snap.queue, c.id, c.arrived_at.slice(0, 10)),
     pick_ids: parsePicks(c.picks).filter((id) => known.has(id)),
-    place: placeOf({ status, station: c.station }, live),
+    place: placeOf({ status, station: c.station, product: liveClaimOf(snap.claims, c.id, Date.now())?.product ?? "studio" }, live),
   };
 }
 
@@ -202,8 +202,8 @@ export type BoothNow = {
 
 function boothNow(snap: Snapshot, c: Customer, status: Status, product: Product, nowMs: number): BoothNow | null {
   if (status !== "arrived" && status !== "shooting") return null;
-  const live = liveStations(snap.stations);
-  const facts = boothFacts(snap, c, status, live);
+  const live = routeFor(liveStations(snap.stations), product);
+  const facts = boothFacts(snap, c, status, liveStations(snap.stations));
   const at = facts.place ? live.findIndex((s) => s.id === facts.place!.id) : -1;
   const shooting = status === "shooting";
   return {
@@ -358,8 +358,9 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const b = toBooking(claim, snap.settings);
   const status = deriveStatus(c, claim, nowMs);
-  const live = liveStations(snap.stations);
-  const facts = boothFacts(snap, c, status, live);
+  // Their own path: an outdoor session walks to its own camera.
+  const live = routeFor(liveStations(snap.stations), claim?.product ?? "studio");
+  const facts = boothFacts(snap, c, status, liveStations(snap.stations));
   const offered = hasChoices(snap);
   return {
     event_name: snap.settings.event_name,
