@@ -27,6 +27,11 @@ export function Sales() {
   return (
     <div className="space-y-5">
       <DayTabs days={days} value={day} onChange={setPicked} />
+      {data.pos.test_days.length > 0 && (
+        <p className="text-xs text-[var(--tasa-muted)]">
+          Left out as rehearsal days: {data.pos.test_days.map(formatDay).join(", ")} (the <code>test_days</code> setting).
+        </p>
+      )}
       <DaySummary sales={sales} />
       <Stock />
       <QuickSale />

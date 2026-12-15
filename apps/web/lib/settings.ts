@@ -41,6 +41,7 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "promptpay_account_name", value: "", description: "Account name students should see after scanning the PromptPay QR." },
   { key: "promptpay_qr_image", value: "", description: "Address of the PromptPay QR image, e.g. /promptpay.jpg. Blank hides the QR." },
   { key: "early_bird_cutoff", value: "", description: "Deposits sent up to this Bangkok time get the Early Bird offer once staff accept the slip, e.g. 2027-01-10T23:59:59+07:00. Registering alone does not count. Blank turns it off." },
+  { key: "test_days", value: "", description: "Rehearsal days, e.g. 2026-12-15 (several: comma between). Everything done on them is left out of the staff Sales tab: orders checked in, quick sales, deposits for their slots and money taken. Blank: none." },
   { key: "early_bird_offer", value: "1 free printed photo", description: "What Early Bird customers get. Shown to students with the last moment to pay. Staff add it to the order by hand at the booth. Blank hides the note." },
   { key: "contact", value: "", description: "How students reach TASA, e.g. a WhatsApp number or LINE ID. Shown on the site." },
   { key: "drive_parent_folder_id", value: "", description: "ID of the Google Drive folder that holds one sub-folder of photos per customer." },

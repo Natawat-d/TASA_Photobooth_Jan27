@@ -273,7 +273,9 @@ accepted, session money typed in and paid by slip, and quick sales; it counts st
 frames, luxury frames and 6x4 paper (received in the **Stock** tab, used by the saved orders of
 checked-in customers and by quick sales; each print uses a sheet, free ones too), and records quick sales in the **Sales** tab
 (`sale_id`, `at`, `by`, the four item counts, `total`, `method` cash/promptpay, `note`,
-`void_at`, `void_by`; a void keeps the row). Withdrawn customers and test accounts are left out.
+`void_at`, `void_by`; a void keeps the row). Withdrawn customers and test accounts are left out, and so is everything done on a day named in the
+`test_days` setting (the rehearsal day, `2026-12-15`). Orders count from check-in; a deposit counts
+on its slot's day.
 
 **Test accounts.** `test` = `yes` on every Customers row of a person (staff **Tests** tab or the
 card) leaves them out of sales, stock and takings; a new session copies it.

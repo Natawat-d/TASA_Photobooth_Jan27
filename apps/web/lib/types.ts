@@ -215,6 +215,8 @@ export type Settings = {
   promptpay_qr_image: string;
   early_bird_cutoff: string;
   early_bird_offer: string;
+  /** Rehearsal days, comma-separated dates: left out of the Sales tab. */
+  test_days: string;
   contact: string;
   drive_parent_folder_id: string;
   email_photo_subject: string;

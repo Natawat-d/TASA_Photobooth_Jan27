@@ -1249,7 +1249,9 @@ The **Sales** tab of the staff console is the point of sale.
   the screen for the customer to scan), and press **Record sale**. A sale made by mistake:
   **Void…**, then **Yes, void it**. It stops counting and its stock comes back.
 
-The sheet keeps them in the **Sales** and **Stock** tabs.
+The sheet keeps them in the **Sales** and **Stock** tabs. A rehearsal day named in the
+`test_days` setting (15 December 2026 at hand-over) has no day button and is left out of
+**All days** and of the stock.
 
 ### Test accounts
 
@@ -1420,6 +1422,7 @@ only the `value` column.
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `drive_parent_folder_id` | The main photos folder ([Photos folder](#photos-folder)). |
 | `early_bird_cutoff` | Optional: deposits sent up to this time get **★ Early Bird** once they are approved ([Early Bird](#early-bird)). Empty: no Early Bird. |
+| `test_days` | Rehearsal days, like `2026-12-15` (several: a comma between). Everything done on them is left out of the **Sales** tab: orders checked in, quick sales, deposits for their slots, money taken. At hand-over: `2026-12-15`. |
 | `early_bird_offer` | What Early Bird people get, in a few words: `1 free printed photo`. Students see it in the sentence "pay your deposit by … and get …". Empty: the site does not mention the offer. |
 | `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | How many minutes one studio shoot (10) and one outdoor shoot (20) last. **Booth day** counts down from it. |

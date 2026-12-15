@@ -5,7 +5,7 @@ import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { choiceImageUrl } from "./choices";
 import { depositPaid, earlyBirdOf, type EarlyBird } from "./deposit";
 import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
-import { salesOf, stockLevels, type DaySales, type StockLevel } from "./pos";
+import { salesOf, stockLevels, testDaysOf, type DaySales, type StockLevel } from "./pos";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, shootMinutesLeft, type Product, type ProductInfo } from "./products";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
@@ -422,7 +422,7 @@ export type StaffView = {
   /** Stations the team removed, which can be brought back. */
   stations_removed: StationView[];
   /** The POS: quick sales (newest first), stock left, and the sales of each booth day, today and all days (""). */
-  pos: { sales: QuickSale[]; stock: StockLevel[]; days: Record<string, DaySales> };
+  pos: { sales: QuickSale[]; stock: StockLevel[]; days: Record<string, DaySales>; test_days: string[] };
 };
 
 /** The order before anything is saved at the booth: what they asked for, with the prints their session includes. */
@@ -494,10 +494,13 @@ export function staffView(snap: Snapshot, nowMs: number): StaffView {
 /** The POS for staff: quick sales newest first, stock left, and the sales of each day that matters. */
 function posView(snap: Snapshot, nowMs: number): StaffView["pos"] {
   const sales = snap.sales ?? [];
-  const days = new Set([...snap.slots.map((s) => s.date), todayBangkok(nowMs), ""]);
+  const testDays = testDaysOf(snap.settings);
+  // Rehearsal days are not sales days: they get no tab.
+  const days = new Set([...snap.slots.map((s) => s.date), todayBangkok(nowMs), ""].filter((d) => !testDays.has(d)));
   return {
     sales: [...sales].reverse().slice(0, 200),
-    stock: stockLevels(snap.customers, sales, snap.stockMoves ?? []),
+    stock: stockLevels(snap.customers, sales, snap.stockMoves ?? [], testDays),
+    test_days: [...testDays].sort(),
     days: Object.fromEntries([...days].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs)])),
   };
 }

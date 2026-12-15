@@ -109,6 +109,35 @@ describe("quick sales", () => {
   });
 });
 
+describe("test days", () => {
+  it("leave out everything done on a rehearsal day: orders checked in, quick sales, deposits for its slots", async () => {
+    sheet.addRow(TABS.settings, ["test_days", DAY, ""]);
+    sheet.addRow(TABS.slots, ["2027-01-21", "10:00", "yes", "studio"]);
+    await addStock({ item: "luxury_frame", qty: 10, note: "" }, STAFF);
+    // A rehearsal customer with a deposit for a slot on the test day, checked in with a frame.
+    const tom = await register(mail("Tom"), details("Tom"));
+    const held = await bookSlot(tom.id, DAY, "10:00", mail("Tom"));
+    if (!held.ok) throw new Error(held.reason);
+    await submitSlip(tom.id, JPEG);
+    await approveClaim(held.claim.claim_id, STAFF);
+    await progress(tom.id, "arrive", STAFF);
+    await saveOrder(tom.id, { all_prints: 1, free_prints: 1, luxury_frames: 1, minimal_frames: 0, extra_time: 0, external_print: 0, note: "", balance_paid: 229 }, STAFF);
+    await recordSale({ ...none, luxury_frames: 1, method: "cash", note: "" }, STAFF);
+    // A real deposit for the next day, approved on the test day, still counts.
+    const ann = await register(mail("Ann"), details("Ann"));
+    const real = await bookSlot(ann.id, "2027-01-21", "10:00", mail("Ann"));
+    if (!real.ok) throw new Error(real.reason);
+    await submitSlip(ann.id, JPEG);
+    await approveClaim(real.claim.claim_id, STAFF);
+
+    const p = await pos();
+    expect(Object.keys(p.days)).not.toContain(DAY);
+    expect(p.days[""]).toMatchObject({ deposits: { count: 1, amount: 150 }, booth_cash: 0, quick_cash: 0, total: 150 });
+    expect(p.days[""].items.sessions).toBe(0);
+    expect((await left()).luxury_frame).toBe(10);
+  });
+});
+
 describe("deposits by booth day", () => {
   it("count on the day of the slot the customer reserved, not the day staff approved them", async () => {
     sheet.addRow(TABS.slots, ["2027-01-21", "10:00", "yes", "studio"]);

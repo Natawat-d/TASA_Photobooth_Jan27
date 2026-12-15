@@ -3,8 +3,24 @@
 import { liveClaimOf } from "./booking";
 import { depositPaid } from "./deposit";
 import { productInfo } from "./products";
-import { parseIsoMs, todayBangkok } from "./time";
+import { normalizeDate, parseIsoMs, todayBangkok } from "./time";
 import type { Claim, Customer, QuickSale, Settings, StockItem, StockMove } from "./types";
+
+/** The rehearsal days from the `test_days` setting: what happens on them is not counted. */
+export function testDaysOf(settings: Pick<Settings, "test_days">): Set<string> {
+  return new Set(
+    (settings.test_days ?? "")
+      .split(/[,\s]+/)
+      .map((d) => normalizeDate(d.trim()))
+      .filter((d): d is string => Boolean(d)),
+  );
+}
+
+/** The Bangkok day of a moment, or "" when it cannot be read. */
+const dayOf = (iso: string) => {
+  const ms = parseIsoMs(iso);
+  return Number.isFinite(ms) ? todayBangkok(ms) : "";
+};
 
 export const STOCK_ITEMS: { item: StockItem; label: string; low: number }[] = [
   { item: "minimal_frame", label: "Minimal frames", low: 5 },
@@ -43,10 +59,13 @@ function usedBy(item: StockItem, c: OrderRow | null, s: QuickSale | null): numbe
 export type StockLevel = { item: StockItem; label: string; received: number; used: number; left: number; low: boolean };
 
 /** For each item: what staff entered, what orders and quick sales used, and what is left. */
-export function stockLevels(customers: OrderRow[], sales: QuickSale[], moves: StockMove[]): StockLevel[] {
+export function stockLevels(customers: OrderRow[], sales: QuickSale[], moves: StockMove[], testDays: Set<string> = new Set()): StockLevel[] {
+  // A rehearsal day's orders and quick sales did not hand anything over for real.
+  const orders = counted(customers).filter((c) => !testDays.has(dayOf(c.arrived_at)));
+  const quick = live(sales).filter((s) => !testDays.has(dayOf(s.at)));
   return STOCK_ITEMS.map(({ item, label, low }) => {
     const received = moves.filter((m) => m.item === item).reduce((n, m) => n + m.qty, 0);
-    const used = counted(customers).reduce((n, c) => n + usedBy(item, c, null), 0) + live(sales).reduce((n, s) => n + usedBy(item, null, s), 0);
+    const used = orders.reduce((n, c) => n + usedBy(item, c, null), 0) + quick.reduce((n, s) => n + usedBy(item, null, s), 0);
     const left = received - used;
     return { item, label, received, used, left, low: left <= low };
   });
@@ -67,10 +86,11 @@ export type DaySales = {
 
 /** The sales of one Bangkok day, or of every day when `day` is "". */
 export function salesOf(day: string, customers: Customer[], claims: Claim[], sales: QuickSale[], settings: Settings, nowMs: number): DaySales {
+  const testDays = testDaysOf(settings);
+  // "" is every day but the rehearsal days.
   const on = (iso: string) => {
-    if (!day) return Boolean(iso);
-    const ms = parseIsoMs(iso);
-    return Number.isFinite(ms) && todayBangkok(ms) === day;
+    const d = dayOf(iso);
+    return Boolean(d) && (day ? d === day : !testDays.has(d));
   };
   const out: DaySales = {
     deposits: { count: 0, amount: 0 },
@@ -85,7 +105,7 @@ export function salesOf(day: string, customers: Customer[], claims: Claim[], sal
     if (c.cancelled_at || c.test === "yes") continue;
     const claim = liveClaimOf(claims, c.id, nowMs);
     // A deposit counts on the booth day of the slot it pays for.
-    if (claim && depositPaid(claim) && (day ? claim.date === day : true)) {
+    if (claim && depositPaid(claim) && (day ? claim.date === day : !testDays.has(claim.date))) {
       out.deposits.count++;
       out.deposits.amount += productInfo(settings, claim.product).deposit;
     }
