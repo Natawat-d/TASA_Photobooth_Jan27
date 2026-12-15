@@ -3,7 +3,8 @@ import { requireEnv } from "./env";
 
 const SCOPES = [
   "https://www.googleapis.com/auth/spreadsheets",
-  "https://www.googleapis.com/auth/drive.readonly",
+  // Read the photos folder, and make a folder in it for each customer at check-in.
+  "https://www.googleapis.com/auth/drive",
 ];
 
 let jwt: JWT | null = null;

@@ -85,6 +85,7 @@ export function makeCustomer(over: Partial<Customer> = {}): Customer {
     round_of: "",
     test: "",
     product: "",
+    photo_folder_id: "",
     ...over,
   };
 }

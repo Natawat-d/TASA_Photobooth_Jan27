@@ -133,6 +133,8 @@ export type Customer = {
    * session, which goes by its slot (or is a studio session).
    */
   product: "" | "studio" | "outdoor";
+  /** The Google Drive folder made for this session's photos at check-in ("05-Arun Wattana"), or "". */
+  photo_folder_id: string;
 };
 
 /** Where the latest slip for the rest of the order stands. Empty until one is sent. */

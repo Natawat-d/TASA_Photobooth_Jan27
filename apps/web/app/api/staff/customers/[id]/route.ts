@@ -1,9 +1,33 @@
+import { after } from "next/server";
 import { HttpError, readJson, route } from "@/lib/http";
-import { decideOrderSlip, moveCustomer, nextRound, progress, setTestAccount, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
+import { decideOrderSlip, makePhotoFolder, moveCustomer, nextRound, progress, setTestAccount, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
 import { apiStaff } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
 import { detailsPatchInput, moveInput, orderInput, orderSlipInput, picksInput, progressInput, sessionInput } from "@/lib/validate";
 import { staffCustomer } from "@/lib/view";
+import type { Snapshot } from "@/lib/store";
+import type { Customer } from "@/lib/types";
+
+/**
+ * Once someone is checked in, their photos folder is made in Google Drive after the reply is
+ * sent, so the desk never waits for Drive, and a Drive problem never stops a check-in. Nothing
+ * happens while no photos folder is set, or outside a web request (a script or a test).
+ */
+function photoFolderLater(snap: Snapshot, c: Customer | undefined): void {
+  if (!c || !c.arrived_at || c.photo_folder_id || !snap.settings.drive_parent_folder_id.trim()) return;
+  const make = async () => {
+    try {
+      await makePhotoFolder(c.id);
+    } catch (error) {
+      console.error("photo folder not made", c.id, error);
+    }
+  };
+  try {
+    after(make);
+  } catch {
+    // not in a request: no folder now; the next step pressed in the site makes it
+  }
+}
 
 /**
  * Changes one customer. The body holds exactly one of:
@@ -32,6 +56,7 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
     const snap = await loadSnapshot();
     const before = snap.customers.find((c) => c.id === id);
     const now = snap.customers.find((c) => c.id === added.id) ?? added;
+    photoFolderLater(snap, now);
     return Response.json({
       customer: staffCustomer(snap, now, Date.now()),
       previous: before ? staffCustomer(snap, before, Date.now()) : null,
@@ -65,5 +90,6 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
   const snap = await loadSnapshot();
   const customer = snap.customers.find((c) => c.id === id);
   if (!customer) throw new HttpError(404, "not_found", "That customer is not in the sheet.");
+  if (body.progress !== undefined) photoFolderLater(snap, customer);
   return Response.json({ customer: staffCustomer(snap, customer, Date.now()) });
 });

@@ -82,7 +82,7 @@ before opening registration:
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `early_bird_cutoff` | Deposits sent up to this time get the Early Bird offer, once staff accept the slip. Registering alone does not count. Blank turns it off. |
 | `early_bird_offer` | What Early Bird customers get (`1 free printed photo`). Students see it with the last moment to pay. Blank hides the note. |
-| `drive_parent_folder_id` | The Google Drive folder that holds one folder of photos per customer. |
+| `drive_parent_folder_id` | The Google Drive folder of photos, shared with the service account as **Editor**: at check-in the site makes `[queue number]-[name]` in its day folder for each session. |
 | `reminder_minutes` | A reminder email goes out about this many minutes before a confirmed slot (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | Length of one studio shoot (10) and one outdoor shoot (20) in minutes. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public queue board at `/board`; `no` switches it off. |
@@ -374,15 +374,22 @@ not have gone out". To make the site send one again, empty that `reminder_status
 stop all reminders, set `reminder_minutes` to `0`, or pause the schedule in the Vercel
 dashboard (project → **Schedules**).
 
-**Photo emails.** Share the Drive folder of photos with the service account as *Viewer* and
-put its ID in `drive_parent_folder_id`. Inside it, make one folder per booth day named with the
-date (`16-12-2026`; `2026-12-16` works too) and, in it, one folder per customer named with the
-customer's name (dashes, underscores and a number in front are ignored: `05-Mali_Srisuk`).
-`lib/drive.ts` lists the main folder and every day folder in it (one Drive request each, kept
-30 s), then matches names; a customer folder straight in the main folder is found too, and the
-folder in the day the customer checked in wins over the same name on another day. On a customer's card, **Photo email** finds their folder, drafts the
-email with the link, and sends it when staff press Send. An email cannot be sent while it
-still contains the placeholder `[GG drive link]`.
+**Photo emails.** Share the Drive folder of photos with the service account as *Editor* and
+put its ID in `drive_parent_folder_id`. When staff check someone in (`progress` arrive, or a
+later step, or a new session checked in at once), the route
+`app/api/staff/customers/[id]/route.ts` runs `makePhotoFolder` (in `lib/service.ts`) with
+Next's `after()`, so the reply is not held up and a Drive failure never stops a check-in. It
+finds or makes the day folder (`20-01-2027`; another date style already there is used), makes
+`[queue number]-[name]` in it (`05-Mali Srisuk`; one with that name already there is used),
+shares it as "anyone with the link: viewer", and stores its id in the Customers column
+`photo_folder_id`. A failure is logged (`photo folder not made`) and tried again at the
+person's next step. The folders belong to the service account, which uses the full `drive`
+scope for this. On a customer's card, **Photo email** uses that folder's link
+(`photoFolderOf`); without one, `lib/drive.ts` lists the main folder and every day folder in it
+(one Drive request each, kept 30 s) and matches names (dashes, underscores and a number in
+front are ignored; the folder in the day the customer checked in wins). The email is sent when
+staff press Send, and cannot be sent while it still contains the placeholder
+`[GG drive link]`.
 
 **Freeing a slot.** In **Customers**, open the person and press **Change slot**, then
 **Cancel this booking**, then **Yes, cancel booking**. The slot becomes free for others. A
@@ -504,7 +511,7 @@ Set the consent screen to *External* and publish it (*In production*), otherwise
 test users you list can sign in.
 
 **Service account.** Share the sheet with the service account's email as *Editor*, and the
-photos folder as *Viewer*. The Google Sheets API and Google Drive API must be enabled in its
+photos folder as *Editor* too (it makes a folder there for each customer at check-in). The Google Sheets API and Google Drive API must be enabled in its
 Google Cloud project.
 
 ### Commands

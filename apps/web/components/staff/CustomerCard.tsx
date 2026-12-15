@@ -14,6 +14,7 @@ import type { Settings } from "@/lib/types";
 import type { StaffCustomer } from "@/lib/view";
 import { CopyButton } from "./CopyButton";
 import { DepositPaid } from "./DepositPaid";
+import { FolderLink } from "./FolderLink";
 import { DetailsForm } from "./DetailsForm";
 import { EmailComposer } from "./EmailComposer";
 import { OrderForm } from "./OrderForm";
@@ -303,6 +304,14 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             <Field label="Email for photos" value={c.photo_email} copyable />
             <Field label="WhatsApp" value={c.whatsapp} copyable below={phoneLinks(c.whatsapp) ? <PhoneLinks number={c.whatsapp} /> : null} />
             <Field label="Student ID" value={c.student_id} />
+            {c.photo_folder_id && (
+              <div className="min-w-0">
+                <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--tasa-muted)]">Photos (Google Drive)</dt>
+                <dd className="mt-0.5">
+                  <FolderLink folderId={c.photo_folder_id} />
+                </dd>
+              </div>
+            )}
           </dl>
 
           <OrderSummary c={c} />

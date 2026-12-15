@@ -14,6 +14,7 @@ import type { Settings } from "@/lib/types";
 import type { ChoiceView, StaffCustomer, StationView } from "@/lib/view";
 import { CopyButton } from "./CopyButton";
 import { DayTabs } from "./DayTabs";
+import { FolderLink } from "./FolderLink";
 import { EmailComposer } from "./EmailComposer";
 import { Money } from "./Money";
 import { MoveButtons } from "./MoveButtons";
@@ -184,9 +185,10 @@ function CustomerSheet({
           </button>
         </div>
 
-        {c.whatsapp && (
-          <p className="mt-2 text-xs text-[var(--tasa-muted)]">
-            <PhoneLinks number={c.whatsapp} />
+        {(c.whatsapp || c.photo_folder_id) && (
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--tasa-muted)]">
+            {c.whatsapp && <PhoneLinks number={c.whatsapp} />}
+            <FolderLink folderId={c.photo_folder_id} />
           </p>
         )}
         <PicksLine choices={choices} picks={c.pick_ids} picked={Boolean(c.picked_at)} className="mt-2" />

@@ -1,4 +1,5 @@
 import { googleFetch } from "./google";
+import { formatQueueNo } from "./stations";
 
 /** A customer's photos folder. `day` is set when it sits in a day folder ("15-12-2026"). */
 export type Folder = { id: string; name: string; link: string; day?: string };
@@ -107,4 +108,53 @@ async function listFolders(parentId: string, fresh: boolean): Promise<Folder[]> 
 export async function findCustomerFolder(parentId: string, customerName: string, fresh = false, day = ""): Promise<Folder | null> {
   if (!parentId.trim()) return null;
   return matchFolder(customerName, await listFolders(parentId.trim(), fresh), day);
+}
+
+// ── making folders ──────────────────────────────────────────────────────────
+
+/** The address of a Drive folder, as the customer opens it. */
+export const folderLink = (id: string): string => `https://drive.google.com/drive/folders/${id}`;
+
+/** "2027-01-20" → "20-01-2027": a day folder named the way the team names them. */
+export function dayFolderName(day: string): string {
+  const [y, m, d] = day.split("-");
+  return `${d}-${m}-${y}`;
+}
+
+/** "05-Arun Wattana": the queue number of the day, a dash, the name (no slashes). */
+export function customerFolderName(queueNo: number, name: string): string {
+  const clean = name.replace(/[\\/]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
+  return `${formatQueueNo(queueNo)}-${clean}`;
+}
+
+async function createFolder(parentId: string, name: string): Promise<Folder> {
+  const made = (await googleFetch("https://www.googleapis.com/drive/v3/files?supportsAllDrives=true&fields=id,name", {
+    method: "POST",
+    body: JSON.stringify({ name, mimeType: "application/vnd.google-apps.folder", parents: [parentId] }),
+  })) as { id: string; name?: string };
+  return { id: made.id, name: made.name ?? name, link: folderLink(made.id) };
+}
+
+/** Anyone with the link can see the folder: the customer opens it from the photo email. */
+async function shareByLink(id: string): Promise<void> {
+  await googleFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}/permissions?supportsAllDrives=true`, {
+    method: "POST",
+    body: JSON.stringify({ type: "anyone", role: "reader" }),
+  });
+}
+
+/**
+ * Makes the customer's folder "05-Arun Wattana" in that day's folder ("20-01-2027", made too
+ * when missing; a day folder written another way, like "20-1-2027", is used), and shares it by
+ * link. A folder of that name already in the day folder is used as it is.
+ */
+export async function makeCustomerFolder(parentId: string, day: string, queueNo: number, customerName: string): Promise<{ id: string; name: string; link: string }> {
+  const top = await childFolders(parentId);
+  const dayFolder = top.find((f) => dayOfFolderName(f.name) === day) ?? (await createFolder(parentId, dayFolderName(day)));
+  const name = customerFolderName(queueNo, customerName);
+  const there = (await childFolders(dayFolder.id)).find((f) => f.name.trim().toLowerCase() === name.toLowerCase());
+  const folder = there ?? (await createFolder(dayFolder.id, name));
+  if (!there) await shareByLink(folder.id);
+  cache = null; // the list of folders changed
+  return { id: folder.id, name, link: folderLink(folder.id) };
 }

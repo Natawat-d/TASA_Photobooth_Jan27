@@ -1382,26 +1382,34 @@ Each customer gets one email with the link to their own Google Drive folder of p
 
 - **The main photos folder.** One folder in Google Drive holds all the photos. The organiser
   makes it once and connects it to the site ([Photos folder](#photos-folder)).
-- **A folder for each booth day.** Inside the main photos folder, make one folder per day,
-  named with the date, day first: `16-12-2026`, `17-12-2026`.
-- **One folder per customer, made by the team.** After the shoot, the person who uploads a
-  customer's photos makes a new folder **inside that day's folder** and puts the photos in it.
-  (A customer folder straight inside the main photos folder is found too.) The site never
-  makes or changes folders, and only looks two levels down: the main folder, then the day
-  folders.
-- **The folder's name.** Use the customer's full name exactly as on their card, for example
-  `Mali Srisuk`. Capitals do not matter, and words after the name are fine
-  (`Mali Srisuk 20 Jan`). Dashes or underscores instead of spaces are fine, and so is a queue
-  number in front (`05-Mali_Srisuk`). Do not use a nickname or only the first name: the site
-  matches the name, not the number.
-- **Two folders with the same name?** If someone came on both days, the folder in the day
-  folder of the day they checked in wins.
-- **The link.** The site finds the folder by its name and puts the folder's link into the
-  email. The customer opens that link, so the folder must be shared with them.
+- **The site makes each customer's folder when they check in.** A few seconds after
+  **Arrived**, a folder named **[queue number]-[name]**, for example `05-Mali Srisuk`, appears
+  in that day's folder (`16-12-2026`; the site makes the day folder too). It is shared so that
+  anyone with the link can see it. Each session has its own folder, with that day's queue
+  number.
+- **Put the photos in it.** On the customer's card (under **Photos (Google Drive)**) and in
+  their window on **Stations**, **📁 Photos folder** opens it. Upload that customer's photos
+  there.
+- **The link.** The photo email already has the link to this folder in place of
+  `[GG drive link]`.
+- **No folder after check-in?** The site could not make it: usually the main photos folder is
+  not shared with the site as **Editor** ([Photos folder](#photos-folder)). The site tries
+  again at the person's next step (Start shoot, Done). Meanwhile make the folder by hand, as
+  below.
+
+<img src="img/t34-folder-link.png" alt="The window of customer 01 Bee Thanakorn on the Stations tab: Done, the 9:10 AM slot, Copy name, the phone number, WhatsApp, and the link Photos folder, then the buttons" width="700">
+
+**A folder made by hand** (for someone checked in before the site made folders, or when it
+could not): make it in that day's folder and name it the same way, `05-Mali Srisuk`. The site
+also finds a folder named only with the customer's full name, with or without the number,
+dashes or underscores (`Mali Srisuk`, `05-Mali_Srisuk`). Do not use a nickname or only the
+first name: the site matches the name, not the number. If someone came on both days, the
+folder in the day folder of the day they checked in wins.
 
 ### Share a customer's folder
 
-In Google Drive:
+Folders the site makes are shared already. A folder made by hand must be shared. In Google
+Drive:
 
 1. Right-click the customer's folder → **Share** → **Share**.
 2. Under **General access**, change **Restricted** to **Anyone with the link**. Keep the role
@@ -1415,8 +1423,8 @@ there, the customer can too.
 ### Send the email
 
 The email text is in the Settings tab of the sheet. Where the link goes, it has the
-placeholder `[GG drive link]`. When the site finds the customer's folder, it puts the
-folder's link in place of `[GG drive link]`.
+placeholder `[GG drive link]`. The site puts the link of the customer's folder (the one made
+at check-in, or else one named like the customer) in place of `[GG drive link]`.
 
 1. Find the customer in **Customers** and open the card. The **Photos to send** filter lists
    everyone whose shoot is done and whose photos are not marked as sent.
@@ -1426,20 +1434,16 @@ folder's link in place of `[GG drive link]`.
      the message.
    - A red line: no folder. See [No folder found](#no-folder-found).
 
-   <img src="img/t08-photo-email.png" alt="The photo email form in the practice copy: the red line No photos folder is set yet, To with two addresses, Subject, the Message with [GG drive link] still in it, the red warning about it, the Send email button, which cannot be pressed yet, and at the bottom Sent the photos another way? with Mark as sent" width="760">
-
-   The practice copy in the picture had no photos folder, so the red line says "No photos
-   folder is set yet (drive_parent_folder_id in the Settings tab).", the message still has
-   `[GG drive link]`, and **Send email** is pale because it cannot be pressed.
+   <img src="img/t08-photo-email.png" alt="An open card: under Photos (Google Drive) the link Photos folder; below, the photo email form with the green line Drive folder found: 06-Arun Wattana, To, Subject TASA-Snap-Studio - Arun Wattana, and the Message with the Google Drive folder link where the placeholder was, then Send email and Close" width="760">
 
 3. Check before you send:
    - The folder named in the first line is this customer. Open the link in the **Message**
-     and look at the photos.
+     and look at the photos: they must be in it.
 
-     **Careful:** the site picks the folder whose name is closest to the customer's name. If
-     the customer's own folder is missing or named differently, a folder that shares one
-     word (for example the same first name) can be picked. Never send without opening the
-     folder.
+     **Careful:** without a folder made at check-in, the site picks the folder whose name is
+     closest to the customer's name. If the customer's own folder is missing or named
+     differently, a folder that shares one word (for example the same first name) can be
+     picked. Never send without opening the folder.
 
    - **To** has the customer's email for photos and their Google account, separated by a
      comma.
@@ -1475,8 +1479,8 @@ link] is still in the message. Replace it with the Drive link before sending." a
 email** cannot be pressed. The red line at the top says why there is no link:
 
 - "No Drive folder is named like this customer yet. Paste the link yourself, or create the
-  folder and look again." Make or rename the customer's folder as in
-  [How it works](#how-it-works), share it, then press **Look again**. Or paste the link
+  folder and look again." The site did not make one at check-in. Make the customer's folder by
+  hand as in [How it works](#how-it-works), share it, then press **Look again**. Or paste the link
   yourself (below).
 - "No photos folder is set yet (drive_parent_folder_id in the Settings tab)." or "The photos
   folder could not be read. …": the organiser must connect the main photos folder
@@ -1507,7 +1511,7 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Settings** | Prices, PromptPay details, email texts, open or closed. Columns: `key`, `value`, `description`. | You |
 | **Slots** | One row per time slot. Columns: `date`, `time`, `open`, `product`. | You |
 | **Staff** | The Google accounts allowed into the staff console. Columns: `email`, `name`. | You |
-| **Customers** | One row per person, and one more for each extra session they come for (`round` is the session number, `round_of` the first row; `test` is `yes` for a test account; `product` is `studio` or `outdoor`, the session chosen when a later session was started). | Only the site |
+| **Customers** | One row per person, and one more for each extra session they come for (`round` is the session number, `round_of` the first row; `test` is `yes` for a test account; `product` is `studio` or `outdoor`, the session chosen when a later session was started; `photo_folder_id` is the Drive folder made for the session's photos at check-in). | Only the site |
 | **Bookings** | One row per slot booking, with its status. | Only the site |
 | **Slips** | The payment slip pictures, stored as text. | Only the site |
 | **Choices** | The props and poses, with their pictures stored as text. | Only the site (use the **Props** tab of the staff console) |
@@ -1537,7 +1541,7 @@ only the `value` column.
 | `price_extra_time`, `price_external_print` | Booth-day extras. A price is 0 until you set it. |
 | `promptpay_account_name`, `promptpay_qr_image` | The account name students should see, and where the QR picture is ([PromptPay QR](#promptpay-qr)). |
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
-| `drive_parent_folder_id` | The main photos folder ([Photos folder](#photos-folder)). |
+| `drive_parent_folder_id` | The main photos folder, shared with the site as Editor ([Photos folder](#photos-folder)). Blank: no folders are made at check-in. |
 | `early_bird_cutoff` | Optional: deposits sent up to this time get **★ Early Bird** once they are approved ([Early Bird](#early-bird)). Empty: no Early Bird. |
 | `test_days` | Rehearsal days, like `2026-12-15` (several: a comma between). Everything done on them is left out of the **Sales** tab: orders checked in, quick sales, deposits for their slots, money taken. At hand-over: `2026-12-15`. |
 | `early_bird_offer` | What Early Bird people get, in a few words: `1 free printed photo`. Students see it in the sentence "pay your deposit by … and get …". Empty: the site does not mention the offer. |
@@ -1591,13 +1595,15 @@ The site reads the main photos folder with its service account. Set it up once:
 1. Open the sheet and press **Share**. In the list of people, find the address that ends in
    `iam.gserviceaccount.com`, and copy it. Close the box without changing anything.
 2. In Google Drive, make a new folder for the photos.
-3. Right-click it → **Share** → **Share**. Paste the address, choose **Viewer**, and
-   confirm.
+3. Right-click it → **Share** → **Share**. Paste the address, choose **Editor** (the site
+   makes a folder in it for each customer at check-in), and confirm.
 4. Open the folder. Its address in the browser ends with `/folders/` and a long code. Copy
    the code.
 5. In the Settings tab, paste the code in the `value` of `drive_parent_folder_id`.
 
-The team then makes the customers' folders inside it ([How it works](#how-it-works)).
+The site then makes the day folders and the customers' folders inside it
+([How it works](#how-it-works)). Those folders belong to the site's account: to delete them
+after the event, an organiser removes them from the main folder.
 
 ### Add a staff member
 

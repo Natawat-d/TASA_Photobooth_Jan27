@@ -82,6 +82,7 @@ export const CUSTOMER_COLS = [
   "round_of",
   "test",
   "product",
+  "photo_folder_id",
 ] as const;
 
 export const CUSTOMER_NUMBER_COLS = new Set<string>([

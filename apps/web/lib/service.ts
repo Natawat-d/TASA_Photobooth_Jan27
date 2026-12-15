@@ -12,6 +12,7 @@ import { savedOrder } from "./view";
 import { computeBalance } from "./pricing";
 import { pricesFor, productInfo, sessionProduct, type Product } from "./products";
 import { MAX_SLIP_BYTES, parseJpegUpload, parseSlipUpload } from "./slips";
+import { customerFolderName, findCustomerFolder, folderLink, makeCustomerFolder } from "./drive";
 import {
   DEFAULT_STATIONS,
   MAX_STATIONS,
@@ -92,7 +93,7 @@ function blankCustomer(): Omit<Customer, "row"> {
     o_external_print: 0, o_note: "", balance_due: 0, balance_paid: 0, paid_at: "", photo_email_sent_at: "",
     photo_email_sent_by: "", updated_at: "", picks: "", picked_at: "", station: "", station_at: "",
     pay_slip_id: "", pay_amount: 0, pay_status: "", pay_sent_at: "", pay_reason: "", pay_decided_by: "", pay_decided_at: "", paid_transfer: 0,
-    round: 1, round_of: "", test: "", product: "",
+    round: 1, round_of: "", test: "", product: "", photo_folder_id: "",
   };
 }
 
@@ -1246,6 +1247,62 @@ export async function bagAction(bagId: string, input: BagAction, actor: string):
   }
   await patchBag(bag.row, changes);
   return { ...bag, ...changes };
+}
+
+// ── photos folder ───────────────────────────────────────────────────────────
+
+/** The customer's queue number and folder name on the day they checked in, if they have one. */
+function folderNameOf(snap: Snapshot, c: Customer): { day: string; queueNo: number; name: string } | null {
+  const day = c.arrived_at.slice(0, 10);
+  const queueNo = day ? queueNoOf(snap.queue, c.id, day) : null;
+  return day && queueNo !== null ? { day, queueNo, name: customerFolderName(queueNo, c.name) } : null;
+}
+
+/**
+ * Makes the customer's photos folder in Google Drive once they are checked in:
+ * "[queue number]-[name]" in that day's folder of the photos folder, shared by link, and keeps
+ * its id on the customer for the photo email. Asked again, it gives the same folder. Nothing is
+ * made before check-in or while no photos folder is set (null). The check-in never waits on it.
+ */
+export async function makePhotoFolder(customerId: string): Promise<{ id: string; name: string; link: string } | null> {
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  const parent = snap.settings.drive_parent_folder_id.trim();
+  const named = folderNameOf(snap, c);
+  if (!parent || !named) return null;
+  if (c.photo_folder_id) return { id: c.photo_folder_id, name: named.name, link: folderLink(c.photo_folder_id) };
+  let made: { id: string; name: string; link: string };
+  try {
+    made = await makeCustomerFolder(parent, named.day, named.queueNo, c.name);
+  } catch (error) {
+    throw new ServiceError(
+      "drive",
+      `The photos folder for ${c.name} could not be made in Google Drive. Share the main photos folder with the site's Google account as Editor. (${error instanceof Error ? error.message : String(error)})`,
+      502,
+    );
+  }
+  await patchCustomer(c.id, { photo_folder_id: made.id });
+  return made;
+}
+
+/**
+ * The folder for the photo email: the one made at check-in, or else the folder in the photos
+ * folder (or one of its day folders) whose name matches the customer's. `problem` says why
+ * there is none when the photos folder is not set or cannot be read.
+ */
+export async function photoFolderOf(snap: Snapshot, c: Customer, fresh: boolean): Promise<{ folder: { name: string; link: string } | null; problem: string }> {
+  if (c.photo_folder_id) return { folder: { name: folderNameOf(snap, c)?.name ?? c.name, link: folderLink(c.photo_folder_id) }, problem: "" };
+  const parentId = snap.settings.drive_parent_folder_id.trim();
+  if (!parentId) return { folder: null, problem: "No photos folder is set yet (drive_parent_folder_id in the Settings tab)." };
+  try {
+    // The day they came (or the day of their slot) picks that day's folder ("16-12-2026").
+    const day = c.arrived_at.slice(0, 10) || (snap.claims.find((cl) => cl.customer_id === c.id && cl.status === "confirmed")?.date ?? "");
+    const found = await findCustomerFolder(parentId, c.name, fresh, day);
+    return { folder: found ? { name: found.name, link: found.link } : null, problem: "" };
+  } catch (error) {
+    console.error("drive lookup failed", error);
+    return { folder: null, problem: "The photos folder could not be read. Check that it is shared with the service account." };
+  }
 }
 
 // ── test accounts ───────────────────────────────────────────────────────────
