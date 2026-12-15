@@ -65,7 +65,7 @@ function DaySummary({ sales }: { sales: NonNullable<ReturnType<typeof useStaff>[
       <Card>
         <Eyebrow>Sold</Eyebrow>
         <ul className="mt-2 space-y-1 text-sm">
-          <Line label="Sessions (orders saved)" value={String(i.sessions)} />
+          <Line label="Sessions (checked in)" value={String(i.sessions)} />
           <Line label="Minimal frames" value={String(i.minimal_frames)} />
           <Line label="Luxury frames" value={String(i.luxury_frames)} />
           <Line label="Extra prints" value={String(i.extra_prints)} />
@@ -131,7 +131,8 @@ function Stock() {
         </tbody>
       </table>
       <p className="mt-2 text-xs text-[var(--tasa-muted)]">
-        Every frame and print on a saved order, and every quick sale, takes stock off. Each print uses one sheet of paper, the free ones too.
+        Every frame and print on the order of someone who has checked in, and every quick sale, takes stock off. An order saved before they come counts
+        once they check in. Each print uses one sheet of paper, the free ones too.
       </p>
       <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_7rem_1fr_auto]">
         <select aria-label="Item" value={item} onChange={(e) => setItem(e.target.value as StockItem)} className={inputClass}>

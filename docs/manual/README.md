@@ -1236,11 +1236,12 @@ The **Sales** tab of the staff console is the point of sale.
 - **Day buttons:** each booth day, and **All days**, with its total.
 - **Money in:** deposits accepted that day, sessions paid at the booth (cash typed in) and by slip,
   and quick sales in cash and by PromptPay, with the total.
-- **Sold:** sessions (orders saved), frames, extra prints, free prints and external prints.
+- **Sold:** sessions (checked in), frames, extra prints, free prints and external prints. An
+  order saved before the customer comes (a pre-order) counts on the day they check in.
 - **Stock:** for minimal frames, luxury frames and 6x4 photo paper: what you entered as
   received, what was used, and what is **left** (red, with "low", at 5 frames or 20 sheets).
-  Every frame and print on a saved order, and every quick sale, takes stock off; each print uses
-  one sheet, the free ones too. To add stock, choose the item, type how many (a minus number,
+  Every frame and print on the order of someone who has checked in, and every quick sale, takes
+  stock off; each print uses one sheet, the free ones too. To add stock, choose the item, type how many (a minus number,
   like -2, takes some off after a count), add a note, and press **Add to stock**.
 - **Quick sale:** for frames or prints sold on their own, not for a session (those go on the
   customer's order). Press **+** for each item, choose **Cash** or **PromptPay** (the QR shows on

@@ -270,8 +270,8 @@ confirmed **and** has a `deposit_at`.
 
 **Sales and stock (POS).** The staff **Sales** tab adds up each day (and all days): deposits
 accepted, session money typed in and paid by slip, and quick sales; it counts stock of minimal
-frames, luxury frames and 6x4 paper (received in the **Stock** tab, used by saved orders and quick
-sales; each print uses a sheet, free ones too), and records quick sales in the **Sales** tab
+frames, luxury frames and 6x4 paper (received in the **Stock** tab, used by the saved orders of
+checked-in customers and by quick sales; each print uses a sheet, free ones too), and records quick sales in the **Sales** tab
 (`sale_id`, `at`, `by`, the four item counts, `total`, `method` cash/promptpay, `note`,
 `void_at`, `void_by`; a void keeps the row). Withdrawn customers and test accounts are left out.
 

@@ -60,10 +60,23 @@ describe("stock", () => {
   it("does not count the order of a customer who was withdrawn", async () => {
     await addStock({ item: "luxury_frame", qty: 10, note: "" }, STAFF);
     const ann = await register(mail("Ann"), details("Ann"));
+    await progress(ann.id, "arrive", STAFF);
     await saveOrder(ann.id, { all_prints: 1, free_prints: 1, luxury_frames: 2, minimal_frames: 0, extra_time: 0, external_print: 0, note: "", balance_paid: 0 }, STAFF);
     expect((await left()).luxury_frame).toBe(8);
     await setCancelled(ann.id, true, STAFF);
     expect((await left()).luxury_frame).toBe(10);
+  });
+
+  it("counts an order saved before check-in (a pre-order) only once the customer checks in", async () => {
+    await addStock({ item: "minimal_frame", qty: 30, note: "" }, STAFF);
+    await addStock({ item: "paper", qty: 110, note: "" }, STAFF);
+    const ann = await register(mail("Ann"), details("Ann"));
+    await saveOrder(ann.id, { all_prints: 1, free_prints: 0, luxury_frames: 0, minimal_frames: 1, extra_time: 0, external_print: 0, note: "", balance_paid: 0 }, STAFF);
+    expect(await left()).toEqual({ minimal_frame: 30, luxury_frame: 0, paper: 110 });
+    expect((await pos()).days[DAY].items.sessions).toBe(0);
+    await progress(ann.id, "arrive", STAFF);
+    expect(await left()).toEqual({ minimal_frame: 29, luxury_frame: 0, paper: 109 });
+    expect((await pos()).days[DAY].items).toMatchObject({ sessions: 1, minimal_frames: 1, extra_prints: 1 });
   });
 
   it("refuses an unknown item or a zero amount", async () => {
@@ -106,6 +119,7 @@ describe("the day's sales", () => {
     await approveClaim(held.claim.claim_id, STAFF);
     // Ann pays 299 cash at the booth for her session, with a luxury frame (379, 80 still owed).
     const ann = await register(mail("Ann"), details("Ann"));
+    await progress(ann.id, "arrive", STAFF);
     await saveOrder(ann.id, { all_prints: 1, free_prints: 1, luxury_frames: 1, minimal_frames: 0, extra_time: 0, external_print: 0, note: "", balance_paid: 299 }, STAFF);
     // A quick sale by PromptPay.
     await recordSale({ ...none, extra_prints: 2, method: "promptpay", note: "" }, STAFF);

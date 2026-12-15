@@ -24,10 +24,13 @@ export function saleTotal(settings: Pick<Settings, "price_minimal_frame" | "pric
   );
 }
 
-type OrderRow = Pick<Customer, "order_saved_at" | "cancelled_at" | "test" | "o_all_prints" | "o_free_prints" | "o_luxury_frames" | "o_minimal_frames" | "o_external_print">;
+type OrderRow = Pick<Customer, "order_saved_at" | "arrived_at" | "cancelled_at" | "test" | "o_all_prints" | "o_free_prints" | "o_luxury_frames" | "o_minimal_frames" | "o_external_print">;
 
-/** The saved orders that count: a withdrawn customer's order is not handed over, and a test account's is not real. */
-const counted = <T extends OrderRow>(customers: T[]) => customers.filter((c) => c.order_saved_at && !c.cancelled_at && c.test !== "yes");
+/**
+ * The orders that count as sold: saved, for someone who has checked in (an order saved before
+ * they come is a pre-order: nothing is handed over yet), not withdrawn, and not a test account.
+ */
+const counted = <T extends OrderRow>(customers: T[]) => customers.filter((c) => c.order_saved_at && c.arrived_at && !c.cancelled_at && c.test !== "yes");
 const live = (sales: QuickSale[]) => sales.filter((s) => !s.void_at);
 
 /** How much of one item each order and sale uses. Every print uses a sheet, the free ones too. */
@@ -89,7 +92,8 @@ export function salesOf(day: string, customers: Customer[], claims: Claim[], sal
       out.booth_cash += c.balance_paid;
       out.booth_slip += c.paid_transfer;
     }
-    if (c.order_saved_at && on(c.order_saved_at)) {
+    // Sold on the day they checked in: an order saved before they come does not count yet.
+    if (c.order_saved_at && c.arrived_at && on(c.arrived_at)) {
       out.items.sessions++;
       out.items.minimal_frames += c.o_minimal_frames;
       out.items.luxury_frames += c.o_luxury_frames;

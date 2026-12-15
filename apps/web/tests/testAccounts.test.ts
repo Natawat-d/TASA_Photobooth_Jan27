@@ -34,6 +34,7 @@ describe("test accounts", () => {
     await addStock({ item: "luxury_frame", qty: 10, note: "" }, STAFF);
     const real = await register(mail("Ann"), details("Ann"));
     const tester = await register(mail("Tom"), details("Tom"));
+    for (const c of [real, tester]) await progress(c.id, "arrive", STAFF);
     await saveOrder(real.id, order(379), STAFF);
     await saveOrder(tester.id, order(379), STAFF);
     await setTestAccount(tester.id, true, STAFF);
