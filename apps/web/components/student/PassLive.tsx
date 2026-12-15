@@ -114,7 +114,10 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
   const next = pass.at !== null && pass.at + 1 < pass.stations.length ? pass.stations[pass.at + 1] : null;
 
   let headline = "";
-  if (pass.status === "shooting") headline = "It is your turn at the camera. Smile!";
+  if (pass.status === "shooting") {
+    const left = pass.minutes_left;
+    headline = `It is your turn at the camera. Smile!${left === null ? "" : left > 0 ? ` About ${left} min left.` : " Finishing up."}`;
+  }
   else if (finished) headline = pass.photos_sent ? "All done. Your photos have been emailed to you. Thank you for coming!" : "All done. Thank you for coming! Your photos will be emailed to you.";
   else if (atBooth && station) headline = `You are at: ${station.name}.${next ? ` Next: ${next.name}.` : ""}`;
 
@@ -123,6 +126,7 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
       <div className="bg-[var(--tasa-navy)] px-5 py-4 text-center text-white">
         <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--tasa-gold)]">{pass.event_name} · Booth pass</p>
         <p className="mt-1 text-2xl font-bold">{pass.name}</p>
+        {pass.round > 1 && <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--tasa-gold)]">Round {pass.round}</p>}
         <div className="mt-2">
           <StatusPill status={pass.status} />
         </div>

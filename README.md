@@ -249,6 +249,18 @@ the order again never wipes a transfer. The columns in **Customers**: `pay_slip_
 `pay_decided_at` and `paid_transfer`. The picture is a row in **Slips** whose `slip_id` starts
 with `P-` and whose `claim_id` is `order`.
 
+**Rounds (coming again).** A person can come more than once. Staff press **Next round…** on a
+card whose shoot is done and whose order is settled (saved, nothing owed, no slip waiting).
+That adds a new row to **Customers** for the same person: `round` is 2 (3, …) and `round_of`
+holds the id of their first row; it gets a new pass code, is checked in at once with a new
+queue number, and starts a new order at the package price. First rows leave `round` empty or
+1. The site reads rows that share an email as one person: sign-in and the booking page go to
+the latest round, and a second registration row without `round_of` is still ignored. If two
+staff press at once, the first row for that round counts. **Reset status…** on a card clears
+check-in, shoot, station and No-show at once (money and the queue line stay). The booking page
+also shows where the person is while at the booth (queue number, station, minutes left at the
+camera).
+
 **Two sessions.** A slot belongs to the studio session or to the outdoor session (the
 `product` column of the Slots tab), and each session has its own price and deposit. The
 studio session is always on offer; students see the outdoor session only while

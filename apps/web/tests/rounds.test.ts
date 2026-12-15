@@ -1,0 +1,170 @@
+// A customer can come more than once: staff put them into the next round once a round is
+// settled. Staff can also reset someone's status in one press. And the customer's own page
+// says where they are at the booth.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TABS } from "@/lib/schema";
+import { ServiceError, decideOrderSlip, nextRound, progress, register, saveOrder, submitOrderSlip } from "@/lib/service";
+import { collectedOn } from "@/lib/staffList";
+import { loadSnapshot, setSheetsApi } from "@/lib/store";
+import type { Order } from "@/lib/types";
+import { findByEmail, myView, passView, staffView } from "@/lib/view";
+import { FakeSheets } from "./fakeSheets";
+
+const STAFF = "staff@example.com";
+const TODAY = "2027-01-20";
+const JPEG = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...new Array(200).fill(1), 0xff, 0xd9]).toString("base64")}`;
+
+let sheet: FakeSheets;
+const at = (hhmm: string) => vi.setSystemTime(new Date(`${TODAY}T${hhmm}:00+07:00`));
+const details = (name: string) => ({
+  name, student_id: "125841", program: "Master's degree", photo_email: `${name.toLowerCase()}@personal.example`, whatsapp: "+66812345678",
+  minimal_frames: 0, luxury_frames: 0, extra_prints: 0, notes: "",
+});
+const mail = (name: string) => `${name.toLowerCase()}@example.com`;
+const fresh = () => loadSnapshot({ fresh: true });
+const staffList = async () => staffView(await fresh(), Date.now()).customers;
+const staffSees = async (id: string) => (await staffList()).find((c) => c.id === id)!;
+const codeOf = async (p: Promise<unknown>) => p.then(() => "no error", (e) => (e instanceof ServiceError ? e.code : `other: ${e}`));
+const order = (add: Partial<Order> = {}): Order => ({ all_prints: 1, free_prints: 1, luxury_frames: 0, minimal_frames: 0, extra_time: 0, external_print: 0, ...add });
+const save = (id: string, paid: number, add: Partial<Order> = {}) => saveOrder(id, { ...order(add), note: "", balance_paid: paid }, STAFF);
+
+/** Registers, checks in, shoots and finishes one round. */
+async function finished(name: string) {
+  const c = await register(mail(name), details(name));
+  for (const action of ["arrive", "start", "done"] as const) await progress(c.id, action, STAFF);
+  return c;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  at("10:00");
+  sheet = new FakeSheets();
+  setSheetsApi(sheet);
+});
+afterEach(() => void vi.useRealTimers());
+
+describe("resetting a customer's status", () => {
+  it("puts them back to not checked in in one press, and keeps their queue number, order and payment", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    const before = await staffSees(ann.id);
+    await progress(ann.id, "reset", STAFF);
+    const after = await staffSees(ann.id);
+    expect(after.status).toBe("registered");
+    expect([after.arrived_at, after.started_at, after.done_at, after.no_show_at, after.station]).toEqual(["", "", "", "", ""]);
+    expect(after.place?.kind).toBe("checkin"); // where people who have not checked in stand
+    expect([after.order_saved_at, after.balance_paid]).toEqual([before.order_saved_at, 299]);
+    await progress(ann.id, "arrive", STAFF);
+    expect((await staffSees(ann.id)).queue_no).toBe(before.queue_no); // the same number back
+  });
+
+  it("clears a no-show too", async () => {
+    const ann = await register(mail("Ann"), details("Ann"));
+    await progress(ann.id, "no_show", STAFF);
+    await progress(ann.id, "reset", STAFF);
+    expect((await staffSees(ann.id)).status).toBe("registered");
+  });
+});
+
+describe("the next round", () => {
+  it("is refused before the round is done", async () => {
+    const ann = await register(mail("Ann"), details("Ann"));
+    await progress(ann.id, "arrive", STAFF);
+    expect(await codeOf(nextRound(ann.id, STAFF))).toBe("not_done");
+  });
+
+  it("is refused while the round's order is not saved, not paid, or has a slip waiting", async () => {
+    const ann = await finished("Ann");
+    expect(await codeOf(nextRound(ann.id, STAFF))).toBe("round_open"); // no order saved
+    await save(ann.id, 0);
+    expect(await codeOf(nextRound(ann.id, STAFF))).toBe("round_open"); // 299 owed
+    await submitOrderSlip(ann.id, JPEG);
+    expect(await codeOf(nextRound(ann.id, STAFF))).toBe("round_open"); // the slip is being checked
+    const slipId = (await fresh()).customers.find((c) => c.id === ann.id)!.pay_slip_id;
+    await decideOrderSlip(ann.id, slipId, "approve", "", STAFF);
+    expect(await codeOf(nextRound(ann.id, STAFF))).toBe("no error");
+  });
+
+  it("starts a new round for the same person: checked in with a new queue number and a fresh order", async () => {
+    const bob = await finished("Bob"); // queue number 1
+    const ann = await finished("Ann"); // queue number 2
+    await save(ann.id, 299);
+    at("10:40");
+    const two = await nextRound(ann.id, STAFF);
+
+    expect(two.id).not.toBe(ann.id);
+    expect([two.round, two.round_of]).toEqual([2, ann.id]);
+    expect([two.email, two.name, two.photo_email]).toEqual([ann.email, ann.name, ann.photo_email]);
+    expect(two.pass_code).not.toBe(ann.pass_code);
+
+    const seen = await staffSees(two.id);
+    expect(seen.status).toBe("arrived");
+    expect(seen.queue_no).toBe(3);
+    expect([seen.order_saved_at, seen.balance_paid, seen.balance.total]).toEqual(["", 0, 299]);
+    expect(seen.has_next_round).toBe(false);
+
+    // The first round stays as it was, and says a later one exists.
+    const one = await staffSees(ann.id);
+    expect([one.status, one.balance_paid, one.has_next_round]).toEqual(["done", 299, true]);
+    expect((await staffSees(bob.id)).queue_no).toBe(1);
+
+    // The customer's own page and sign-in follow the latest round.
+    expect(findByEmail(await fresh(), mail("Ann"))?.id).toBe(two.id);
+    const mine = myView(await fresh(), mail("Ann"), Date.now());
+    expect([mine.customer?.id, mine.customer?.round, mine.status]).toEqual([two.id, 2, "arrived"]);
+
+    // Both rounds count in the day's takings.
+    await save(two.id, 299);
+    expect(collectedOn(await staffList(), TODAY)).toEqual({ amount: 598, people: 2 });
+  });
+
+  it("goes on to a third round from the second, and only from the latest", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    const two = await nextRound(ann.id, STAFF);
+    expect(await codeOf(nextRound(ann.id, STAFF))).toBe("not_latest");
+    for (const action of ["start", "done"] as const) await progress(two.id, action, STAFF);
+    await save(two.id, 299);
+    const three = await nextRound(two.id, STAFF);
+    expect([three.round, three.round_of]).toEqual([3, ann.id]);
+    expect((await staffList()).filter((c) => c.email === mail("Ann")).map((c) => c.round)).toEqual([1, 2, 3]);
+  });
+
+  it("changing their details from their page changes the latest round", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    const two = await nextRound(ann.id, STAFF);
+    await register(mail("Ann"), { ...details("Ann"), whatsapp: "+66899999999" });
+    expect((await staffSees(two.id)).whatsapp).toBe("+66899999999");
+    expect((await staffSees(ann.id)).whatsapp).toBe("+66812345678");
+  });
+});
+
+describe("where the customer is, on their own page and pass", () => {
+  it("shows their queue number and station, and the minutes left at the camera", async () => {
+    const ann = await register(mail("Ann"), details("Ann"));
+    await progress(ann.id, "arrive", STAFF);
+    let mine = myView(await fresh(), mail("Ann"), Date.now());
+    expect(mine.booth).toEqual({ queue_no: 1, station: "Props & pose", next: "Photo", shooting: false, minutes_left: null });
+
+    await progress(ann.id, "start", STAFF);
+    at("10:02");
+    mine = myView(await fresh(), mail("Ann"), Date.now());
+    expect(mine.booth).toEqual({ queue_no: 1, station: "Photo", next: "Check out", shooting: true, minutes_left: 8 });
+    expect(passView(await fresh(), ann.pass_code, Date.now())?.minutes_left).toBe(8);
+  });
+
+  it("shows nothing before check-in", async () => {
+    await register(mail("Ann"), details("Ann"));
+    expect(myView(await fresh(), mail("Ann"), Date.now()).booth).toBeNull();
+  });
+
+  it("mentions the round from the second one on", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    await nextRound(ann.id, STAFF);
+    expect(passView(await fresh(), (await fresh()).customers.find((c) => c.round === 2)!.pass_code, Date.now())?.round).toBe(2);
+    expect(passView(await fresh(), ann.pass_code, Date.now())?.round).toBe(1);
+  });
+});

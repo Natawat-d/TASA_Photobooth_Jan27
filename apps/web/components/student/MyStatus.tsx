@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { QueueNumber } from "@/components/booth/QueueNumber";
 import { Card, Eyebrow, Notice, SlotPanel, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
@@ -89,7 +90,10 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   return (
     <>
       {step <= 4 && <Steps current={step} />}
-      <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">Hi {c.name.split(" ")[0]}</h1>
+      <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-[var(--tasa-navy)]">
+        Hi {c.name.split(" ")[0]}
+        {c.round > 1 && <span className="rounded-full bg-[var(--tasa-navy)] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">Round {c.round}</span>}
+      </h1>
 
       {error && (
         <Notice tone="error" className="mt-3">
@@ -212,8 +216,29 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
           </>
         )}
 
-        {status === "arrived" && <Notice tone="ok">You are checked in{b ? ` for ${b.time_label}` : ""}. We will call you shortly.</Notice>}
-        {status === "shooting" && <Notice tone="ok">Your shoot is in progress. Enjoy!</Notice>}
+        {view.booth && (
+          <Card className={view.booth.shooting ? "border-[var(--tasa-red)]" : ""}>
+            <div className="flex items-center gap-4">
+              {view.booth.queue_no !== null && <QueueNumber no={view.booth.queue_no} size="lg" />}
+              <div className="min-w-0">
+                <Eyebrow>{view.booth.shooting ? "Your turn at the camera" : "You are at"}</Eyebrow>
+                <p className="mt-0.5 text-2xl font-bold text-[var(--tasa-navy)]">
+                  {view.booth.station || "The booth"}
+                  {view.booth.shooting && view.booth.minutes_left !== null && (
+                    <span className="ml-2 whitespace-nowrap text-lg font-semibold text-[var(--tasa-red)]">
+                      · {view.booth.minutes_left > 0 ? `${view.booth.minutes_left} min left` : "finishing up"}
+                    </span>
+                  )}
+                </p>
+                {!view.booth.shooting && view.booth.next && <p className="text-sm text-[var(--tasa-muted)]">Next: {view.booth.next}</p>}
+              </div>
+            </div>
+            <p className="mt-3 text-sm text-[var(--tasa-muted)]">
+              {view.booth.shooting ? "Smile! " : `You are checked in${b ? ` for ${b.time_label}` : ""}. Staff call you by your queue number. `}
+              This page updates by itself.
+            </p>
+          </Card>
+        )}
         {status === "done" && (
           <Notice tone="ok">
             Thank you for coming! Your photos will be sent to <strong>{c.photo_email || c.email}</strong>.

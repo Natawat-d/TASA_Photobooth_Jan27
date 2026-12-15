@@ -141,6 +141,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
           <div className="flex flex-wrap items-center gap-2">
             <QueueNumber no={c.queue_no} size="sm" />
             <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">{c.name || "(no name)"}</h2>
+            {c.round > 1 && <span className="rounded-full bg-[var(--tasa-navy)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Round {c.round}</span>}
             <StatusPill status={c.status} />
             {c.early_bird && <EarlyBirdBadge />}
             {deposited && <DepositedBadge />}

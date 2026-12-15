@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { btn } from "@/components/ui";
+import { Notice, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
+import { owedOf } from "@/lib/orderPay";
 import type { ProgressAction } from "@/lib/service";
 import type { StaffCustomer } from "@/lib/view";
 import { useStaff } from "./StaffData";
@@ -25,6 +26,7 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
   const { putCustomer, refresh } = useStaff();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [asking, setAsking] = useState<"" | "reset" | "round">("");
 
   const act = async (action: ProgressAction) => {
     setBusy(action);
@@ -32,6 +34,26 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
     try {
       const out = await api<{ customer: StaffCustomer }>(`/api/staff/customers/${encodeURIComponent(c.id)}`, { method: "PATCH", body: { progress: { action } } });
       putCustomer(out.customer);
+      setAsking("");
+      void refresh(true);
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const startNextRound = async () => {
+    setBusy("round");
+    setError("");
+    try {
+      const out = await api<{ customer: StaffCustomer; previous: StaffCustomer | null }>(`/api/staff/customers/${encodeURIComponent(c.id)}`, {
+        method: "PATCH",
+        body: { next_round: true },
+      });
+      if (out.previous) putCustomer(out.previous);
+      putCustomer(out.customer);
+      setAsking("");
       void refresh(true);
     } catch (e) {
       setError(messageOf(e));
@@ -46,6 +68,11 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
   const canUndo = only !== "next" && Boolean(c.arrived_at || c.started_at || c.done_at || c.no_show_at);
   const canNoShow = Boolean(next?.action === "arrive" && c.booking);
   const main = compact ? "!px-3 !py-2 !text-xs" : "";
+  // The two bigger steps are only on the full card and the station window, never in a list row.
+  const canReset = !compact && only !== "next" && Boolean(c.arrived_at || c.started_at || c.done_at || c.no_show_at);
+  const canRound = !compact && only !== "next" && c.status === "done" && !c.has_next_round;
+  const settled = Boolean(c.order_saved_at) && owedOf(c) === 0 && c.pay_status !== "waiting";
+  const name = c.name || "this customer";
 
   return (
     <div>
@@ -66,6 +93,60 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
           </button>
         )}
       </div>
+      {(canReset || canRound) && asking === "" && (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {canRound && (
+            <button type="button" onClick={() => setAsking("round")} disabled={Boolean(busy) || !settled} className={`${btn.navy} flex-1`}>
+              Next round…
+            </button>
+          )}
+          {canReset && (
+            <button type="button" onClick={() => setAsking("reset")} disabled={Boolean(busy)} className={btn.ghost}>
+              Reset status…
+            </button>
+          )}
+        </div>
+      )}
+      {canRound && !settled && asking === "" && (
+        <p className="mt-1 text-xs text-[var(--tasa-muted)]">
+          For another round, first save round {c.round}&rsquo;s order and take the money or approve their slip.
+        </p>
+      )}
+      {!compact && c.status === "done" && c.has_next_round && (
+        <p className="mt-2 text-xs text-[var(--tasa-muted)]">{name} is already in round {c.round + 1}: that is their newer card.</p>
+      )}
+      {asking === "reset" && (
+        <Notice tone="warn" className="mt-2">
+          <p>
+            Put {name} back to <strong>not checked in</strong>? Their check-in, shoot and station are cleared at once. Their queue number,
+            order and payments stay.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => void act("reset")} disabled={Boolean(busy)} className={`${btn.primary} flex-1`}>
+              {busy === "reset" ? "Resetting…" : "Yes, reset"}
+            </button>
+            <button type="button" onClick={() => setAsking("")} disabled={Boolean(busy)} className={btn.ghost}>
+              Keep
+            </button>
+          </div>
+        </Notice>
+      )}
+      {asking === "round" && (
+        <Notice tone="warn" className="mt-2">
+          <p>
+            Start <strong>round {c.round + 1}</strong> for {name}? They are checked in now with a new queue number, and get a new order at the package
+            price. Round {c.round} stays as it is.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => void startNextRound()} disabled={Boolean(busy)} className={`${btn.primary} flex-1`}>
+              {busy === "round" ? "Starting…" : `Yes, start round ${c.round + 1}`}
+            </button>
+            <button type="button" onClick={() => setAsking("")} disabled={Boolean(busy)} className={btn.ghost}>
+              Not now
+            </button>
+          </div>
+        </Notice>
+      )}
       {error && <p className="mt-1 text-xs text-[var(--tasa-red)]">{error}</p>}
     </div>
   );

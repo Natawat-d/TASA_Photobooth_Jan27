@@ -6,7 +6,8 @@ import { choiceImageUrl } from "./choices";
 import { earlyBirdOf, type EarlyBird } from "./deposit";
 import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
-import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, type Product, type ProductInfo } from "./products";
+import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, shootMinutesLeft, type Product, type ProductInfo } from "./products";
+import { hasLaterRound, latestByEmail } from "./rounds";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
 import type { Snapshot } from "./store";
@@ -155,6 +156,7 @@ export type MyCustomer = Pick<
   | "extra_prints"
   | "notes"
   | "pass_code"
+  | "round"
 >;
 
 export type MyView = {
@@ -173,18 +175,45 @@ export type MyView = {
   early_bird: EarlyBird;
   /** The order staff saved at the booth and the money for it; null before they register. */
   payment: OrderPayment | null;
+  /** Where they are while at the booth (checked in or shooting); null otherwise. */
+  booth: BoothNow | null;
 };
 
+/** Where someone is at the booth, for their own page. */
+export type BoothNow = {
+  queue_no: number | null;
+  /** The station they are at, and the one after it ("" when it is the last). */
+  station: string;
+  next: string;
+  shooting: boolean;
+  /** About how many minutes of their shoot are left; null when not shooting. */
+  minutes_left: number | null;
+};
+
+function boothNow(snap: Snapshot, c: Customer, status: Status, product: Product, nowMs: number): BoothNow | null {
+  if (status !== "arrived" && status !== "shooting") return null;
+  const live = liveStations(snap.stations);
+  const facts = boothFacts(snap, c, status, live);
+  const at = facts.place ? live.findIndex((s) => s.id === facts.place!.id) : -1;
+  const shooting = status === "shooting";
+  return {
+    queue_no: facts.queue_no,
+    station: facts.place?.name ?? "",
+    next: at >= 0 ? (live[at + 1]?.name ?? "") : "",
+    shooting,
+    minutes_left: shooting ? shootMinutesLeft(snap.settings, product, c.started_at, nowMs) : null,
+  };
+}
+
+/** The customer a sign-in belongs to: their latest round, when they came more than once. */
 export function findByEmail(snap: Snapshot, email: string): Customer | null {
-  const wanted = email.trim().toLowerCase();
-  if (!wanted) return null;
-  return snap.customers.find((c) => c.email === wanted) ?? null;
+  return latestByEmail(snap.customers, email);
 }
 
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
   const start = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings), products: productsOnOffer(snap.settings) };
   const c = findByEmail(snap, email);
-  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null };
+  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const product = claim?.product ?? "studio";
   const base = { ...start, product: productInfo(snap.settings, product) };
@@ -203,6 +232,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
       extra_prints: c.extra_prints,
       notes: c.notes,
       pass_code: c.pass_code,
+      round: c.round,
     },
     status: deriveStatus(c, claim, nowMs),
     booking: forStudent(toBooking(claim, snap.settings)),
@@ -210,6 +240,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
     estimate: computeBalance(pricesFor(snap.settings, product), savedOrder(snap.settings, c, product), claim?.status === "confirmed"),
     early_bird: earlyBirdOf(snap.settings, claim, nowMs),
     payment: orderPaymentOf(c),
+    booth: boothNow(snap, c, deriveStatus(c, claim, nowMs), product, nowMs),
   };
 }
 
@@ -280,6 +311,10 @@ export type PassView = {
   /** What is still owed for the order staff saved, and where their slip for it stands. */
   owed: number;
   order_slip: OrderSlipStatus;
+  /** Which visit this pass is for: 1, or 2 and up when they came again. */
+  round: number;
+  /** About how many minutes of their shoot are left, while they are at the camera. */
+  minutes_left: number | null;
 };
 
 /** What the QR pass shows. Reached by a secret code, so it carries no contact details. */
@@ -311,6 +346,8 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     board_open: snap.settings.board_open,
     owed: owedOf(c),
     order_slip: c.pay_status,
+    round: c.round,
+    minutes_left: status === "shooting" ? shootMinutesLeft(snap.settings, claim?.product ?? "studio", c.started_at, nowMs) : null,
   };
 }
 
@@ -324,6 +361,8 @@ export type StaffCustomer = Omit<Customer, "row"> &
     early_bird: boolean;
     order: Order;
     balance: Balance;
+    /** A later round of this person exists, so this one cannot start another. */
+    has_next_round: boolean;
   };
 
 export type StaffSlot = {
@@ -383,6 +422,7 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     status,
     booking: toBooking(claim, snap.settings),
     early_bird: earlyBirdOf(snap.settings, claim, nowMs).state === "yes",
+    has_next_round: hasLaterRound(snap.customers, c),
     order,
     balance: computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, claim?.status === "confirmed"),
   };

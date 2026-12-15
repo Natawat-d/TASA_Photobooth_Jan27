@@ -78,6 +78,8 @@ export function makeCustomer(over: Partial<Customer> = {}): Customer {
     pay_decided_by: "",
     pay_decided_at: "",
     paid_transfer: 0,
+    round: 1,
+    round_of: "",
     ...over,
   };
 }

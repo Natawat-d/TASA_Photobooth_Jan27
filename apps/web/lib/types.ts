@@ -117,6 +117,14 @@ export type Customer = {
   pay_decided_at: string;
   /** Every approved slip for the order, added up. Kept apart from `balance_paid`, which staff type. */
   paid_transfer: number;
+  /**
+   * Which visit this row is: 1 for the first (also when the cell is empty), 2 and up for each
+   * next round staff started. Every round is a row of its own, with its own queue number,
+   * order and payment.
+   */
+  round: number;
+  /** For a second round or later: the id of the person's first row. Empty on a first round. */
+  round_of: string;
 };
 
 /** Where the latest slip for the rest of the order stands. Empty until one is sent. */

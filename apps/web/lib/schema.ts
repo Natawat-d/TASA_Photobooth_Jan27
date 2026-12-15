@@ -74,6 +74,8 @@ export const CUSTOMER_COLS = [
   "pay_decided_by",
   "pay_decided_at",
   "paid_transfer",
+  "round",
+  "round_of",
 ] as const;
 
 export const CUSTOMER_NUMBER_COLS = new Set<string>([
@@ -90,6 +92,7 @@ export const CUSTOMER_NUMBER_COLS = new Set<string>([
   "balance_paid",
   "pay_amount",
   "paid_transfer",
+  "round",
 ]);
 
 export const CLAIM_COLS = [

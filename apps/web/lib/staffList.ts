@@ -2,7 +2,7 @@
 
 import { readRefNo } from "./deposit";
 import { paidOf } from "./orderPay";
-import { shootMinutesFor } from "./products";
+import { shootMinutesLeft } from "./products";
 import { parseIsoMs, slotStartMs, todayBangkok } from "./time";
 import type { Settings, Status } from "./types";
 import type { StaffCustomer } from "./view";
@@ -185,15 +185,8 @@ export function boothBoard(list: StaffCustomer[], day: string, nowMs: number, se
   const shooting = list
     .filter((c) => c.status === "shooting" && onDay(c.started_at, day))
     .sort((a, b) => a.started_at.localeCompare(b.started_at))
-    .map((customer) => {
-      const started = parseIsoMs(customer.started_at);
-      if (!Number.isFinite(started)) return { customer, minutesLeft: null };
-      // An outdoor shoot has its own length.
-      const whole = shootMinutesFor(settings, customer.booking?.product ?? "studio");
-      const end = started + whole * 60_000;
-      // Never more than a whole shoot: the screen's clock can be a few seconds behind the server's.
-      return { customer, minutesLeft: Math.min(whole, Math.ceil((end - nowMs) / 60_000)) };
-    });
+    // An outdoor shoot has its own length.
+    .map((customer) => ({ customer, minutesLeft: shootMinutesLeft(settings, customer.booking?.product ?? "studio", customer.started_at, nowMs) }));
 
   // The line of people at the booth. A slot keeps its place for someone who came in time;
   // someone who came after their slot time, or has no slot today, stands where they arrived.

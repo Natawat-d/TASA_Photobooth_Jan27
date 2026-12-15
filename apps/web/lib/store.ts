@@ -301,10 +301,16 @@ async function readAll(): Promise<Snapshot> {
   const customerCols = headerIndex("customers", customerRows[0]);
   const customers: Customer[] = [];
   const emails = new Set<string>();
+  const rounds = new Set<string>();
   customerRows.slice(1).forEach((r, i) => {
     const c = rowToCustomer(r, customerCols, i + 2);
     if (!c) return;
-    if (c.email) {
+    if (c.round_of) {
+      // A later round of someone: kept, unless the same round was started twice at once.
+      const key = roundKey(c);
+      if (rounds.has(key)) return;
+      rounds.add(key);
+    } else if (c.email) {
       if (emails.has(c.email)) return; // a second registration for the same account is ignored
       emails.add(c.email);
     }
@@ -421,6 +427,10 @@ function rowToCustomer(cells: string[], cols: Cols, row: number): Customer | nul
   out.id = id;
   out.email = get("email").trim().toLowerCase();
   out.pay_status = readOrderSlipStatus(get("pay_status"));
+  // An empty cell (every row from before rounds) is a first round.
+  const round = Number(out.round);
+  out.round = out.round_of && round >= 2 ? Math.floor(round) : 1;
+  if (out.round === 1) out.round_of = "";
   return out as unknown as Customer;
 }
 
@@ -486,12 +496,20 @@ async function written<T>(
 }
 
 const byRow = (a: { row: number }, b: { row: number }) => a.row - b.row;
+/** Which person and which round a later-round row is. */
+const roundKey = (c: Pick<Customer, "round_of" | "round">) => `${c.round_of}#${c.round}`;
 
 /** The snapshot with one more customer, kept or left out by the rules `readAll` follows. */
 function withCustomer(cached: Snapshot, added: Customer | null): Snapshot | null {
   if (!added) return null; // the row it landed on is not known
   if (cached.customers.some((c) => c.id === added.id)) return cached; // a read has brought it in already
-  const sameAccount = added.email ? cached.customers.find((c) => c.email === added.email) : undefined;
+  if (added.round_of) {
+    const same = cached.customers.find((c) => c.round_of && roundKey(c) === roundKey(added));
+    if (same && same.row < added.row) return cached; // the same round started twice: the first counts
+    const others = same ? cached.customers.filter((c) => c !== same) : cached.customers;
+    return { ...cached, customers: [...others, added].sort(byRow) };
+  }
+  const sameAccount = added.email ? cached.customers.find((c) => c.email === added.email && !c.round_of) : undefined;
   if (sameAccount && sameAccount.row < added.row) return cached; // a second registration is ignored
   const others = sameAccount ? cached.customers.filter((c) => c !== sameAccount) : cached.customers;
   return { ...cached, customers: [...others, added].sort(byRow) };

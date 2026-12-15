@@ -5,6 +5,7 @@ import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, typ
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
 import { REF_MAX, REF_MIN, newRefNo } from "./deposit";
 import { owedOf } from "./orderPay";
+import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { computeBalance } from "./pricing";
 import { pricesFor, productInfo, type Product } from "./products";
 import { parseSlipUpload } from "./slips";
@@ -89,6 +90,7 @@ function blankCustomer(): Omit<Customer, "row"> {
     o_external_print: 0, o_note: "", balance_due: 0, balance_paid: 0, paid_at: "", photo_email_sent_at: "",
     photo_email_sent_by: "", updated_at: "", picks: "", picked_at: "", station: "", station_at: "",
     pay_slip_id: "", pay_amount: 0, pay_status: "", pay_sent_at: "", pay_reason: "", pay_decided_by: "", pay_decided_at: "", paid_transfer: 0,
+    round: 1, round_of: "",
   };
 }
 
@@ -117,7 +119,8 @@ export async function register(signInEmail: string, details: Details): Promise<C
   if (seen && closed(seen)) throw new ServiceError("closed", "Registration is closed.", 403);
 
   const snap = await loadSnapshot({ fresh: true });
-  const existing = snap.customers.find((c) => c.email === email);
+  // Someone who came more than once changes their latest round.
+  const existing = latestByEmail(snap.customers, email);
   if (existing) return patchCustomer(existing.id, details, snap);
   if (closed(snap)) throw new ServiceError("closed", "Registration is closed.", 403);
   const now = nowIso();
@@ -129,7 +132,7 @@ export async function register(signInEmail: string, details: Details): Promise<C
   // The store has already put the new row into its snapshot by that rule, so this is not a
   // read of the sheet (unless the snapshot had to be dropped).
   const after = await loadSnapshot();
-  return after.customers.find((c) => c.email === email)!;
+  return latestByEmail(after.customers, email)!;
 }
 
 /** Staff add someone who did not register on the site. */
@@ -443,7 +446,7 @@ export async function noticeFor(claimId: string): Promise<ClaimForEmail & { kind
 
 // ── the day itself ──────────────────────────────────────────────────────────
 
-export type ProgressAction = "arrive" | "start" | "done" | "no_show" | "undo";
+export type ProgressAction = "arrive" | "start" | "done" | "no_show" | "undo" | "reset";
 
 export async function progress(customerId: string, action: ProgressAction, actor: string): Promise<Customer> {
   void actor;
@@ -472,6 +475,10 @@ export async function progress(customerId: string, action: ProgressAction, actor
     };
   } else if (action === "no_show") {
     patch = { no_show_at: now };
+  } else if (action === "reset") {
+    // Back to before check-in in one press. The queue line stays, so checking in again gives
+    // the same number; the order and what was paid are money, and stay too.
+    patch = { arrived_at: "", started_at: "", done_at: "", no_show_at: "", station: "", station_at: "" };
   } else {
     // step back once: undo whatever happened last
     if (c.no_show_at) patch = { no_show_at: "" };
@@ -820,4 +827,60 @@ export async function markPhotoEmailSent(customerId: string, actor: string): Pro
 export async function setPhotosSent(customerId: string, sent: boolean, actor: string): Promise<Customer> {
   if (sent) return markPhotoEmailSent(customerId, actor);
   return patchCustomer(customerId, { photo_email_sent_at: "", photo_email_sent_by: "" });
+}
+
+// ── coming again ────────────────────────────────────────────────────────────
+
+/**
+ * Staff put someone who finished a round into the next one: a new row for the same person,
+ * checked in at once with a new queue number, and an order of its own (a new session at the
+ * package price). The round before stays as it is.
+ *
+ * Only the latest round can start another, once it is done and settled: its order saved,
+ * nothing owed, and no slip for it waiting. A round's money is then never left open behind a
+ * newer one that the customer's own page has moved on to.
+ */
+export async function nextRound(customerId: string, actor: string): Promise<Customer> {
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  if (c.cancelled_at || !c.done_at) {
+    throw new ServiceError("not_done", `${c.name} has not finished this round yet. Press Done first.`, 409);
+  }
+  if (hasLaterRound(snap.customers, c)) {
+    throw new ServiceError("not_latest", `${c.name} is already in a later round. Open that card.`, 409);
+  }
+  if (!c.order_saved_at || owedOf(c) > 0 || c.pay_status === "waiting") {
+    throw new ServiceError(
+      "round_open",
+      `Settle round ${c.round} first: save ${c.name}'s order, then take the money or approve their slip.`,
+      409,
+    );
+  }
+  const now = nowIso();
+  const round = c.round + 1;
+  const id = newId("C");
+  await insertCustomer(
+    {
+      ...blankCustomer(),
+      id,
+      created_at: now,
+      email: c.email,
+      name: c.name,
+      student_id: c.student_id,
+      program: c.program,
+      photo_email: c.photo_email,
+      whatsapp: c.whatsapp,
+      consent_at: c.consent_at,
+      source: c.source,
+      pass_code: newPassCode(),
+      o_note: `Round ${round}, started by ${actor}`,
+      round,
+      round_of: firstRoundId(c),
+    },
+    snap,
+  );
+  // If two staff pressed at once, the first row counts: carry on with whichever that is.
+  const after = await loadSnapshot();
+  const mine = after.customers.find((x) => x.round_of === firstRoundId(c) && x.round === round) ?? findCustomer(await loadSnapshot({ fresh: true }), id);
+  return progress(mine.id, "arrive", actor);
 }

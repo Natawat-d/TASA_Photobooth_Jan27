@@ -1,6 +1,7 @@
 // The two things a customer can book: a session in the studio, or one outdoors. Each has its
 // own slots (the `product` column of the Slots tab), its own price and its own deposit.
 
+import { parseIsoMs } from "./time";
 import type { Settings } from "./types";
 
 export const PRODUCTS = ["studio", "outdoor"] as const;
@@ -74,6 +75,18 @@ export function depositWords(products: ProductInfo[]): string {
 }
 
 /** How long one shoot of a product takes, in minutes: what the booth countdown starts from. */
+/**
+ * About how many minutes are left of a shoot that started at `startedAt`, never more than a
+ * whole shoot (a screen's clock can be a few seconds behind). Below 1 once it runs over; null
+ * when the start cannot be read.
+ */
+export function shootMinutesLeft(settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes">, product: Product, startedAt: string, nowMs: number): number | null {
+  const started = parseIsoMs(startedAt);
+  if (!Number.isFinite(started)) return null;
+  const whole = shootMinutesFor(settings, product);
+  return Math.min(whole, Math.ceil((started + whole * 60_000 - nowMs) / 60_000));
+}
+
 export function shootMinutesFor(settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes">, product: Product): number {
   return product === "outdoor" ? settings.outdoor_shoot_minutes : settings.shoot_minutes;
 }

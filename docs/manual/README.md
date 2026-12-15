@@ -291,8 +291,20 @@ the booth. If you do not choose, TASA staff ask you at the booth.
 3. Press **See the live queue board** to see which number is at the camera and who is next.
    The same board may be on a screen at the booth. When your number says **Ready**, you are
    at the camera station and your turn is close.
-4. When the pass says "It is your turn at the camera. Smile!", it is your turn.
+4. When the pass says "It is your turn at the camera. Smile!", it is your turn. It also says
+   about how many minutes of your shoot are left.
 5. After the last station the pass says "All done." Your photos come by email.
+
+Your booking page (**My booking**) says the same while you are at the booth: your queue
+number, the station you are at and the next one, and at the camera **Photo · 8 min left**.
+
+<img src="img/s16-at-the-camera.png" alt="The booking page during the shoot: queue number 01, Your turn at the camera, Photo with 10 min left, and the line Smile! This page updates by itself, above the details and the amount to pay at the booth" width="300">
+
+**Coming back for another round.** If you want another shoot later (for example with your
+family), tell the staff. Once the first round is paid, they start **Round 2** for you: a new
+queue number and a new order. Your booking page then says **Round 2** next to your name.
+
+<img src="img/s17-round-2.png" alt="The booking page in a second round: Hi Dao with a Round 2 mark, queue number 02, You are at Props and pose, Next: Photo" width="300">
 
 ### Pay for your order at the booth
 
@@ -1109,6 +1121,33 @@ is still owed.
 - If they come later, press **Undo**, then **Arrived**.
 - **Undo** steps back once: it removes the last step (**No-show**, **Done**, **Start shoot**
   or **Arrived**).
+- **Reset status…** (on the full card and in the station window) puts the person back to
+  **not checked in** in one press: check-in, shoot, station and No-show are cleared. Press
+  **Yes, reset** to confirm, or **Keep**. Their queue number for the day, their order and what
+  they paid stay. Use it for a mistake, or after a practice run.
+
+  <img src="img/t29-reset-status.png" alt="A card in round 2 with the box Put Dao Meesuk back to not checked in? and the buttons Yes, reset and Keep" width="760">
+
+### Another round for the same person
+
+A customer can come more than once, for example a second shoot with their family. Each visit is
+a **round** with its own queue number, order and payment.
+
+1. Finish round 1 as usual: **Done**, then **Order & payment** and **Save order**, and take the
+   money, or approve their slip for the order
+   ([Check a slip for the order](#check-a-slip-for-the-order)).
+2. Open their card and press **Next round…**. It is grey until round 1 is settled (order saved,
+   nothing owed, no slip waiting); a line under it says what is missing.
+3. Press **Yes, start round 2**. A second card appears with **Round 2**: the person is checked in
+   at once with a new queue number and goes to the first station. The order starts again at the
+   package price, with nothing paid.
+
+<img src="img/t28-next-round.png" alt="A done card whose order is paid, with the box Start round 2 for Dao Meesuk? and the buttons Yes, start round 2 and Not now" width="760">
+
+- Round 1 stays as it was. Its card says the person is already in round 2.
+- Their booking page and the email they sign in with follow the latest round; their pass link
+  from round 1 keeps showing round 1.
+- Both rounds count in the day's takings, and each round has its own photo email.
 - Students are told that if they are more than 10 minutes late, their slot may be given to
   someone else. The site only shows the **Late** mark; what staff then do is a
   [team decision](#decide-as-a-team-before-the-event).
@@ -1281,7 +1320,7 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Settings** | Prices, PromptPay details, email texts, open or closed. Columns: `key`, `value`, `description`. | You |
 | **Slots** | One row per time slot. Columns: `date`, `time`, `open`, `product`. | You |
 | **Staff** | The Google accounts allowed into the staff console. Columns: `email`, `name`. | You |
-| **Customers** | One row per person. | Only the site |
+| **Customers** | One row per person, and one more for each extra round they come for (`round`, `round_of`). | Only the site |
 | **Bookings** | One row per slot booking, with its status. | Only the site |
 | **Slips** | The payment slip pictures, stored as text. | Only the site |
 | **Choices** | The props and poses, with their pictures stored as text. | Only the site (use the **Props** tab of the staff console) |
@@ -1654,6 +1693,9 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | A student says they registered and have no reference number | Registering gives none. The number comes when the deposit is approved. | Look at the card: if it says **Slip to check**, check the slip. If it says **No slot** or **Waiting for deposit**, they have not paid: they can pick a slot and pay, or come without a slot and pay everything at the booth. |
 | A student asks why they are not Early Bird | They registered in time, but the deposit was sent later or not at all; or the slip is not approved yet. | [Early Bird](#early-bird). |
 | "This slip was replaced or decided a moment ago. Please look again." | The customer sent a new slip for the order, or another staff member decided on it. | Press **↻**, then check the slip that is there now. |
+| "Settle round 1 first: save …'s order, then take the money or approve their slip." | **Next round** needs the round before to be paid. | Save the order and take the money, or approve their slip. Then press **Next round…** again. |
+| "… is already in a later round. Open that card." | Someone pressed **Next round** on an older card. | Search for the name: the card marked **Round 2** (or higher) is the current one. |
+| "… has not finished this round yet. Press Done first." | **Next round** is only for someone whose shoot is done. | Press **Done** first. |
 | A customer says "There is nothing to pay right now." | Their order is paid in full, or staff have not saved an order yet. | Open **Order & payment** on their card and check it. |
 | A customer says "Staff have not accepted your deposit yet. Ask them to check it, or pay at the booth." | Their slot's deposit is not approved, so the slip for the order is refused: the same money could be counted twice. | Check their deposit slip on the card first, or take the money at the booth. |
 | "That pass does not belong to anyone in the sheet." after scanning | The code on that pass matches nobody. | Search for the person by name in **Customers**. |

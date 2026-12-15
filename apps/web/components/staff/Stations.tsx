@@ -63,6 +63,7 @@ function StationCard({
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => onOpen("")} className="block max-w-full truncate text-left text-sm font-bold text-[var(--tasa-navy)] underline-offset-2 hover:underline">
             {c.name || "(no name)"}
+            {c.round > 1 ? ` · round ${c.round}` : ""}
           </button>
           <p className="text-[11px] leading-tight text-[var(--tasa-muted)]">
             {slotText(c, day)}
@@ -164,7 +165,10 @@ function CustomerSheet({
           <div className="flex min-w-0 items-center gap-3">
             <QueueNumber no={c.queue_no} size="lg" />
             <div className="min-w-0">
-              <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">{c.name || "(no name)"}</h2>
+              <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">
+                {c.name || "(no name)"}
+                {c.round > 1 ? ` · round ${c.round}` : ""}
+              </h2>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <StatusPill status={c.status} />
                 <span className="text-xs text-[var(--tasa-muted)]">{slotText(c, day)}</span>

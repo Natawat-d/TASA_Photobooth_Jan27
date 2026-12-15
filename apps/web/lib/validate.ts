@@ -76,7 +76,7 @@ export const orderInput = z.object({
 });
 
 export const progressInput = z.object({
-  action: z.enum(["arrive", "start", "done", "no_show", "undo"]),
+  action: z.enum(["arrive", "start", "done", "no_show", "undo", "reset"]),
 });
 
 export const claimDecisionInput = z.discriminatedUnion("action", [

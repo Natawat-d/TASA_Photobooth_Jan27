@@ -1,5 +1,5 @@
 import { HttpError, readJson, route } from "@/lib/http";
-import { decideOrderSlip, moveCustomer, progress, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
+import { decideOrderSlip, moveCustomer, nextRound, progress, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
 import { apiStaff } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
 import { detailsPatchInput, moveInput, orderInput, orderSlipInput, picksInput, progressInput } from "@/lib/validate";
@@ -7,7 +7,9 @@ import { staffCustomer } from "@/lib/view";
 
 /**
  * Changes one customer. The body holds exactly one of:
- *   { progress: { action } }  arrive / start / done / no_show / undo
+ *   { progress: { action } }  arrive / start / done / no_show / undo / reset (back to before check-in)
+ *   { next_round: true }      start this person's next round; the reply's `customer` is the new
+ *                             round, and `previous` is this one
  *   { order: {…} }            what they bought at the booth and what they paid
  *   { order_slip: { action, slip_id, reason? } }  approve or reject their slip for the rest of the order
  *   { details: {…} }          a correction to their details
@@ -23,6 +25,16 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
   const { id } = await params;
   const body = (await readJson(request)) as Record<string, unknown>;
 
+  if (body.next_round === true) {
+    const added = await nextRound(id, viewer.email);
+    const snap = await loadSnapshot();
+    const before = snap.customers.find((c) => c.id === id);
+    const now = snap.customers.find((c) => c.id === added.id) ?? added;
+    return Response.json({
+      customer: staffCustomer(snap, now, Date.now()),
+      previous: before ? staffCustomer(snap, before, Date.now()) : null,
+    });
+  }
   if (body.progress !== undefined) {
     await progress(id, progressInput.parse(body.progress).action, viewer.email);
   } else if (body.order !== undefined) {
