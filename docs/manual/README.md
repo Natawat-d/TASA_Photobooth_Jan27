@@ -333,26 +333,26 @@ move to the new session by themselves.
 
 ### Leave your bags (bag drop-off)
 
-You can leave bags with TASA while you take photos: **30 ฿ for a size M bag, 50 ฿ for a size
-L bag**. **TASA is not responsible for any damage to or loss of items left at the bag
+You can leave bags with TASA while you take photos: **50 ฿ a bag, any size**. **TASA is not
+responsible for any damage to or loss of items left at the bag
 drop-off.**
 
 1. Register and sign in. Your booking page has a **Bag drop-off** box: press **Leave bags with
    us**.
-2. Press **+** for each bag of each size. Check the **Telephone** number (staff call it about
+2. Under **How many bags?**, press **+** or **−** to say how many. Check the **Telephone** number (staff call it about
    your bags; it starts as the WhatsApp number you registered with). Tick the box that says
    TASA is not responsible for damage or loss, then press **Next: pay**.
 3. Pay the amount by PromptPay (the QR is right there) and upload the slip, as for a deposit.
    Or pay cash at the TASA desk.
 4. When staff accept it, your page shows your bag number, like **BG-001**. Bring your bags to
-   the desk and show this number: staff put it on your bags. To get them back, show the number
-   again.
+   the desk and show this number: staff put it on your bags and may take a picture of them. To
+   get them back, show the number again.
 
-<img src="img/s21-bag-form.png" alt="The Bag drop-off box: Size M and Size L with plus and minus buttons, the Telephone box, the ticked note that TASA is not responsible for any damage to or loss of items, 2 bags, 80 baht, and the button Next: pay" width="300">
+<img src="img/s21-bag-form.png" alt="The Bag drop-off box: How many bags, 50 baht each, any size, with minus and plus buttons around 2, the Telephone box, the ticked note that TASA is not responsible for any damage to or loss of items, 2 bags, 100 baht, and the button Next: pay" width="300">
 
-<img src="img/s22-bag-pay.png" alt="After asking: 1 × M, 1 × L, 80 baht, with Cancel bag drop-off, then Step 1 Pay by PromptPay with 80 baht and the QR code, and Step 2 Upload your slip" width="300">
+<img src="img/s22-bag-pay.png" alt="After asking: 2 bags, 100 baht, with Cancel bag drop-off, then Step 1 Pay by PromptPay with 100 baht and the QR code, and Step 2 Upload your slip" width="300">
 
-<img src="img/s23-bag-number.png" alt="The Bag drop-off box once paid: BG-001, 1 × M, 1 × L, 80 baht, paid, Bring your bags to the TASA desk and show this number, and the note that TASA is not responsible for damage or loss" width="300">
+<img src="img/s23-bag-number.png" alt="The Bag drop-off box once paid: BG-001, 2 bags, 100 baht, paid, Bring your bags to the TASA desk and show this number, and the note that TASA is not responsible for damage or loss" width="300">
 
 Until it is paid you can press **Cancel bag drop-off**. One drop-off at a time: once your bags
 are given back, you can leave bags again.
@@ -1200,12 +1200,12 @@ is still owed.
 ### Bag drop-off
 
 Customers ask for a bag drop-off from their booking page (see
-[Leave your bags](#leave-your-bags-bag-drop-off)): 30 ฿ a size M bag, 50 ฿ a size L bag. The
+[Leave your bags](#leave-your-bags-bag-drop-off)): 50 ฿ a bag, any size. The
 **Bags** tab of the staff console is the desk. Tell everyone who leaves bags: **TASA is not
 responsible for any damage to or loss of items left at the bag drop-off.** They agreed to it
 on their phone; the tab shows it at the top as a reminder.
 
-<img src="img/t31-bags-slip.png" alt="The Bags tab: the prices, Holding 0 bags now, the note that TASA is not responsible for damage or loss, a search box, and under Slips to check a card for Arun Wattana with the phone number, 1 × M, 1 × L, 80 baht, the slip picture and the buttons Approve 80 baht, Reject, Took 80 baht cash and Cancel" width="760">
+<img src="img/t31-bags-slip.png" alt="The Bags tab: the prices, Holding 0 bags now, the note that TASA is not responsible for damage or loss, a search box, and under Slips to check a card for Arun Wattana with the phone number, 2 bags, 100 baht, the slip picture and the buttons Approve 100 baht, Reject, Took 100 baht cash and Cancel" width="760">
 
 Each drop-off is a card, in four groups, oldest first. **Copy name**, next to the name,
 copies it.
@@ -1216,19 +1216,30 @@ copies it.
    **Reject the slip**: they see the reason and can send a new one.
 2. **Not paid yet.** They have not sent a slip. If they pay cash at the desk, press **Took …
    cash**: it gets its number at once.
-3. **Paid — bags not here yet.** Check the size of each bag (M or L) against the card, write the
-   number on a tag, put it on the bags, then press **Bags left with us**. The time is noted.
+3. **Paid — bags not here yet.** Check the number of bags against the card, write the number
+   on a tag and put it on the bags. **If you can, take a picture of the bags** with the tag on:
+   press **📷 Take a picture** (on a phone it opens the camera), check the picture on the card
+   (**Take it again** or **No picture** if it is wrong), then press **Bags left with us (with the
+   picture)**. No time for a picture? Press **Bags left with us** without one. The time is noted.
+
+   <img src="img/t33-bags-picture.png" alt="A paid card, BG-001 for Arun Wattana, 2 bags, 100 baht, with the picture of the bags and their BG-001 tag, the line Saved when you press Bags left with us, the buttons Take it again and No picture, and below Bags left with us (with the picture) and Cancel" width="760">
+
+
 4. **Bags we hold.** When they come back, check the number on their phone against the tag, then
    press **Given back to …**. The time is noted, and the card moves to the list under **Show
-   given back and cancelled**.
+   given back and cancelled**. The card shows the picture of the bags, if one was taken: check
+   it against the bags before you give them back. **📷 Add a picture** (or **Change picture**)
+   takes one now, for example if there was no time when they were left.
 
-<img src="img/t32-bags-holding.png" alt="The Bags tab under Bags we hold: the card BG-001 for Arun Wattana, Left at a time, with the buttons Given back to Arun and Cancel; at the top, Holding 2 bags now" width="760">
+<img src="img/t32-bags-holding.png" alt="The Bags tab under Bags we hold: the card BG-001 for Arun Wattana, 2 bags, Left at a time, the picture of the bags with their tag, and the buttons Given back to Arun, Change picture and Cancel; at the top, Holding 2 bags now" width="760">
 
 - **Find** a drop-off by name, number (BG-004) or phone number in the box at the top.
 - **Cancel…** stops a drop-off. The site does not give money back: if it was paid, give it
   back by hand. A cancelled drop-off no longer counts in the sales.
-- If a customer brought a bag of another size than they paid for, take the difference in cash
+- If a customer brought more bags than they paid for, take the difference in cash (50 ฿ a bag)
   and note it yourself; the card keeps what they asked for.
+- In the list under **Show given back and cancelled**, **picture** opens the picture of those
+  bags, in case someone asks about them later.
 - The money counts on the **Sales** tab on the day it was paid, as **Bag drop-off**. Test
   accounts' drop-offs are left out.
 - The sheet keeps them in the **Bags** tab, one row each. The number comes from the row, so
@@ -1371,12 +1382,20 @@ Each customer gets one email with the link to their own Google Drive folder of p
 
 - **The main photos folder.** One folder in Google Drive holds all the photos. The organiser
   makes it once and connects it to the site ([Photos folder](#photos-folder)).
+- **A folder for each booth day.** Inside the main photos folder, make one folder per day,
+  named with the date, day first: `16-12-2026`, `17-12-2026`.
 - **One folder per customer, made by the team.** After the shoot, the person who uploads a
-  customer's photos makes a new folder **directly inside the main photos folder** (not inside
-  another folder) and puts the photos in it. The site never makes or changes folders.
+  customer's photos makes a new folder **inside that day's folder** and puts the photos in it.
+  (A customer folder straight inside the main photos folder is found too.) The site never
+  makes or changes folders, and only looks two levels down: the main folder, then the day
+  folders.
 - **The folder's name.** Use the customer's full name exactly as on their card, for example
   `Mali Srisuk`. Capitals do not matter, and words after the name are fine
-  (`Mali Srisuk 20 Jan`). Do not use a nickname or only the first name.
+  (`Mali Srisuk 20 Jan`). Dashes or underscores instead of spaces are fine, and so is a queue
+  number in front (`05-Mali_Srisuk`). Do not use a nickname or only the first name: the site
+  matches the name, not the number.
+- **Two folders with the same name?** If someone came on both days, the folder in the day
+  folder of the day they checked in wins.
 - **The link.** The site finds the folder by its name and puts the folder's link into the
   email. The customer opens that link, so the folder must be shared with them.
 
@@ -1497,7 +1516,7 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Log** | One line per reset, new session and test-account change: when, who, and what was there before. | Only the site |
 | **Sales** | One row per quick sale (frames or prints sold on their own), voided ones too. | Only the site (use the **Sales** tab) |
 | **Stock** | One row per stock received or corrected. | Only the site (use the **Sales** tab) |
-| **Bags** | One row per bag drop-off: name, phone, how many M and L bags, the money, its number (`ref_no`), when the bags were left and given back. | Only the site (use the **Bags** tab) |
+| **Bags** | One row per bag drop-off: name, phone, how many bags, the money, its number (`ref_no`), when the bags were left and given back, and the picture of the bags (`photo_id`, kept in the Slips tab). | Only the site (use the **Bags** tab) |
 
 After an edit, check the result on the site ([When changes show](#when-changes-show)).
 
@@ -1527,7 +1546,7 @@ only the `value` column.
 | `board_open` | `yes` shows the public [queue board](#the-queue-board-for-customers); `no` switches it off. |
 | `board_names` | `no`: the queue board shows numbers only. `yes`: it also shows each person's first name. |
 | `bag_open` | `yes`: customers can ask for a [bag drop-off](#bag-drop-off) on their booking page. `no`: they cannot ask for a new one (those already asked for go on). |
-| `bag_price_m`, `bag_price_l` | The price of one size M bag (30) and one size L bag (50). |
+| `bag_price` | The price of one bag, any size (50). |
 | `bag_disclaimer` | The note customers tick before they leave bags, shown on their page and on the **Bags** tab: "TASA is not responsible for any damage to or loss of items left at the bag drop-off." |
 
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff

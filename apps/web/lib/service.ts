@@ -11,7 +11,7 @@ import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { savedOrder } from "./view";
 import { computeBalance } from "./pricing";
 import { pricesFor, productInfo, sessionProduct, type Product } from "./products";
-import { parseSlipUpload } from "./slips";
+import { MAX_SLIP_BYTES, parseJpegUpload, parseSlipUpload } from "./slips";
 import {
   DEFAULT_STATIONS,
   MAX_STATIONS,
@@ -1092,16 +1092,15 @@ function findBag(snap: Snapshot, bagId: string): Bag {
 }
 
 /**
- * A registered customer asks to leave bags at the booth: how many of each size, and a phone
+ * A registered customer asks to leave bags at the booth: how many (one price a bag), and a phone
  * number staff can call. It is paid by PromptPay (see `submitBagSlip`) or in cash at the desk.
  * One open drop-off per person, whichever of their sessions asks.
  */
-export async function requestBag(customerId: string, input: { m_bags: number; l_bags: number; phone: string }): Promise<Bag> {
-  const m = wholeCount(input.m_bags);
-  const l = wholeCount(input.l_bags);
+export async function requestBag(customerId: string, input: { bags: number; phone: string }): Promise<Bag> {
+  const count = wholeCount(input.bags);
   const phone = String(input.phone ?? "").trim().slice(0, 40);
-  if (m + l === 0) throw new ServiceError("invalid", "Choose at least one bag.", 400);
-  if (m + l > MAX_BAGS) throw new ServiceError("invalid", `One drop-off holds at most ${MAX_BAGS} bags.`, 400);
+  if (count === 0) throw new ServiceError("invalid", "Choose at least one bag.", 400);
+  if (count > MAX_BAGS) throw new ServiceError("invalid", `One drop-off holds at most ${MAX_BAGS} bags.`, 400);
   if (!/\d{6}/.test(phone.replace(/\D/g, ""))) throw new ServiceError("invalid", "Please enter a phone number staff can call.", 400);
 
   const snap = await loadSnapshot({ fresh: true });
@@ -1117,13 +1116,12 @@ export async function requestBag(customerId: string, input: { m_bags: number; l_
     customer_id: person,
     name: c.name,
     phone,
-    m_bags: m,
-    l_bags: l,
-    total: bagTotal(snap.settings, m, l),
+    bags: count,
+    total: bagTotal(snap.settings, count),
     created_at: nowIso(),
     status: "requested",
     slip_id: "", slip_at: "", reason: "", method: "", decided_by: "", decided_at: "", ref_no: "",
-    dropped_at: "", dropped_by: "", returned_at: "", returned_by: "", cancelled_at: "", cancelled_by: "",
+    dropped_at: "", dropped_by: "", returned_at: "", returned_by: "", cancelled_at: "", cancelled_by: "", photo_id: "",
   });
   // Two requests sent at once: the first row stands, the other is cancelled.
   const after = await loadSnapshot({ fresh: true });
@@ -1174,15 +1172,37 @@ export type BagAction =
   | { action: "approve"; slip_id: string }
   | { action: "reject"; slip_id: string; reason: string }
   | { action: "cash" }
-  | { action: "received" }
+  | { action: "received"; photo?: string }
+  | { action: "photo"; photo: string }
   | { action: "returned" }
   | { action: "cancel" };
 
+/** Checks a picture staff took of the bags and returns its bytes. */
+const parseBagPhoto = (upload: string): Buffer =>
+  parseJpegUpload(upload, MAX_SLIP_BYTES, {
+    notJpeg: "The picture of the bags must be a JPEG image.",
+    unreadable: "The picture of the bags could not be read. Please take it again.",
+    tooLarge: "The picture of the bags is too large.",
+  });
+
+/**
+ * Keeps a picture of the bags in the Slips tab and returns its id. It is filed under the
+ * drop-off, not under the customer, so it never counts against the customer's own slips.
+ */
+async function savePhoto(bag: Bag, bytes: Buffer): Promise<string> {
+  const photoId = newId("P");
+  await insertSlip({ slip_id: photoId, customer_id: "", claim_id: bag.bag_id, created_at: nowIso(), bytes });
+  return photoId;
+}
+
 /**
  * What staff do with a drop-off: approve or reject its slip, take cash for it, note when the
- * bags are left and when they are given back, or cancel it. Paying gives it its number.
+ * bags are left (with a picture of them, if they took one) and when they are given back, add or
+ * change that picture while the bags are here, or cancel it. Paying gives it its number.
  */
 export async function bagAction(bagId: string, input: BagAction, actor: string): Promise<Bag> {
+  // A picture is checked before anything is read or written.
+  const photo = (input.action === "received" || input.action === "photo") && input.photo ? parseBagPhoto(input.photo) : null;
   const snap = await loadSnapshot({ fresh: true });
   const bag = findBag(snap, bagId);
   const stage = bagStage(bag);
@@ -1207,7 +1227,13 @@ export async function bagAction(bagId: string, input: BagAction, actor: string):
     case "received":
       if (bag.status !== "paid") throw new ServiceError("not_paid", "Take the payment first: the drop-off gets its number when it is paid.", 409);
       if (bag.dropped_at) throw new ServiceError("left", "These bags were noted as left already.", 409);
-      changes = { dropped_at: now, dropped_by: actor };
+      changes = { dropped_at: now, dropped_by: actor, ...(photo ? { photo_id: await savePhoto(bag, photo) } : {}) };
+      break;
+    case "photo":
+      if (stage === "cancelled" || stage === "returned") throw new ServiceError("closed", "This drop-off is finished already.", 409);
+      if (stage !== "held") throw new ServiceError("not_left", "Take the picture when the bags are left with us.", 409);
+      if (!photo) throw new ServiceError("invalid", "Take a picture of the bags first.", 400);
+      changes = { photo_id: await savePhoto(bag, photo) };
       break;
     case "returned":
       if (stage !== "held") throw new ServiceError("not_left", "These bags were not noted as left with us.", 409);

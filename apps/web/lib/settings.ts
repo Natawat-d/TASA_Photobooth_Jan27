@@ -44,8 +44,7 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "test_days", value: "", description: "Rehearsal days, e.g. 2026-12-15 (several: comma between). Everything done on them is left out of the staff Sales tab: orders checked in, quick sales, deposits for their slots and money taken. Blank: none." },
   { key: "early_bird_offer", value: "1 free printed photo", description: "What Early Bird customers get. Shown to students with the last moment to pay. Staff add it to the order by hand at the booth. Blank hides the note." },
   { key: "bag_open", value: "yes", description: "yes or no. Bag drop-off: registered customers can ask to leave bags at the booth, pay by PromptPay and get a number (BG-001). Set to no to stop new requests." },
-  { key: "bag_price_m", value: "30", description: "Bag drop-off: price of one size M bag in baht." },
-  { key: "bag_price_l", value: "50", description: "Bag drop-off: price of one size L bag in baht." },
+  { key: "bag_price", value: "50", description: "Bag drop-off: price of one bag in baht, whatever its size." },
   {
     key: "bag_disclaimer",
     value: "TASA is not responsible for any damage to or loss of items left at the bag drop-off.",
@@ -129,8 +128,7 @@ const NUMBER_KEYS = new Set<keyof Settings>([
   "late_minutes",
   "reminder_minutes",
   "shoot_minutes",
-  "bag_price_m",
-  "bag_price_l",
+  "bag_price",
 ]);
 
 const BOOLEAN_KEYS = new Set<keyof Settings>(["registration_open", "outdoor_open", "board_open", "board_names", "bag_open"]);

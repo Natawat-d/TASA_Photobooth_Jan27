@@ -173,20 +173,20 @@ export const stockInput = z.object({
 /** The kind of a new session: the studio (indoor) or the outdoor one. Left out by an older page: the studio. */
 export const sessionInput = z.object({ product: z.enum(PRODUCTS, { message: "Please choose the studio or the outdoor session." }).default("studio") });
 
-/** A customer asks to leave bags: how many of each size, a phone number, and the tick that they agree to the note. */
+/** A customer asks to leave bags: how many, a phone number, and the tick that they agree to the note. */
 export const bagInput = z.object({
-  m_bags: count(10),
-  l_bags: count(10),
+  bags: count(10),
   phone: text(40).min(1, "Please enter a phone number staff can call."),
   agree: z.literal(true, { message: "Please tick the box to agree before leaving bags." }),
 });
 
-/** What staff do with a bag drop-off. `slip_id` is the slip they looked at. */
+/** What staff do with a bag drop-off. `slip_id` is the slip they looked at; `photo` is a JPEG of the bags. */
 export const bagActionInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("approve"), slip_id: z.string().min(1) }),
   z.object({ action: z.literal("reject"), slip_id: z.string().min(1), reason: text(300).min(1, "Please say why the slip is rejected.") }),
   z.object({ action: z.literal("cash") }),
-  z.object({ action: z.literal("received") }),
+  z.object({ action: z.literal("received"), photo: z.string().min(1).optional() }),
+  z.object({ action: z.literal("photo"), photo: z.string().min(1, "Take a picture of the bags first.") }),
   z.object({ action: z.literal("returned") }),
   z.object({ action: z.literal("cancel") }),
 ]);

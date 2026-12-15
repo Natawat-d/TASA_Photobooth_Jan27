@@ -4,21 +4,20 @@ import { useState } from "react";
 import { Label, Stepper } from "@/components/form";
 import { Card, Eyebrow, Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
-import { MAX_BAGS, bagCounts } from "@/lib/bags";
+import { MAX_BAGS, bagCount } from "@/lib/bags";
 import { baht } from "@/lib/labels";
 import { formatDateTime } from "@/lib/time";
 import type { MyView } from "@/lib/view";
 import { PromptPayCard, SlipUploadCard } from "./PromptPay";
 
 /**
- * Bag drop-off on the customer's page: ask to leave bags (size M or L), pay by PromptPay and
+ * Bag drop-off on the customer's page: ask to leave bags (one price a bag), pay by PromptPay and
  * send the slip, then show the number staff give once it is paid. The note that TASA takes no
  * responsibility for damage or loss is ticked before asking, and shown with the number.
  */
 export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: MyView) => void }) {
   const bag = view.bag;
-  const [m, setM] = useState(0);
-  const [l, setL] = useState(0);
+  const [count, setCount] = useState(1);
   const [phone, setPhone] = useState(bag?.phone ?? "");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -44,10 +43,9 @@ export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: 
   };
 
   const ask = async () => {
-    if (await call("/api/bag", { method: "POST", body: { m_bags: m, l_bags: l, phone, agree } })) {
+    if (await call("/api/bag", { method: "POST", body: { bags: count, phone, agree } })) {
       setAsking(false);
-      setM(0);
-      setL(0);
+      setCount(1);
       setAgree(false);
     }
   };
@@ -87,7 +85,7 @@ export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: 
 
   // ── a drop-off in hand ──
   if (current) {
-    const what = `${bagCounts(current)} · ${baht(current.total)}`;
+    const what = `${bagCount(current)} · ${baht(current.total)}`;
     if (current.stage === "paid" || current.stage === "held") {
       return (
         <Card className="border-[var(--tasa-navy)] text-center">
@@ -134,7 +132,7 @@ export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: 
             </Notice>
           )}
           <div className="mt-1 flex items-baseline justify-between gap-3">
-            <p className="text-lg font-bold text-[var(--tasa-navy)]">{bagCounts(current)}</p>
+            <p className="text-lg font-bold text-[var(--tasa-navy)]">{bagCount(current)}</p>
             <p className="text-3xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(current.total)}</p>
           </div>
           <p className="mt-1 text-sm text-[var(--tasa-muted)]">
@@ -154,8 +152,7 @@ export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: 
   if (!bag.can_request) {
     return last ? <Notice tone="ok">Your bags ({last.ref_no}) were given back {formatDateTime(last.returned_at)}. Thank you!</Notice> : null;
   }
-  const count = m + l;
-  const total = m * bag.price_m + l * bag.price_l;
+  const total = count * bag.price;
   return (
     <Card>
       <Eyebrow>Bag drop-off</Eyebrow>
@@ -163,7 +160,7 @@ export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: 
       {!asking ? (
         <>
           <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-            Leave your bags with TASA while you take photos: {baht(bag.price_m)} for a size M bag, {baht(bag.price_l)} for a size L bag.
+            Leave your bags with TASA while you take photos: {baht(bag.price)} a bag, any size.
           </p>
           <button type="button" onClick={() => setAsking(true)} className={`${btn.navy} mt-3 w-full`}>
             Leave bags with us
@@ -172,18 +169,11 @@ export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: 
       ) : (
         <div className="mt-2 space-y-4">
           <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="bag-m" hint={`${baht(bag.price_m)} each`}>
-              Size M
+            <Label htmlFor="bag-count" hint={`${baht(bag.price)} each, any size`}>
+              How many bags?
             </Label>
-            <Stepper id="bag-m" value={m} onChange={setM} max={MAX_BAGS - l} />
+            <Stepper id="bag-count" value={count} onChange={setCount} max={MAX_BAGS} />
           </div>
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor="bag-l" hint={`${baht(bag.price_l)} each`}>
-              Size L
-            </Label>
-            <Stepper id="bag-l" value={l} onChange={setL} max={MAX_BAGS - m} />
-          </div>
-          <p className="text-xs text-[var(--tasa-muted)]">Not sure of the size? Staff check it when you bring your bags.</p>
           <div>
             <Label htmlFor="bag-phone" hint="Staff call this number about your bags.">
               Telephone

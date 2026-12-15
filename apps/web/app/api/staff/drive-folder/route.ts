@@ -6,7 +6,8 @@ import { loadSnapshot } from "@/lib/store";
 
 /**
  * The photo-link email for one customer, ready to review: the draft text, plus the
- * customer's Drive folder if one with a matching name is found under the photos folder.
+ * customer's Drive folder if one with a matching name is found in the photos folder or in one
+ * of its day folders ("15-12-2026").
  */
 export const GET = route(async (request: Request) => {
   await apiStaff();
@@ -22,7 +23,9 @@ export const GET = route(async (request: Request) => {
     problem = "No photos folder is set yet (drive_parent_folder_id in the Settings tab).";
   } else {
     try {
-      const found = await findCustomerFolder(parentId, customer.name, query.get("fresh") === "1");
+      // The day they came (or the day of their slot) picks that day's folder ("16-12-2026").
+      const day = customer.arrived_at.slice(0, 10) || (snap.claims.find((cl) => cl.customer_id === customer.id && cl.status === "confirmed")?.date ?? "");
+      const found = await findCustomerFolder(parentId, customer.name, query.get("fresh") === "1", day);
       folder = found ? { name: found.name, link: found.link } : null;
     } catch (error) {
       console.error("drive lookup failed", error);

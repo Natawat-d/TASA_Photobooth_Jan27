@@ -18,6 +18,14 @@ const SLIP: ShrinkOptions = {
   tooDetailed: "This picture is too detailed to upload. Please take a screenshot of your slip and choose that instead.",
 };
 
+/** For the picture staff take of a customer's bags when they are left at the desk. */
+export const BAG_PICTURE: ShrinkOptions = {
+  maxSides: [800, 640],
+  targetBytes: 280_000,
+  unreadable: "This picture could not be opened. Please take it again.",
+  tooDetailed: "This picture is too detailed to keep. Please take it again from a little further away.",
+};
+
 /** For the picture of a prop or pose: shown as a small tile, so 480 px is plenty. */
 export const CHOICE_PICTURE: ShrinkOptions = {
   maxSides: [480, 360],

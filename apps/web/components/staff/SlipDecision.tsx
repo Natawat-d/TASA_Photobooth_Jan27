@@ -119,14 +119,14 @@ export function SlipDecision({
 }
 
 /** The slip picture, read back out of the sheet. Tap to open it full size. */
-export function SlipImage({ slipId, className = "" }: { slipId: string; className?: string }) {
+export function SlipImage({ slipId, className = "", alt = "Payment slip" }: { slipId: string; className?: string; alt?: string }) {
   const [failed, setFailed] = useState(false);
   const src = `/api/staff/slips/${encodeURIComponent(slipId)}`;
-  if (failed) return <Notice tone="error">The slip picture could not be loaded.</Notice>;
+  if (failed) return <Notice tone="error">The picture could not be loaded.</Notice>;
   return (
-    <a href={src} target="_blank" rel="noreferrer" className="block" title="Open the slip full size">
+    <a href={src} target="_blank" rel="noreferrer" className="block" title="Open the picture full size">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="Payment slip" loading="lazy" onError={() => setFailed(true)} className={`mx-auto rounded-lg border-2 border-[var(--tasa-cream-deep)] bg-white ${className}`} />
+      <img src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} className={`mx-auto rounded-lg border-2 border-[var(--tasa-cream-deep)] bg-white ${className}`} />
     </a>
   );
 }

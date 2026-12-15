@@ -191,13 +191,12 @@ export type MyView = {
 };
 
 /** A bag drop-off as its owner sees it. */
-export type MyBag = Pick<Bag, "bag_id" | "ref_no" | "m_bags" | "l_bags" | "total" | "phone" | "reason" | "created_at" | "dropped_at" | "returned_at"> & { stage: BagStage };
+export type MyBag = Pick<Bag, "bag_id" | "ref_no" | "bags" | "total" | "phone" | "reason" | "created_at" | "dropped_at" | "returned_at"> & { stage: BagStage };
 
 export type MyBags = {
-  /** Whether new drop-offs can be asked for, the price of one bag of each size, and the note they agree to. */
+  /** Whether new drop-offs can be asked for, the price of one bag, and the note they agree to. */
   open: boolean;
-  price_m: number;
-  price_l: number;
+  price: number;
   disclaimer: string;
   /** The number staff may call, filled in for them: the one they registered with. */
   phone: string;
@@ -211,8 +210,7 @@ export type MyBags = {
 const toMyBag = (b: Bag): MyBag => ({
   bag_id: b.bag_id,
   ref_no: b.status === "paid" ? b.ref_no : "",
-  m_bags: b.m_bags,
-  l_bags: b.l_bags,
+  bags: b.bags,
   total: b.total,
   phone: b.phone,
   reason: b.status === "rejected" ? b.reason : "",
@@ -228,8 +226,7 @@ function myBags(snap: Snapshot, c: Customer): MyBags {
   const current = theirs.find(isOpenBag) ?? null;
   return {
     open: s.bag_open,
-    price_m: s.bag_price_m,
-    price_l: s.bag_price_l,
+    price: s.bag_price,
     disclaimer: s.bag_disclaimer,
     phone: c.whatsapp,
     current: current && toMyBag(current),

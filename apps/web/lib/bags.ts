@@ -24,13 +24,12 @@ export const isOpenBag = (b: Pick<Bag, "status" | "dropped_at" | "returned_at">)
   return stage !== "cancelled" && stage !== "returned";
 };
 
-/** "1 × M, 2 × L" */
-export const bagCounts = (b: Pick<Bag, "m_bags" | "l_bags">): string =>
-  [b.m_bags ? `${b.m_bags} × M` : "", b.l_bags ? `${b.l_bags} × L` : ""].filter(Boolean).join(", ");
+/** "1 bag", "3 bags" */
+export const bagCount = (b: Pick<Bag, "bags">): string => `${b.bags} bag${b.bags === 1 ? "" : "s"}`;
 
-/** What a drop-off costs at the prices in the Settings tab. */
-export function bagTotal(settings: Pick<Settings, "bag_price_m" | "bag_price_l">, m: number, l: number): number {
-  return m * settings.bag_price_m + l * settings.bag_price_l;
+/** What a drop-off costs at the price in the Settings tab: one price a bag, whatever its size. */
+export function bagTotal(settings: Pick<Settings, "bag_price">, bags: number): number {
+  return bags * settings.bag_price;
 }
 
 /**

@@ -11,11 +11,11 @@ async function customerOf(viewer: Viewer) {
   return customer;
 }
 
-/** The signed-in customer asks to leave bags. Body: { m_bags, l_bags, phone, agree: true }. They pay next. */
+/** The signed-in customer asks to leave bags. Body: { bags, phone, agree: true }. They pay next. */
 export const POST = route(async (request: Request) => {
   const viewer = await apiWriter();
-  const { m_bags, l_bags, phone } = bagInput.parse(await readJson(request));
-  await requestBag((await customerOf(viewer)).id, { m_bags, l_bags, phone });
+  const { bags, phone } = bagInput.parse(await readJson(request));
+  await requestBag((await customerOf(viewer)).id, { bags, phone });
   return Response.json(myView(await loadSnapshot(), viewer.email, Date.now()));
 });
 

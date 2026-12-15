@@ -173,14 +173,15 @@ export const STOCK_COLS = ["at", "by", "item", "qty", "note"] as const;
 /**
  * The Bags tab, by position: one row per bag drop-off a customer asks for. Its number (BG-001)
  * comes from its row, so rows are never deleted or sorted; a cancelled one keeps its row.
+ * `photo_id` is the picture staff took of the bags (kept in the Slips tab), if they took one.
  */
 export const BAG_COLS = [
   "bag_id",
   "customer_id",
   "name",
   "phone",
-  "m_bags",
-  "l_bags",
+  "bags",
+  "photo_id",
   "total",
   "created_at",
   "status",

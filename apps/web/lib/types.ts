@@ -225,10 +225,9 @@ export type Settings = {
   early_bird_offer: string;
   /** Rehearsal days, comma-separated dates: left out of the Sales tab. */
   test_days: string;
-  /** Bag drop-off: whether customers can ask for it, the price of one bag of each size, and the note they agree to. */
+  /** Bag drop-off: whether customers can ask for it, the price of one bag, and the note they agree to. */
   bag_open: boolean;
-  bag_price_m: number;
-  bag_price_l: number;
+  bag_price: number;
   bag_disclaimer: string;
   contact: string;
   drive_parent_folder_id: string;
@@ -286,8 +285,8 @@ export type Bag = {
   customer_id: string;
   name: string;
   phone: string;
-  m_bags: number;
-  l_bags: number;
+  /** How many bags. */
+  bags: number;
   total: number;
   created_at: string;
   status: BagStatus;
@@ -308,4 +307,6 @@ export type Bag = {
   returned_by: string;
   cancelled_at: string;
   cancelled_by: string;
+  /** The picture staff took of the bags when they were left (an id in the Slips tab), or "". */
+  photo_id: string;
 };

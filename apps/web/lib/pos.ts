@@ -150,7 +150,7 @@ export function salesOf(
   const testers = new Set(customers.filter((c) => c.test === "yes").map((c) => c.id));
   for (const b of opts.bags ?? []) {
     if (b.status !== "paid" || !on(b.decided_at) || (testers.has(b.customer_id) && !opts.includeTests)) continue;
-    out.bags.count += b.m_bags + b.l_bags;
+    out.bags.count += b.bags;
     out.bags.amount += b.total;
     if (b.method === "cash") out.bags.cash += b.total;
     else out.bags.promptpay += b.total;

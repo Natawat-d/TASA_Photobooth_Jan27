@@ -397,8 +397,7 @@ function toBags(rows: string[][]): Bag[] {
       customer_id: get("customer_id").trim(),
       name: get("name"),
       phone: get("phone"),
-      m_bags: Math.max(0, whole(get("m_bags"))),
-      l_bags: Math.max(0, whole(get("l_bags"))),
+      bags: Math.max(0, whole(get("bags"))),
       total: Math.max(0, whole(get("total"))),
       created_at: get("created_at"),
       status: BAG_STATUSES.includes(status) ? status : "requested",
@@ -415,6 +414,7 @@ function toBags(rows: string[][]): Bag[] {
       returned_by: get("returned_by"),
       cancelled_at: get("cancelled_at").trim(),
       cancelled_by: get("cancelled_by"),
+      photo_id: get("photo_id").trim(),
     });
   });
   return out;

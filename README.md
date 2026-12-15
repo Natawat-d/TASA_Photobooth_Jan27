@@ -87,7 +87,7 @@ before opening registration:
 | `shoot_minutes`, `outdoor_shoot_minutes` | Length of one studio shoot (10) and one outdoor shoot (20) in minutes. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public queue board at `/board`; `no` switches it off. |
 | `board_names` | `no`: the queue board shows queue numbers only. `yes`: it also shows first names. |
-| `bag_open`, `bag_price_m`, `bag_price_l`, `bag_disclaimer` | Bag drop-off: `yes` lets customers ask for it; the price of one size M bag (30) and one size L bag (50); the note they tick ("TASA is not responsible for any damage to or loss of items left at the bag drop-off."). |
+| `bag_open`, `bag_price`, `bag_disclaimer` | Bag drop-off: `yes` lets customers ask for it; the price of one bag, any size (50); the note they tick ("TASA is not responsible for any damage to or loss of items left at the bag drop-off."). |
 | `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site; `{product}` becomes "Studio session" or "Outdoor session", `{ref}` the reference number. |
 
 **Typing the values.**
@@ -291,13 +291,15 @@ on its slot's day.
 card) leaves them out of sales, stock and takings; a new session copies it.
 
 **Bag drop-off.** A registered customer asks from their booking page (`POST /api/bag`: how many
-size M and L bags, a phone number, and the tick on `bag_disclaimer`), pays by PromptPay and sends
+bags, a phone number, and the tick on `bag_disclaimer`), pays by PromptPay and sends
 the slip (`POST /api/slip` with `for: "bag"`), or pays cash at the desk. Staff work it on the
-**Bags** tab (`PATCH /api/staff/bags/<id>`: approve/reject the slip, cash, received, returned,
-cancel). Paying gives the number `BG-` + the row number less one, zero-padded (row 2 is
+**Bags** tab (`PATCH /api/staff/bags/<id>`: approve/reject the slip, cash, received (with an
+optional `photo`, a JPEG of the bags), photo (add or change it while the bags are held),
+returned, cancel). The picture is kept in the Slips tab like a slip, with `claim_id` = the
+`bag_id` and no `customer_id`, so it never counts against the customer's own slips. Paying gives the number `BG-` + the row number less one, zero-padded (row 2 is
 `BG-001`): rows are only appended, so two desks never give the same number. One open drop-off per
 person (`customer_id` is their first-session id). The **Bags** tab is read by position:
-`bag_id`, `customer_id`, `name`, `phone`, `m_bags`, `l_bags`, `total`, `created_at`, `status`
+`bag_id`, `customer_id`, `name`, `phone`, `bags`, `photo_id`, `total`, `created_at`, `status`
 (requested/waiting/rejected/paid/cancelled), `slip_id`, `slip_at`, `reason`, `method`,
 `decided_by`, `decided_at`, `ref_no`, `dropped_at`, `dropped_by`, `returned_at`, `returned_by`,
 `cancelled_at`, `cancelled_by`. A paid drop-off counts in the Sales tab on the day it was paid
@@ -373,8 +375,12 @@ stop all reminders, set `reminder_minutes` to `0`, or pause the schedule in the 
 dashboard (project → **Schedules**).
 
 **Photo emails.** Share the Drive folder of photos with the service account as *Viewer* and
-put its ID in `drive_parent_folder_id`. Inside it, make one folder per customer, named with
-the customer's name. On a customer's card, **Photo email** finds their folder, drafts the
+put its ID in `drive_parent_folder_id`. Inside it, make one folder per booth day named with the
+date (`16-12-2026`; `2026-12-16` works too) and, in it, one folder per customer named with the
+customer's name (dashes, underscores and a number in front are ignored: `05-Mali_Srisuk`).
+`lib/drive.ts` lists the main folder and every day folder in it (one Drive request each, kept
+30 s), then matches names; a customer folder straight in the main folder is found too, and the
+folder in the day the customer checked in wins over the same name on another day. On a customer's card, **Photo email** finds their folder, drafts the
 email with the link, and sends it when staff press Send. An email cannot be sent while it
 still contains the placeholder `[GG drive link]`.
 
