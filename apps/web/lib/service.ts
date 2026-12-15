@@ -485,16 +485,16 @@ function resetPatch(c: Customer): Partial<Customer> {
   };
 }
 
-/** What a reset takes away, in words, for the Log tab. */
-function beforeReset(snap: Snapshot, c: Customer, live: Station[]): string {
+/** What a reset (or a withdrawal) takes away, in words, for the Log tab. */
+function beforeReset(snap: Snapshot, c: Customer, live: Station[], slip: "kept" | "cleared" = "kept"): string {
   const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, Date.now()), Date.now());
   const at = live.find((s) => s.id === c.station)?.name;
   return [
     `was ${status}${at ? ` at ${at}` : ""}`,
     c.order_saved_at ? `order ${c.balance_due} ฿` : "no order saved",
     `cash ${c.balance_paid} ฿`,
-    c.paid_transfer > 0 ? `slip ${c.paid_transfer} ฿ (kept)` : "",
-    c.pay_status === "waiting" ? `slip for ${c.pay_amount} ฿ waiting (kept)` : "",
+    c.paid_transfer > 0 ? `slip ${c.paid_transfer} ฿ (${slip})` : "",
+    c.pay_status === "waiting" ? `slip for ${c.pay_amount} ฿ waiting (${slip})` : "",
   ]
     .filter(Boolean)
     .join("; ");
@@ -881,18 +881,32 @@ export async function decideOrderSlip(customerId: string, slipId: string, action
 /** Staff withdraw a customer entirely (or bring them back). Their slot is freed. */
 /**
  * Withdraws a customer, or brings them back. Withdrawing frees their slot and resets everything
- * else, as Reset does (a slip they sent stays), and goes in the Log tab. Bringing them back starts
- * them clean: registered, no slot.
+ * else, the money paid by slip too, and goes in the Log tab. Bringing them back starts them
+ * clean: registered, no slot, nothing paid.
  */
 export async function setCancelled(customerId: string, cancelled: boolean, actor: string): Promise<Customer> {
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   if (!cancelled) return patchCustomer(customerId, { cancelled_at: "" });
   const claim = liveClaimOf(snap.claims, customerId, Date.now());
-  const before = `${beforeReset(snap, c, liveStations(snap.stations))}${claim ? `; booking ${claim.date} ${claim.time} ${claim.status}${claim.ref_no ? ` ${claim.ref_no}` : ""} cancelled` : ""}`;
+  const before = `${beforeReset(snap, c, liveStations(snap.stations), "cleared")}${claim ? `; booking ${claim.date} ${claim.time} ${claim.status}${claim.ref_no ? ` ${claim.ref_no}` : ""} cancelled` : ""}`;
   await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "withdraw", before });
   if (claim) await patchClaim(claim.claim_id, { status: "cancelled", decided_by: actor, decided_at: nowIso() }, snap);
-  return patchCustomer(customerId, { cancelled_at: nowIso(), ...resetPatch(c) });
+  // Withdrawing removes every payment from the record too: the slip pictures stay in the Slips
+  // tab, and the Log line says what was there.
+  return patchCustomer(customerId, {
+    cancelled_at: nowIso(),
+    ...resetPatch(c),
+    paid_at: "",
+    pay_slip_id: "",
+    pay_amount: 0,
+    pay_status: "",
+    pay_sent_at: "",
+    pay_reason: "",
+    pay_decided_by: "",
+    pay_decided_at: "",
+    paid_transfer: 0,
+  });
 }
 
 export async function markPhotoEmailSent(customerId: string, actor: string): Promise<Customer> {

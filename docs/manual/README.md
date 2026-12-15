@@ -603,7 +603,8 @@ themselves; a new booking gets a new number.
 
 **If the person is not coming at all**, press **Withdraw** at the bottom of the card, then
 **Yes, withdraw**. Their slot becomes free, their status is **Cancelled**, and everything else
-is reset as with **Reset status…**: check-in, order and cash paid (a slip they sent stays). Their
+is reset: check-in, order and everything paid, in cash or by slip (the slip pictures stay in
+the Slips tab). Their
 record stays, and the withdrawal goes in the **Log** tab. **Bring back** makes them active again
 with nothing on their record: give them a slot again. A withdrawn customer does not count in the
 sales or the stock.

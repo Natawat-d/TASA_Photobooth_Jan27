@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 describe("withdrawing a customer", () => {
-  it("frees the slot and resets check-in, the order and the cash; a slip they sent stays; it is logged", async () => {
+  it("frees the slot and resets everything: check-in, the order, the cash and the slip payment; it is logged", async () => {
     const ann = await register("ann@example.com", details("Ann"));
     await staffReserve(ann.id, DAY, "10:00", STAFF, false);
     for (const action of ["arrive", "start", "done"] as const) await progress(ann.id, action, STAFF);
@@ -42,10 +42,12 @@ describe("withdrawing a customer", () => {
     expect(after.booking).toBeNull();
     expect([after.arrived_at, after.started_at, after.done_at, after.station]).toEqual(["", "", "", ""]);
     expect([after.order_saved_at, after.balance_due, after.balance_paid]).toEqual(["", 0, 0]);
-    expect([after.pay_slip_id, after.pay_status, after.paid_transfer]).toEqual([slipId, "approved", 299]);
+    // Everything paid is gone from the record (the slip picture stays in the Slips tab).
+    expect([after.pay_slip_id, after.pay_status, after.paid_transfer, after.paid_at]).toEqual(["", "", 0, ""]);
     const log = sheet.tabRows(TABS.log).slice(1);
     expect(log.map((r) => r[5])).toEqual(["withdraw"]);
     expect(log[0][6]).toContain("cash 80 ฿");
+    expect(log[0][6]).toContain("slip 299 ฿ (cleared)");
 
     // Bringing them back starts clean: no slot, nothing checked in.
     await setCancelled(ann.id, false, STAFF);
