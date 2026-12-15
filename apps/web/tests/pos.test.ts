@@ -2,7 +2,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TABS } from "@/lib/schema";
-import { ServiceError, addStock, approveClaim, bookSlot, progress, recordSale, register, saveOrder, setCancelled, staffReserve, submitSlip, voidSale } from "@/lib/service";
+import { ServiceError, addStock, approveClaim, bookSlot, progress, recordSale, register, saveOrder, setCancelled, setTestAccount, staffReserve, submitSlip, voidSale } from "@/lib/service";
 import { loadSnapshot, setSheetsApi } from "@/lib/store";
 import { staffView } from "@/lib/view";
 import { FakeSheets } from "./fakeSheets";
@@ -132,6 +132,23 @@ describe("test days", () => {
     expect(p.days[""]).toMatchObject({ deposits: { count: 1, amount: 150 }, booth_cash: 0, quick_cash: 0, total: 150 });
     expect(p.days[""].items.sessions).toBe(0);
     expect((await left()).luxury_frame).toBe(10);
+  });
+});
+
+describe("the test day's own sales, for the Tests page", () => {
+  it("count everything done on the test day, test accounts included", async () => {
+    sheet.addRow(TABS.settings, ["test_days", DAY, ""]);
+    const tom = await register(mail("Tom"), details("Tom"));
+    await setTestAccount(tom.id, true, STAFF);
+    await staffReserve(tom.id, DAY, "10:00", STAFF, true); // a rehearsal slot with its deposit
+    await progress(tom.id, "arrive", STAFF);
+    await saveOrder(tom.id, { all_prints: 1, free_prints: 1, luxury_frames: 1, minimal_frames: 0, extra_time: 0, external_print: 0, note: "", balance_paid: 229 }, STAFF);
+    await recordSale({ ...none, minimal_frames: 1, method: "cash", note: "" }, STAFF);
+
+    const p = await pos();
+    expect(Object.keys(p.days)).not.toContain(DAY); // still not a sales day
+    expect(p.test_sales[DAY]).toMatchObject({ deposits: { count: 1, amount: 150 }, booth_cash: 229, quick_cash: 60, total: 150 + 229 + 60 });
+    expect(p.test_sales[DAY].items).toMatchObject({ sessions: 1, luxury_frames: 1, minimal_frames: 1 });
   });
 });
 

@@ -5,6 +5,9 @@ import { useMemo, useState } from "react";
 import { Card, Eyebrow, StatusPill, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { matchesQuery } from "@/lib/staffList";
+import { formatDay } from "@/lib/time";
+import { DayTabs } from "./DayTabs";
+import { DaySummary } from "./Sales";
 import type { StaffCustomer } from "@/lib/view";
 import { useStaff } from "./StaffData";
 
@@ -18,6 +21,7 @@ export function TestAccounts() {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [testDay, setTestDay] = useState("");
   const people = useMemo(() => (data?.customers ?? []).filter((c) => c.round === 1), [data]);
   if (!data) return <p className="text-sm text-[var(--tasa-muted)]">Loading…</p>;
   const tests = people.filter((c) => c.test === "yes");
@@ -38,8 +42,35 @@ export function TestAccounts() {
   };
   const sessions = (c: StaffCustomer) => data.customers.filter((x) => (x.round_of || x.id) === c.id).length;
 
+  const testDays = data.pos.test_days;
+  const shownDay = testDays.includes(testDay) ? testDay : (testDays[0] ?? "");
+
   return (
     <div className="space-y-4">
+      <Card>
+        <Eyebrow>Sales on the test day</Eyebrow>
+        {testDays.length === 0 ? (
+          <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+            No test day is set. Name one in the <code>test_days</code> setting of the Settings tab, for example 2026-12-15.
+          </p>
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+              Everything done on the test day, test accounts included. None of it counts on the Sales tab.
+            </p>
+            {testDays.length > 1 && (
+              <div className="mt-3">
+                <DayTabs days={testDays.map((d) => ({ date: d, label: formatDay(d), note: "test" }))} value={shownDay} onChange={setTestDay} />
+              </div>
+            )}
+            <p className="mt-3 text-sm font-semibold text-[var(--tasa-navy)]">{formatDay(shownDay)}</p>
+            <div className="mt-2">
+              <DaySummary sales={data.pos.test_sales[shownDay]} />
+            </div>
+          </>
+        )}
+      </Card>
+
       <Card>
         <Eyebrow>Test accounts</Eyebrow>
         <p className="mt-1 text-sm text-[var(--tasa-muted)]">

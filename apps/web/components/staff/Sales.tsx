@@ -52,7 +52,7 @@ function Line({ label, value, strong = false }: { label: string; value: string; 
   );
 }
 
-function DaySummary({ sales }: { sales: NonNullable<ReturnType<typeof useStaff>["data"]>["pos"]["days"][string] }) {
+export function DaySummary({ sales }: { sales: NonNullable<ReturnType<typeof useStaff>["data"]>["pos"]["days"][string] }) {
   const i = sales.items;
   return (
     <div className="grid gap-4 sm:grid-cols-2">

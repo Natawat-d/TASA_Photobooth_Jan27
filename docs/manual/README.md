@@ -1272,6 +1272,10 @@ A test account books only on the test days named in the `test_days` setting (15 
 hand-over): its slot picker shows only those days, their staff-only slots too. Real customers
 never see or book a test day.
 
+At the top of the **Tests** tab, **Sales on the test day** shows what the rehearsal sold, in the
+same boxes as the **Sales** tab (Money in, Sold), counting everything done on the test day, test
+accounts included. None of it counts on the **Sales** tab.
+
 <img src="img/t31-tests.png" alt="The Tests tab: the list of test accounts with Not a test account, and the search to make someone a test account" width="760">
 
 ---

@@ -84,8 +84,19 @@ export type DaySales = {
   items: { sessions: number; minimal_frames: number; luxury_frames: number; extra_prints: number; free_prints: number; external_prints: number };
 };
 
-/** The sales of one Bangkok day, or of every day when `day` is "". */
-export function salesOf(day: string, customers: Customer[], claims: Claim[], sales: QuickSale[], settings: Settings, nowMs: number): DaySales {
+/**
+ * The sales of one Bangkok day, or of every day when `day` is "". With `includeTests`, test
+ * accounts count too: that is the test day's own view, for the Tests page.
+ */
+export function salesOf(
+  day: string,
+  customers: Customer[],
+  claims: Claim[],
+  sales: QuickSale[],
+  settings: Settings,
+  nowMs: number,
+  opts: { includeTests?: boolean } = {},
+): DaySales {
   const testDays = testDaysOf(settings);
   // "" is every day but the rehearsal days.
   const on = (iso: string) => {
@@ -102,7 +113,7 @@ export function salesOf(day: string, customers: Customer[], claims: Claim[], sal
     items: { sessions: 0, minimal_frames: 0, luxury_frames: 0, extra_prints: 0, free_prints: 0, external_prints: 0 },
   };
   for (const c of customers) {
-    if (c.cancelled_at || c.test === "yes") continue;
+    if (c.cancelled_at || (c.test === "yes" && !opts.includeTests)) continue;
     const claim = liveClaimOf(claims, c.id, nowMs);
     // A deposit counts on the booth day of the slot it pays for.
     if (claim && depositPaid(claim) && (day ? claim.date === day : !testDays.has(claim.date))) {

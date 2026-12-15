@@ -432,7 +432,7 @@ export type StaffView = {
   /** Stations the team removed, which can be brought back. */
   stations_removed: StationView[];
   /** The POS: quick sales (newest first), stock left, and the sales of each booth day, today and all days (""). */
-  pos: { sales: QuickSale[]; stock: StockLevel[]; days: Record<string, DaySales>; test_days: string[] };
+  pos: { sales: QuickSale[]; stock: StockLevel[]; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
 };
 
 /** The order before anything is saved at the booth: what they asked for, with the prints their session includes. */
@@ -511,6 +511,8 @@ function posView(snap: Snapshot, nowMs: number): StaffView["pos"] {
     sales: [...sales].reverse().slice(0, 200),
     stock: stockLevels(snap.customers, sales, snap.stockMoves ?? [], testDays),
     test_days: [...testDays].sort(),
+    // Each test day on its own, test accounts included: what the rehearsal sold, for the Tests page.
+    test_sales: Object.fromEntries([...testDays].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs, { includeTests: true })])),
     days: Object.fromEntries([...days].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs)])),
   };
 }
