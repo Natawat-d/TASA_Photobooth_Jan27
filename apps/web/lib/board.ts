@@ -34,8 +34,9 @@ function columns(list: StaffCustomer[], day: string, board: Board, stations: Sta
   const through = list.filter((c) => c.status === "done" && onDay(c.done_at, day));
   return {
     columns: stations.map((station) => {
-      // Booked and confirmed for the day, not here yet: in slot order, the late ones last.
-      if (station.kind === "checkin") return { station, people: board.queue.filter((c) => c.status === "confirmed") };
+      // At the desk: who has checked in and is still here, then who is booked and not here yet
+      // (in slot order, the late ones last).
+      if (station.kind === "checkin") return { station, people: [...waiting.filter(at(station.id)), ...board.queue.filter((c) => c.status === "confirmed")] };
       const after = through.filter(at(station.id)).sort((a, b) => since(a).localeCompare(since(b)));
       const before = waiting.filter(at(station.id));
       // At the camera: whoever is in front of it first, then the people waiting for it.
@@ -82,7 +83,7 @@ export type PublicBoard = {
    */
   next: (BoardPerson & { station: string; ready: boolean })[];
   /**
-   * Every station after check-in, in order, with the people there. At the camera, whoever is
+   * Every station in order, the check-in desk first, with the people there now. At the camera, whoever is
    * in front of it comes first, marked `at_camera` (they are in `shooting` too), then the
    * people waiting for it.
    */
@@ -127,8 +128,10 @@ export function boardView(snap: Snapshot, nowMs: number): PublicBoard {
   });
   const waiting = board.queue.filter((c) => c.status === "arrived");
   const atCamera = (c: StaffCustomer) => c.place?.kind === "shoot";
-  const [checkin, ...rest] = cols.columns;
-  const here = rest.reduce((n, col) => n + col.people.length, 0) + cols.finished.length;
+  const [checkin] = cols.columns;
+  // On the public board the desk shows who is there now; who is still expected is listed apart.
+  const shown = cols.columns.map((col) => (col.station.kind === "checkin" ? { ...col, people: col.people.filter((c) => c.status !== "confirmed") } : col));
+  const here = shown.reduce((n, col) => n + col.people.length, 0) + cols.finished.length;
 
   return {
     ...empty,
@@ -139,14 +142,14 @@ export function boardView(snap: Snapshot, nowMs: number): PublicBoard {
       station: c.place?.name ?? "",
       ready: atCamera(c),
     })),
-    stations: rest.map(({ station, people }) => ({
+    stations: shown.map(({ station, people }) => ({
       name: station.name,
       kind: station.kind,
       people: people.map((c) => (c.status === "shooting" ? { ...who(c), at_camera: true as const } : who(c))),
     })),
     // The people already late are left to the staff, who phone them.
     expected: checkin.people
-      .filter((c) => !isLate(c, nowMs, settings.late_minutes))
+      .filter((c) => c.status === "confirmed" && !isLate(c, nowMs, settings.late_minutes))
       .slice(0, EXPECTED_SHOWN)
       .map((c) => ({ time_label: c.booking?.time_label ?? "", name: name(c) })),
     finished: cols.finished.length,

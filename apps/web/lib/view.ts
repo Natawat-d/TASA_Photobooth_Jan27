@@ -340,6 +340,10 @@ export type PassView = {
   /** What their latest order slip was for, and why it was not accepted (empty otherwise). */
   slip_amount: number;
   slip_reason: string;
+  /** The deposit still to pay for a slot they hold (0 when none is held). */
+  deposit_due: number;
+  /** Why their last deposit slip was not accepted, while the slot is still held for them. */
+  deposit_reason: string;
 };
 
 /** What the QR pass shows. Reached by a secret code, so it carries no contact details. */
@@ -377,6 +381,8 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     promptpay: { promptpay_qr_image: snap.settings.promptpay_qr_image, promptpay_account_name: snap.settings.promptpay_account_name, contact: snap.settings.contact },
     slip_amount: c.pay_status ? c.pay_amount : 0,
     slip_reason: c.pay_status === "rejected" ? c.pay_reason : "",
+    deposit_due: claim?.status === "held" ? productInfo(snap.settings, claim.product).deposit : 0,
+    deposit_reason: claim?.status === "held" ? claim.reject_reason : "",
   };
 }
 

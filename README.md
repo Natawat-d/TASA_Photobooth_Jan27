@@ -301,7 +301,7 @@ staff screens and on the queue board; a studio booking carries none. Both sessio
 add-on prices, the stations, the queue numbers and the emails.
 
 **Queue numbers and stations.** Pressing **Arrived** gives the customer the next number of
-that day (01, 02, …) and puts them at the first station after check-in. Nothing moves by
+that day (01, 02, …) and keeps them at the check-in desk (Register) until staff press **Next**. Nothing moves by
 itself after that: staff press **Next**, **Start shoot**, **Done** and **Finish**. The
 customer's pass shows their number, the station they are at and the next one, and lets them
 choose props and a pose from the moment the booking is confirmed until the shoot starts.

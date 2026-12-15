@@ -80,7 +80,7 @@ const shootIndex = (live: Spot[]) => live.findIndex((s) => s.kind === "shoot");
  *
  *   not checked in  → the check-in desk
  *   checked in      → the station staff moved them to, if it is before or at the camera;
- *                     otherwise the first station after check-in
+ *                     otherwise the check-in desk, where they check in (Register)
  *   shooting        → the camera
  *   shot            → the station staff moved them to, if it is after the camera; otherwise
  *                     the station right after the camera, or finished when there is none
@@ -95,7 +95,7 @@ export function placeOf(c: { status: Status; station: string }, live: Spot[]): P
     case "no_show":
       return null;
     case "arrived":
-      return asPlace(live[at >= 1 && at <= cam ? at : 1]);
+      return asPlace(live[at >= 0 && at <= cam ? at : 0]);
     case "shooting":
       return asPlace(live[cam]);
     case "done":
@@ -120,7 +120,7 @@ export function moveFrom(c: { status: Status; station: string }, to: "next" | "b
   const at = live.findIndex((s) => s.id === place.id);
   if (c.status === "arrived") {
     if (to === "next") return at < cam ? live[at + 1].id : null;
-    return at > 1 ? live[at - 1].id : null;
+    return at > 0 ? live[at - 1].id : null;
   }
   if (c.status === "done") {
     const last = live.length - 1;
@@ -131,8 +131,8 @@ export function moveFrom(c: { status: Status; station: string }, to: "next" | "b
   return null;
 }
 
-/** The station someone goes to when they check in: the first one after the check-in desk. */
-export const stationAfterCheckIn = (live: Station[]): string => live[1].id;
+/** The station someone is at when they check in: the check-in desk (Register). Staff send them on with Next. */
+export const checkInStation = (live: Station[]): string => live[0].id;
 /** The camera. */
 export const shootStation = (live: Station[]): string => live[shootIndex(live)].id;
 /** Where someone goes when their shoot is done: the station after the camera, or finished. */

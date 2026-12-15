@@ -23,7 +23,7 @@ import {
   shootStation,
   sortAfter,
   sortToMove,
-  stationAfterCheckIn,
+  checkInStation,
   stationAfterShoot,
 } from "./stations";
 import { appendLog,
@@ -513,7 +513,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
   const at = (station: string): Partial<Customer> => ({ station, station_at: now });
   let patch: Partial<Customer> = {};
   if (action === "arrive") {
-    patch = { arrived_at: c.arrived_at || now, no_show_at: "", ...(c.arrived_at ? {} : at(stationAfterCheckIn(live))) };
+    patch = { arrived_at: c.arrived_at || now, no_show_at: "", ...(c.arrived_at ? {} : at(checkInStation(live))) };
   } else if (action === "start") {
     patch = { arrived_at: c.arrived_at || now, started_at: c.started_at || now, no_show_at: "", ...(c.started_at ? {} : at(shootStation(live))) };
   } else if (action === "done") {

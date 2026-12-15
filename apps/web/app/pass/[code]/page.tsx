@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 import { PassLive } from "@/components/student/PassLive";
@@ -23,6 +24,12 @@ export default async function Pass({ params }: { params: Promise<{ code: string 
     <>
       <BrandHeader />
       <Shell>
+        <div className="mx-auto mb-3 max-w-sm">
+          {/* Back to the booking page with their details; it asks them to sign in if they are not. */}
+          <Link href="/me" className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--tasa-navy)] underline underline-offset-2">
+            <span aria-hidden>←</span> Back to my booking
+          </Link>
+        </div>
         <PassLive code={code} initial={pass} qr={qr} />
       </Shell>
     </>

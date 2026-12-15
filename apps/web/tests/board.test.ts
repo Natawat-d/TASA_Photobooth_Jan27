@@ -158,7 +158,7 @@ describe("what staff see of each customer", () => {
     const plain = staffView(snapshot({ stations: [], customers: [person("c-x", "X", 2, { arrived_at: at("09:00") })], claims: [], queue: [] }), NOW);
     expect(plain.stations.map((s) => s.name)).toEqual(["Check in", "Props & pose", "Photo", "Check out"]);
     expect(plain.stations_removed).toEqual([]);
-    expect(plain.customers[0].place).toEqual({ id: "ST-choose", kind: "choose", name: "Props & pose" });
+    expect(plain.customers[0].place).toEqual({ id: "ST-checkin", kind: "checkin", name: "Check in" }); // checked in: at the desk until sent on
   });
 });
 
@@ -226,7 +226,9 @@ describe("the staff board of stations", () => {
   it("puts someone whose station was removed back where their status says they are", () => {
     const lost = { ...eve, station: "s-old" }; // the desk she was at has been removed
     const all = staffView(snapshot({ customers: [...CUSTOMERS.filter((c) => c !== eve), lost] }), NOW);
-    expect(column(stationBoard(all.customers, DAY, NOW, all.settings, all.stations), "s-gown")).toEqual(["Hom", "Eve"]);
+    const b = stationBoard(all.customers, DAY, NOW, all.settings, all.stations);
+    expect(column(b, "s-gown")).toEqual(["Hom"]);
+    expect(column(b, "s-in")[0]).toBe("Eve"); // back at the desk, ahead of the people still expected
   });
 });
 
@@ -237,8 +239,9 @@ describe("the public board", () => {
     expect(board.shooting).toEqual([{ no: "04", name: "", minutes_left: 7 }]);
   });
 
-  it("shows every station after check-in with the numbers of the people there", () => {
+  it("shows every station, the check-in desk first, with the numbers of the people there now", () => {
     expect(board.stations).toEqual([
+      { name: "Check in", kind: "checkin", people: [] }, // nobody checked in is still at the desk; the ones expected are listed apart
       { name: "Gown", kind: "step", people: [{ no: "07", name: "" }] },
       { name: "Props", kind: "choose", people: [{ no: "06", name: "" }] },
       // whoever is in front of the camera is shown here too, first and marked, then who waits for it
@@ -292,7 +295,7 @@ describe("the public board", () => {
     const named = boardView(snapshot({ settingRows: [{ key: "board_names", value: "yes" }] }), NOW);
     expect(named.shooting[0]).toMatchObject({ no: "04", name: "Cat" });
     expect(named.expected).toEqual([{ time_label: "9:30 AM", name: "Fah" }]);
-    expect(named.stations[0].people).toEqual([{ no: "07", name: "Hom" }]);
+    expect(named.stations[1].people).toEqual([{ no: "07", name: "Hom" }]);
     const text = JSON.stringify(named);
     for (const surname of ["Secretname", "Wong", "Srisai", "Thong", "Walkin", "Paid"]) expect(text).not.toContain(surname);
   });
@@ -314,7 +317,7 @@ describe("the public board", () => {
     const b = boardView(snapshot({ customers: [], claims: [], queue: [] }), quiet);
     expect(b.booth_today).toBe(false);
     expect(b.next_day_label).toBe("Wed 20 Jan");
-    expect(b.stations.map((s) => s.people)).toEqual([[], [], [], [], []]);
+    expect(b.stations.map((s) => s.people)).toEqual([[], [], [], [], [], []]);
     const after = boardView(snapshot({ customers: [], claims: [], queue: [] }), Date.parse("2027-01-25T10:00:00+07:00"));
     expect(after.next_day_label).toBe("");
   });
@@ -324,9 +327,9 @@ describe("the public board", () => {
     expect(b.shooting[0].no).toBe("–");
   });
 
-  it("follows the team's stations: with the built-in four there are three after check-in", () => {
+  it("follows the team's stations: with the built-in four, the board shows all four, check-in first", () => {
     const plain = boardView(snapshot({ stations: [] }), NOW);
-    expect(plain.stations.map((s) => s.name)).toEqual(["Props & pose", "Photo", "Check out"]);
+    expect(plain.stations.map((s) => s.name)).toEqual(["Check in", "Props & pose", "Photo", "Check out"]);
   });
 });
 

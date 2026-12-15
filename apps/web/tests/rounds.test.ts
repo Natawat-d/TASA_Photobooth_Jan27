@@ -231,7 +231,7 @@ describe("where the customer is, on their own page and pass", () => {
     const ann = await register(mail("Ann"), details("Ann"));
     await progress(ann.id, "arrive", STAFF);
     let mine = myView(await fresh(), mail("Ann"), Date.now());
-    expect(mine.booth).toEqual({ queue_no: 1, station: "Props & pose", next: "Photo", shooting: false, minutes_left: null });
+    expect(mine.booth).toEqual({ queue_no: 1, station: "Check in", next: "Props & pose", shooting: false, minutes_left: null });
 
     await progress(ann.id, "start", STAFF);
     at("10:02");

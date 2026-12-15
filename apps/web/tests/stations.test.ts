@@ -71,9 +71,10 @@ describe("placeOf", () => {
     expect(placeOf(at(status), live)).toEqual({ id: "s-in", kind: "checkin", name: "Check in" });
   });
 
-  it("puts someone who has just checked in at the first station after check-in", () => {
-    expect(idOf(placeOf(at("arrived"), live))).toBe("s-gown");
-    expect(idOf(placeOf(at("arrived", "s-deleted"), live))).toBe("s-gown");
+  it("keeps someone who has just checked in at the check-in desk (Register) until staff send them on", () => {
+    expect(idOf(placeOf(at("arrived"), live))).toBe("s-in");
+    expect(idOf(placeOf(at("arrived", "s-in"), live))).toBe("s-in");
+    expect(idOf(placeOf(at("arrived", "s-deleted"), live))).toBe("s-in");
   });
 
   it("keeps them at the station staff moved them to", () => {
@@ -87,7 +88,7 @@ describe("placeOf", () => {
   });
 
   it("never shows someone who has not shot yet at a station after the photo, nor the other way round", () => {
-    expect(idOf(placeOf(at("arrived", "s-out"), live))).toBe("s-gown");
+    expect(idOf(placeOf(at("arrived", "s-out"), live))).toBe("s-in");
     expect(idOf(placeOf(at("done", "s-props"), live))).toBe("s-print");
     expect(idOf(placeOf(at("done"), live))).toBe("s-print");
   });
@@ -95,7 +96,7 @@ describe("placeOf", () => {
   it("counts them finished once staff sent them past the last station", () => {
     expect(placeOf(at("done", FINISHED), live)).toEqual({ id: FINISHED, kind: "finished", name: "Finished" });
     // a finished mark left on someone whose shoot was reopened means nothing
-    expect(idOf(placeOf(at("arrived", FINISHED), live))).toBe("s-gown");
+    expect(idOf(placeOf(at("arrived", FINISHED), live))).toBe("s-in");
   });
 
   it("counts a done person finished at once when the photo is the last station", () => {
@@ -112,7 +113,8 @@ describe("moveFrom", () => {
   const live = liveStations(SIX);
 
   it("walks forward one station at a time up to the camera", () => {
-    expect(moveFrom(at("arrived"), "next", live)).toBe("s-props");
+    expect(moveFrom(at("arrived"), "next", live)).toBe("s-gown"); // from the desk to the first station
+    expect(moveFrom(at("arrived", "s-gown"), "next", live)).toBe("s-props");
     expect(moveFrom(at("arrived", "s-props"), "next", live)).toBe("s-cam");
   });
 
@@ -130,7 +132,8 @@ describe("moveFrom", () => {
 
   it("steps back one station, but not across the shoot or the check-in", () => {
     expect(moveFrom(at("arrived", "s-cam"), "back", live)).toBe("s-props");
-    expect(moveFrom(at("arrived", "s-gown"), "back", live)).toBeNull(); // undo the check-in instead
+    expect(moveFrom(at("arrived", "s-gown"), "back", live)).toBe("s-in"); // back to the desk
+    expect(moveFrom(at("arrived", "s-in"), "back", live)).toBeNull(); // undo the check-in instead
     expect(moveFrom(at("done", "s-out"), "back", live)).toBe("s-print");
     expect(moveFrom(at("done", "s-print"), "back", live)).toBeNull(); // undo "done" instead
     expect(moveFrom(at("done", FINISHED), "back", live)).toBe("s-out");

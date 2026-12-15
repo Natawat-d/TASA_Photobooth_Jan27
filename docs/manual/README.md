@@ -339,7 +339,9 @@ right there on your phone. Your pass says it too. Each session is paid on its ow
    **Send my slip**.
 
 Your **pass** (your guide at the booth) shows the same: the amount, the QR and the place to attach
-the slip, so you can pay from there too.
+the slip, so you can pay from there too. While a slot is only held for you, the pass also shows
+the **deposit** to pay with its QR. **← Back to my booking** at the top of the pass goes back to
+your booking page and your details.
 
 <img src="img/s21-pass-payment.png" alt="The booth pass with queue number 01, the Payment box Still to pay 299 baht, Step 1 Pay by PromptPay with the QR code, and Step 2 Upload your slip" width="300">
 
@@ -985,7 +987,8 @@ What is in each column, and the buttons on its cards:
 
 Nothing moves by itself. A person changes station only when staff press a button.
 
-- **Arrived** sends the person to the first station after the check-in desk.
+- **Arrived** checks the person in: they get a queue number and stay at the check-in desk
+  (**Register**) until staff send them on with **Next: … →**.
 - **Next: … →** sends them on one station; the button names the station. **← Back** sends
   them back one.
 - At the camera the buttons are **Start shoot** and **Done**. **Done** sends the person to the
@@ -1031,7 +1034,8 @@ button **See the live queue board** on their pass. Staff find the link at the to
 - **Now at the camera:** the number that is shooting, and about how many minutes are left.
 - **Next for the photo:** the people still to shoot, in order. People already at the camera
   station come first and say **Ready**. The others say which station they are at.
-- **Where everyone is:** each station after the check-in desk, with the numbers at it. At the
+- **Where everyone is:** every station, numbered from **1** (the check-in desk, Register), with
+  the numbers at it now; people booked but not here yet are under **Booked next**. At the
   camera station the number in front of the camera comes first, marked **At the camera**
   (it is also in **Now at the camera**), then the numbers waiting for it.
 - **Booked next:** the slot times of the next confirmed bookings who are not here yet.
@@ -1066,8 +1070,8 @@ button **See the live queue board** on their pass. Staff find the link at the to
    is not confirmed has no reference number and says so under the QR code, for example
    "Deposit not paid yet — this slot is not confirmed." or "Slip rejected — this slot is not
    confirmed."
-3. Press **Arrived**. The person gets a [queue number](#queue-numbers) and is now at the first
-   station after the check-in desk. The row now shows **Arrived**, with **Start shoot** and
+3. Press **Arrived**. The person gets a [queue number](#queue-numbers) and is at the check-in
+   desk (**Register**); send them on to **Payment** with **Next: Payment →** on the Stations board. The row now shows **Arrived**, with **Start shoot** and
    **Undo**. **Waiting here** goes up by one, and the person joins the line under **Next**.
 
    <img src="img/t15-after-arrived.png" alt="Two booth-day rows on a phone: one with the status Arrived and the Start shoot and Undo buttons, and one still Confirmed with the Arrived and No-show buttons" width="300">

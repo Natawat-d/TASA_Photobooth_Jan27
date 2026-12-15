@@ -130,7 +130,7 @@ export function LiveBoard({ initial }: { initial: PublicBoard }) {
                   <li key={`${s.name}-${i}`} className="rounded-2xl bg-white/10 px-4 py-3">
                     <div className="flex items-baseline justify-between gap-2">
                       <h3 className="truncate text-base font-bold text-white">
-                        <span className="mr-1.5 text-[var(--tasa-gold)]">{i + 2}</span>
+                        <span className="mr-1.5 text-[var(--tasa-gold)]">{i + 1}</span>
                         {s.name}
                       </h3>
                       <span className="text-sm tabular-nums text-white/60">{s.people.length}</span>

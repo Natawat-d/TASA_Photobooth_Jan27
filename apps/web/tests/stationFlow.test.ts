@@ -47,6 +47,11 @@ const fresh = () => loadSnapshot({ fresh: true });
 const stationOf = async (id: string) => (await fresh()).customers.find((c) => c.id === id)!.station;
 const liveIds = async () => liveStations((await fresh()).stations).map((s) => s.id);
 const liveNames = async () => liveStations((await fresh()).stations).map((s) => s.name);
+/** Checks someone in at the desk and sends them on to the first station after it, as staff do. */
+async function checkIn(id: string) {
+  await progress(id, "arrive", STAFF);
+  await moveCustomer(id, "next", STAFF);
+}
 
 /** Check in → Gown → Props → Photo → Prints → Check out, as a team might set the day up. */
 function sixStations() {
@@ -118,18 +123,18 @@ describe("the Stations tab", () => {
 describe("where a customer is noted to be", () => {
   beforeEach(sixStations);
 
-  it("is the first station after check-in once they check in", async () => {
+  it("is the check-in desk once they check in, until staff send them on", async () => {
     const ann = await paidUp("Ann");
     expect(await stationOf(ann.id)).toBe("");
     await progress(ann.id, "arrive", STAFF);
-    expect(await stationOf(ann.id)).toBe("s-gown");
+    expect(await stationOf(ann.id)).toBe("s-in");
     const c = (await fresh()).customers.find((x) => x.id === ann.id)!;
     expect(c.station_at.slice(0, 16)).toBe("2027-01-20T08:20");
   });
 
   it("moves on one station at a time, and back", async () => {
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     minutes(3);
     const moved = await moveCustomer(ann.id, "next", STAFF);
     expect(moved.station).toBe("s-props");
@@ -147,6 +152,7 @@ describe("where a customer is noted to be", () => {
     expect(await codeOf(moveCustomer(ann.id, "back", STAFF))).toBe("no_move"); // undo the check-in instead
     await moveCustomer(ann.id, "next", STAFF);
     await moveCustomer(ann.id, "next", STAFF);
+    await moveCustomer(ann.id, "next", STAFF);
     expect(await codeOf(moveCustomer(ann.id, "next", STAFF))).toBe("no_move"); // at the camera: start the shoot
     expect(await stationOf(ann.id)).toBe("s-cam");
     expect(await codeOf(moveCustomer("C-nobody", "next", STAFF))).toBe("not_found");
@@ -154,7 +160,7 @@ describe("where a customer is noted to be", () => {
 
   it("refuses a move pressed on a screen that still shows the station they have left", async () => {
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF); // at Gown
+    await checkIn(ann.id); // at Gown
     await moveCustomer(ann.id, "next", STAFF, "s-gown"); // one phone sends them on to Props
     expect(await codeOf(moveCustomer(ann.id, "next", STAFF, "s-gown"))).toBe("moved"); // a second phone, not updated yet
     expect(await stationOf(ann.id)).toBe("s-props");
@@ -166,7 +172,7 @@ describe("where a customer is noted to be", () => {
 
   it("does not send someone past check-out from a screen that still shows them before the camera", async () => {
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     await moveCustomer(ann.id, "next", STAFF, "s-gown");
     await progress(ann.id, "start", STAFF);
     await progress(ann.id, "done", STAFF); // now at Prints
@@ -230,7 +236,7 @@ describe("where a customer is noted to be", () => {
 
   it("leaves someone where they are when Arrived is pressed a second time", async () => {
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     await moveCustomer(ann.id, "next", STAFF);
     await progress(ann.id, "arrive", STAFF);
     expect(await stationOf(ann.id)).toBe("s-props");
@@ -243,12 +249,12 @@ describe("where a customer is noted to be", () => {
     await moveCustomer(ann.id, "next", STAFF);
     await progress(ann.id, "undo", STAFF);
     await progress(ann.id, "arrive", STAFF);
-    expect(await stationOf(ann.id)).toBe("s-gown");
+    expect(await stationOf(ann.id)).toBe("s-in");
   });
 
   it("costs one read of the sheet and one write to move someone", async () => {
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     const reads = sheet.reads;
     const writes = sheet.writes;
     await moveCustomer(ann.id, "next", STAFF);
@@ -263,6 +269,8 @@ describe("where a customer is noted to be", () => {
     sheet.tabs.set(TABS.stations, [sheet.tabs.get(TABS.stations)![0]]);
     const walk = await addWalkIn({ ...details("Walk"), email: "" }, STAFF);
     await progress(walk.id, "arrive", STAFF);
+    expect(await stationOf(walk.id)).toBe("ST-checkin");
+    await moveCustomer(walk.id, "next", STAFF);
     expect(await stationOf(walk.id)).toBe("ST-choose");
     await moveCustomer(walk.id, "next", STAFF);
     expect(await stationOf(walk.id)).toBe("ST-shoot");
@@ -278,7 +286,7 @@ describe("saving props and pose at the station", () => {
   it("sends them on to the next station when staff ask for that, in the same write", async () => {
     const hat = await addChoice({ kind: "prop", name: "Hat" }, STAFF);
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     await moveCustomer(ann.id, "next", STAFF); // at Props
     const writes = sheet.writes;
     const saved = await setPicks(ann.id, [hat.id], { self: false, advance: true });
@@ -290,7 +298,7 @@ describe("saving props and pose at the station", () => {
   it("only saves when staff did not ask to send them on", async () => {
     const hat = await addChoice({ kind: "prop", name: "Hat" }, STAFF);
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     await moveCustomer(ann.id, "next", STAFF);
     await setPicks(ann.id, [hat.id], { self: false });
     expect(await stationOf(ann.id)).toBe("s-props");
@@ -299,7 +307,7 @@ describe("saving props and pose at the station", () => {
   it("moves nobody who is not at the props station", async () => {
     const hat = await addChoice({ kind: "prop", name: "Hat" }, STAFF);
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF); // at Gown
+    await checkIn(ann.id); // at Gown
     await setPicks(ann.id, [hat.id], { self: false, advance: true });
     expect(await stationOf(ann.id)).toBe("s-gown");
     const ben = await paidUp("Ben"); // not here yet
@@ -311,7 +319,7 @@ describe("saving props and pose at the station", () => {
     const hat = await addChoice({ kind: "prop", name: "Hat" }, STAFF);
     const ann = await signUp("Ann");
     await staffReserve(ann.id, DAY, "08:30", STAFF, true);
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     await moveCustomer(ann.id, "next", STAFF);
     await setPicks(ann.id, [hat.id], { self: true, advance: true });
     expect(await stationOf(ann.id)).toBe("s-props");
@@ -399,7 +407,7 @@ describe("editing the stations", () => {
 
   it("will not remove a station while someone is at it today", async () => {
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF); // at Props & pose
+    await checkIn(ann.id); // at Props & pose
     expect(await codeOf(updateStation("ST-choose", { active: false }, STAFF))).toBe("in_use");
     await moveCustomer(ann.id, "next", STAFF);
     await updateStation("ST-choose", { active: false }, STAFF);
@@ -431,7 +439,7 @@ describe("editing the stations", () => {
 
   it("keeps people where they are when a station is renamed or moved", async () => {
     const ann = await paidUp("Ann");
-    await progress(ann.id, "arrive", STAFF);
+    await checkIn(ann.id);
     await updateStation("ST-choose", { name: "Props table" }, STAFF);
     await addStation({ name: "Gown", after: "ST-checkin" }, STAFF);
     expect(await stationOf(ann.id)).toBe("ST-choose");

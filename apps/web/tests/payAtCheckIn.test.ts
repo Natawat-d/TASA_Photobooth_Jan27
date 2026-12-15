@@ -61,3 +61,19 @@ describe("check-in opens the order", () => {
     expect(staffView(await fresh(), Date.now()).customers.find((c) => c.id === ann.id)?.balance_due).toBe(379);
   });
 });
+
+describe("the deposit on the pass", () => {
+  it("is asked for while the slot is held, with the amount, and gone once the slip is sent", async () => {
+    const bob = await register(mail("Bob"), details("Bob"));
+    const held = await bookSlot(bob.id, DAY, "10:00", mail("Bob"));
+    if (!held.ok) throw new Error(held.reason);
+    expect(passView(await fresh(), bob.pass_code, Date.now())?.deposit_due).toBe(150);
+    await submitSlip(bob.id, JPEG);
+    expect(passView(await fresh(), bob.pass_code, Date.now())?.deposit_due).toBe(0);
+  });
+
+  it("is not asked for when there is no held slot", async () => {
+    const ann = await register(mail("Ann"), details("Ann"));
+    expect(passView(await fresh(), ann.pass_code, Date.now())?.deposit_due).toBe(0);
+  });
+});

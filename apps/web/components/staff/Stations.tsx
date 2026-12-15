@@ -115,7 +115,7 @@ function StationCard({
           </div>
         )}
         {/* At check-in and at the camera the step itself is the button; anywhere else it is "next". */}
-        {(kind === "checkin" || kind === "shoot") && <ProgressButtons customer={c} compact only="next" />}
+        {((kind === "checkin" && c.status !== "arrived") || kind === "shoot") && <ProgressButtons customer={c} compact only="next" />}
         {/* Until their props are chosen, sending them on is the quieter button. */}
         <MoveButtons customer={c} compact quiet={toChoose || kind === "checkout"} />
       </div>
@@ -284,7 +284,10 @@ export function Stations() {
     <StationCard key={c.id} c={c} day={day} late={extra.late} minutesLeft={minutes.get(c.id)} choices={data.choices} onOpen={(panel) => setOpen({ id: c.id, panel })} />
   );
   const hint = (station: StationView, people: StaffCustomer[]) => {
-    if (station.kind === "checkin") return "Booked, not here yet";
+    if (station.kind === "checkin") {
+      const here = people.filter((c) => c.status === "arrived").length;
+      return `${here} checked in here · ${people.length - here} booked, not here yet`;
+    }
     if (station.kind === "shoot") {
       const busy = people.filter((c) => c.status === "shooting").length;
       return `${busy} shooting · ${people.length - busy} waiting`;
