@@ -1,6 +1,7 @@
 // Who is at which station on a booth day: the staff board with one column per station, and
 // the public board that shows the same day by queue number only. Pure.
 
+import { sessionProduct } from "./products";
 import { boothBoard, isLate, type Board } from "./staffList";
 import { FINISHED, firstName, formatQueueNo, liveStations } from "./stations";
 import type { Snapshot } from "./store";
@@ -124,7 +125,7 @@ export function boardView(snap: Snapshot, nowMs: number): PublicBoard {
   const who = (c: StaffCustomer): BoardPerson => ({
     no: formatQueueNo(c.queue_no),
     name: name(c),
-    ...(c.booking?.product === "outdoor" ? { outdoor: true as const } : {}),
+    ...(sessionProduct(c, c.booking) === "outdoor" ? { outdoor: true as const } : {}),
   });
   const waiting = board.queue.filter((c) => c.status === "arrived");
   const atCamera = (c: StaffCustomer) => c.place?.kind === "shoot";

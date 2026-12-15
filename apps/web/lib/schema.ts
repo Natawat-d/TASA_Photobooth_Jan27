@@ -16,6 +16,7 @@ export const TABS = {
   log: "Log",
   sales: "Sales",
   stock: "Stock",
+  bags: "Bags",
 } as const;
 
 export type TabKey = keyof typeof TABS;
@@ -80,6 +81,7 @@ export const CUSTOMER_COLS = [
   "round",
   "round_of",
   "test",
+  "product",
 ] as const;
 
 export const CUSTOMER_NUMBER_COLS = new Set<string>([
@@ -168,6 +170,35 @@ export const SALE_COLS = ["sale_id", "at", "by", "minimal_frames", "luxury_frame
 /** The Stock tab, by position: one row per change staff make (stock received, or a correction). */
 export const STOCK_COLS = ["at", "by", "item", "qty", "note"] as const;
 
+/**
+ * The Bags tab, by position: one row per bag drop-off a customer asks for. Its number (BG-001)
+ * comes from its row, so rows are never deleted or sorted; a cancelled one keeps its row.
+ */
+export const BAG_COLS = [
+  "bag_id",
+  "customer_id",
+  "name",
+  "phone",
+  "m_bags",
+  "l_bags",
+  "total",
+  "created_at",
+  "status",
+  "slip_id",
+  "slip_at",
+  "reason",
+  "method",
+  "decided_by",
+  "decided_at",
+  "ref_no",
+  "dropped_at",
+  "dropped_by",
+  "returned_at",
+  "returned_by",
+  "cancelled_at",
+  "cancelled_by",
+] as const;
+
 export const TAB_COLS: Record<TabKey, readonly string[]> = {
   settings: SETTINGS_COLS,
   slots: SLOT_COLS,
@@ -181,6 +212,7 @@ export const TAB_COLS: Record<TabKey, readonly string[]> = {
   log: LOG_COLS,
   sales: SALE_COLS,
   stock: STOCK_COLS,
+  bags: BAG_COLS,
 };
 
 export class SchemaError extends Error {

@@ -43,6 +43,14 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "early_bird_cutoff", value: "", description: "Deposits sent up to this Bangkok time get the Early Bird offer once staff accept the slip, e.g. 2027-01-10T23:59:59+07:00. Registering alone does not count. Blank turns it off." },
   { key: "test_days", value: "", description: "Rehearsal days, e.g. 2026-12-15 (several: comma between). Everything done on them is left out of the staff Sales tab: orders checked in, quick sales, deposits for their slots and money taken. Blank: none." },
   { key: "early_bird_offer", value: "1 free printed photo", description: "What Early Bird customers get. Shown to students with the last moment to pay. Staff add it to the order by hand at the booth. Blank hides the note." },
+  { key: "bag_open", value: "yes", description: "yes or no. Bag drop-off: registered customers can ask to leave bags at the booth, pay by PromptPay and get a number (BG-001). Set to no to stop new requests." },
+  { key: "bag_price_m", value: "30", description: "Bag drop-off: price of one size M bag in baht." },
+  { key: "bag_price_l", value: "50", description: "Bag drop-off: price of one size L bag in baht." },
+  {
+    key: "bag_disclaimer",
+    value: "TASA is not responsible for any damage to or loss of items left at the bag drop-off.",
+    description: "Bag drop-off: the note customers must agree to before they leave bags. Shown on their page and on the staff Bags tab.",
+  },
   { key: "contact", value: "", description: "How students reach TASA, e.g. a WhatsApp number or LINE ID. Shown on the site." },
   { key: "drive_parent_folder_id", value: "", description: "ID of the Google Drive folder that holds one sub-folder of photos per customer." },
   { key: "email_photo_subject", value: "TASA-Snap-Studio - {name}", description: "Subject of the photo-link email. {name} is replaced." },
@@ -121,9 +129,11 @@ const NUMBER_KEYS = new Set<keyof Settings>([
   "late_minutes",
   "reminder_minutes",
   "shoot_minutes",
+  "bag_price_m",
+  "bag_price_l",
 ]);
 
-const BOOLEAN_KEYS = new Set<keyof Settings>(["registration_open", "outdoor_open", "board_open", "board_names"]);
+const BOOLEAN_KEYS = new Set<keyof Settings>(["registration_open", "outdoor_open", "board_open", "board_names", "bag_open"]);
 
 export function parseBool(value: string): boolean {
   return ["yes", "y", "true", "1", "open"].includes(value.trim().toLowerCase());

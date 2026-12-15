@@ -315,9 +315,14 @@ Want another shoot later, for example in the evening or with your family? Each s
 
 1. When your session is done and paid, your booking page shows **Your sessions** and the
    button **Book another session**.
-2. Press it, then **Yes, book session 2**.
-3. Your page now says **Session 2** next to your name. Pick a time and pay its deposit, as the
-   first time, then come at that time.
+2. Press it, choose **Studio (indoor)** or **Outdoor** (each shows its price and deposit), then
+   press **Yes, book session 2**. While the outdoor session is closed, there is no choice: it
+   is a studio session.
+3. Your page now says **Session 2** next to your name, with the price of the session you chose.
+   Pick a time and pay its deposit, as the first time, then come at that time. The slot page
+   opens on the session you chose (you can still switch there).
+
+<img src="img/s24-choose-session.png" alt="The Book session 2 box: Which session? with Studio (indoor), 299 baht, deposit 150 baht, and Outdoor, 399 baht, deposit 200 baht, chosen; the buttons Yes, book session 2 and Not now" width="300">
 
 <img src="img/s19-book-another-session.png" alt="The booking page after a paid session: the Your sessions box with the button Book another session" width="300">
 
@@ -325,6 +330,32 @@ Want another shoot later, for example in the evening or with your family? Each s
 
 Staff can also start your next session at the booth. Your booking page and your open pass then
 move to the new session by themselves.
+
+### Leave your bags (bag drop-off)
+
+You can leave bags with TASA while you take photos: **30 ฿ for a size M bag, 50 ฿ for a size
+L bag**. **TASA is not responsible for any damage to or loss of items left at the bag
+drop-off.**
+
+1. Register and sign in. Your booking page has a **Bag drop-off** box: press **Leave bags with
+   us**.
+2. Press **+** for each bag of each size. Check the **Telephone** number (staff call it about
+   your bags; it starts as the WhatsApp number you registered with). Tick the box that says
+   TASA is not responsible for damage or loss, then press **Next: pay**.
+3. Pay the amount by PromptPay (the QR is right there) and upload the slip, as for a deposit.
+   Or pay cash at the TASA desk.
+4. When staff accept it, your page shows your bag number, like **BG-001**. Bring your bags to
+   the desk and show this number: staff put it on your bags. To get them back, show the number
+   again.
+
+<img src="img/s21-bag-form.png" alt="The Bag drop-off box: Size M and Size L with plus and minus buttons, the Telephone box, the ticked note that TASA is not responsible for any damage to or loss of items, 2 bags, 80 baht, and the button Next: pay" width="300">
+
+<img src="img/s22-bag-pay.png" alt="After asking: 1 × M, 1 × L, 80 baht, with Cancel bag drop-off, then Step 1 Pay by PromptPay with 80 baht and the QR code, and Step 2 Upload your slip" width="300">
+
+<img src="img/s23-bag-number.png" alt="The Bag drop-off box once paid: BG-001, 1 × M, 1 × L, 80 baht, paid, Bring your bags to the TASA desk and show this number, and the note that TASA is not responsible for damage or loss" width="300">
+
+Until it is paid you can press **Cancel bag drop-off**. One drop-off at a time: once your bags
+are given back, you can leave bags again.
 
 ### Pay for your order at the booth
 
@@ -423,7 +454,7 @@ If you see **This area is for TASA staff**, the Google account you used is not i
 tab. The page shows its email: send it to the organiser, or press **Sign out** and use the
 staff username and password.
 
-### The six tabs
+### The tabs
 
 | Tab | What it shows |
 | --- | --- |
@@ -433,8 +464,11 @@ staff username and password.
 | **Booth day** | The booth's day as a list: who is shooting now, who is next, who to phone, and a row for each person with their button, their money and their photos. |
 | **Stations** | The booth's day as a board: one column for each station and one card for each customer. Also where you [set up the stations](#set-up-the-stations). |
 | **Props** | The [props and poses](#add-props-and-poses) customers can choose, each with a picture. |
+| **Bags** | The [bag drop-off](#bag-drop-off) desk: slips to check, bags to take in, bags held. The red number on the tab is how many slips wait. |
+| **Sales** | [Sales and stock](#sales-and-stock): the day's money, what was sold, stock left, quick sales. |
+| **Tests** | [Test accounts](#test-accounts) and the rehearsal day's own sales. |
 
-On a phone the six tabs stand in two rows of three.
+On a phone the tabs stand in rows of three.
 
 To update a tab now, press **↻** at the right end of the tabs (see
 [When changes show](#when-changes-show)).
@@ -531,7 +565,8 @@ on the customer's card, with the same buttons.
 Next to the name: **★ Early Bird** (their deposit came in time, see
 [Early Bird](#early-bird)), **✓ Deposited** (the deposit is approved), the day and
 time of the slot, a blue **☼ Outdoor** when the slot is for the outdoor session, and a red
-**Email not sent** when an email failed. Under the name: the
+**Email not sent** when an email failed. On the right, **Copy name** copies the name (to paste
+it in a chat, a photo folder or a search); it says **Copied ✓** for a moment. Under the name: the
 program and student ID, or **Walk-in** for someone staff added, and the reference number once
 there is one.
 
@@ -971,6 +1006,7 @@ What is in each column, and the buttons on its cards:
 - Press a person's name to open a window with everything for that person: the status, **Now
   at:** with their station, the buttons, **Props & pose**, **Order & payment**, **Photo
   email**, and **Open the full card**. **Undo** is in this window, not on the card.
+  **Copy name**, next to the status, copies their name.
 - The first column lists confirmed bookings only. A walk-in without a slot, or someone whose
   deposit is not approved, is not on the board until they are checked in: find them in
   **Customers** and press **Arrived**
@@ -1161,6 +1197,43 @@ No email is sent for these slips. If the order was changed after the slip was se
 says so in yellow, with what they owe now: approving adds the amount on the slip, and the rest
 is still owed.
 
+### Bag drop-off
+
+Customers ask for a bag drop-off from their booking page (see
+[Leave your bags](#leave-your-bags-bag-drop-off)): 30 ฿ a size M bag, 50 ฿ a size L bag. The
+**Bags** tab of the staff console is the desk. Tell everyone who leaves bags: **TASA is not
+responsible for any damage to or loss of items left at the bag drop-off.** They agreed to it
+on their phone; the tab shows it at the top as a reminder.
+
+<img src="img/t31-bags-slip.png" alt="The Bags tab: the prices, Holding 0 bags now, the note that TASA is not responsible for damage or loss, a search box, and under Slips to check a card for Arun Wattana with the phone number, 1 × M, 1 × L, 80 baht, the slip picture and the buttons Approve 80 baht, Reject, Took 80 baht cash and Cancel" width="760">
+
+Each drop-off is a card, in four groups, oldest first. **Copy name**, next to the name,
+copies it.
+
+1. **Slips to check.** Check the slip as you check a deposit slip, against the amount on the
+   card. Press **Approve**: the drop-off gets its number (**BG-001**, **BG-002**, …) and the
+   customer's page shows it. If it is wrong, press **Reject…**, choose the reason, and press
+   **Reject the slip**: they see the reason and can send a new one.
+2. **Not paid yet.** They have not sent a slip. If they pay cash at the desk, press **Took …
+   cash**: it gets its number at once.
+3. **Paid — bags not here yet.** Check the size of each bag (M or L) against the card, write the
+   number on a tag, put it on the bags, then press **Bags left with us**. The time is noted.
+4. **Bags we hold.** When they come back, check the number on their phone against the tag, then
+   press **Given back to …**. The time is noted, and the card moves to the list under **Show
+   given back and cancelled**.
+
+<img src="img/t32-bags-holding.png" alt="The Bags tab under Bags we hold: the card BG-001 for Arun Wattana, Left at a time, with the buttons Given back to Arun and Cancel; at the top, Holding 2 bags now" width="760">
+
+- **Find** a drop-off by name, number (BG-004) or phone number in the box at the top.
+- **Cancel…** stops a drop-off. The site does not give money back: if it was paid, give it
+  back by hand. A cancelled drop-off no longer counts in the sales.
+- If a customer brought a bag of another size than they paid for, take the difference in cash
+  and note it yourself; the card keeps what they asked for.
+- The money counts on the **Sales** tab on the day it was paid, as **Bag drop-off**. Test
+  accounts' drop-offs are left out.
+- The sheet keeps them in the **Bags** tab, one row each. The number comes from the row, so
+  never sort, insert or delete rows there.
+
 ### No-show, late and undo
 
 - If a confirmed person does not come, press **No-show**. This does not free their slot.
@@ -1185,8 +1258,10 @@ themselves ([Book another session](#book-another-session)); staff can start one 
 1. The session before must be done and paid: order saved, nothing owed, no slip waiting.
 2. Open their card and press **New session…**. It is grey until the session before is paid; a
    line under it says what is missing.
-3. Press **Yes, start session 2**. A **Session 2** card appears under the first: the person is
-   checked in at once with a new queue number. Its order starts again at the package price.
+3. Choose **Studio (indoor)** or **Outdoor**, then press **Yes, start session 2**. A
+   **Session 2** card appears under the first: the person is checked in at once with a new
+   queue number. Its order starts again at the price of the session you chose, and an outdoor
+   session goes to the outdoor camera (it is marked **Outdoor** on the card).
 
 <img src="img/t28-new-session.png" alt="A Session 2 card with the box Start session 3 for Dao Meesuk? and the buttons Yes, start session 3 and Not now" width="760">
 
@@ -1249,7 +1324,8 @@ The **Sales** tab of the staff console is the point of sale.
 - **Day buttons:** each booth day, and **All days**, with its total.
 - **Money in:** deposits accepted for that day's slots (a deposit counts on the booth day the
   customer reserved, whenever it was paid), sessions paid at the booth (cash typed in) and by slip,
-  and quick sales in cash and by PromptPay, with the total.
+  quick sales in cash and by PromptPay, and [bag drop-offs](#bag-drop-off) paid that day (with
+  how many bags), with the total.
 - **Sold:** sessions (checked in), frames, extra prints, free prints and external prints. An
   order saved before the customer comes (a pre-order) counts on the day they check in.
 - **Stock:** for minimal frames, luxury frames and 6x4 photo paper: what you entered as
@@ -1412,7 +1488,7 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Settings** | Prices, PromptPay details, email texts, open or closed. Columns: `key`, `value`, `description`. | You |
 | **Slots** | One row per time slot. Columns: `date`, `time`, `open`, `product`. | You |
 | **Staff** | The Google accounts allowed into the staff console. Columns: `email`, `name`. | You |
-| **Customers** | One row per person, and one more for each extra session they come for (`round` is the session number, `round_of` the first row; `test` is `yes` for a test account). | Only the site |
+| **Customers** | One row per person, and one more for each extra session they come for (`round` is the session number, `round_of` the first row; `test` is `yes` for a test account; `product` is `studio` or `outdoor`, the session chosen when a later session was started). | Only the site |
 | **Bookings** | One row per slot booking, with its status. | Only the site |
 | **Slips** | The payment slip pictures, stored as text. | Only the site |
 | **Choices** | The props and poses, with their pictures stored as text. | Only the site (use the **Props** tab of the staff console) |
@@ -1421,6 +1497,7 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Log** | One line per reset, new session and test-account change: when, who, and what was there before. | Only the site |
 | **Sales** | One row per quick sale (frames or prints sold on their own), voided ones too. | Only the site (use the **Sales** tab) |
 | **Stock** | One row per stock received or corrected. | Only the site (use the **Sales** tab) |
+| **Bags** | One row per bag drop-off: name, phone, how many M and L bags, the money, its number (`ref_no`), when the bags were left and given back. | Only the site (use the **Bags** tab) |
 
 After an edit, check the result on the site ([When changes show](#when-changes-show)).
 
@@ -1449,6 +1526,9 @@ only the `value` column.
 | `shoot_minutes`, `outdoor_shoot_minutes` | How many minutes one studio shoot (10) and one outdoor shoot (20) last. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public [queue board](#the-queue-board-for-customers); `no` switches it off. |
 | `board_names` | `no`: the queue board shows numbers only. `yes`: it also shows each person's first name. |
+| `bag_open` | `yes`: customers can ask for a [bag drop-off](#bag-drop-off) on their booking page. `no`: they cannot ask for a new one (those already asked for go on). |
+| `bag_price_m`, `bag_price_l` | The price of one size M bag (30) and one size L bag (50). |
+| `bag_disclaimer` | The note customers tick before they leave bags, shown on their page and on the **Bags** tab: "TASA is not responsible for any damage to or loss of items left at the bag drop-off." |
 
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
 give an unpaid slot), `late_minutes` (10), `included_prints` (1) and the `email_…` texts. In
@@ -1607,12 +1687,13 @@ What the two sessions share, and what they do not:
 
 ### Rules for editing the sheet safely
 
-The site finds a row in **Customers**, **Bookings**, **Slips**, **Choices**, **Queue** or
-**Stations** and then writes to it. If the rows move in that moment, the write lands on the
-wrong row.
+The site finds a row in **Customers**, **Bookings**, **Slips**, **Choices**, **Queue**,
+**Stations**, **Sales**, **Stock** or **Bags** and then writes to it. If the rows move in that
+moment, the write lands on the wrong row.
 
-**Careful:** in those six tabs, never sort, insert or delete rows, and never move columns,
-while the site is in use.
+**Careful:** in those tabs, never sort, insert or delete rows, and never move columns, while
+the site is in use. In **Bags**, a drop-off's number comes from its row: never delete or sort
+rows there at all.
 
 - To see the data sorted or filtered, use **Data → Filter views → Create new filter view**. It
   changes only what you see. The normal sort and filter change the sheet for everyone.

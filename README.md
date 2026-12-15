@@ -55,6 +55,8 @@ Everything the team needs to change is in the sheet. No code changes are needed.
 | **Choices** | The props and poses customers can choose, with their pictures stored as text | The site only (use **Props** in the staff console) |
 | **Queue** | One line per person per booth day: the order of the queue numbers | The site only |
 | **Stations** | The stations of the booth day and their order | The site only (use **Edit stations** in the staff console) |
+| **Log**, **Sales**, **Stock** | Resets and new sessions; quick sales; stock received | The site only |
+| **Bags** | One row per bag drop-off; its number (BG-001) comes from the row | The site only (use **Bags** in the staff console) |
 
 Changes in the sheet show on the site within a few seconds. Before you change anything,
 read the [rules for editing the sheet](#rules-for-editing-the-sheet).
@@ -85,6 +87,7 @@ before opening registration:
 | `shoot_minutes`, `outdoor_shoot_minutes` | Length of one studio shoot (10) and one outdoor shoot (20) in minutes. **Booth day** counts down from it. |
 | `board_open` | `yes` shows the public queue board at `/board`; `no` switches it off. |
 | `board_names` | `no`: the queue board shows queue numbers only. `yes`: it also shows first names. |
+| `bag_open`, `bag_price_m`, `bag_price_l`, `bag_disclaimer` | Bag drop-off: `yes` lets customers ask for it; the price of one size M bag (30) and one size L bag (50); the note they tick ("TASA is not responsible for any damage to or loss of items left at the bag drop-off."). |
 | `email_…` | The texts of the four emails (approved, rejected, reminder, photos). Words in `{braces}` are filled in by the site; `{product}` becomes "Studio session" or "Outdoor session", `{ref}` the reference number. |
 
 **Typing the values.**
@@ -144,11 +147,11 @@ when they leave the team.
 
 ### Rules for editing the sheet
 
-The site writes to **Customers**, **Bookings**, **Slips**, **Choices**, **Queue** and
-**Stations** while people are booking and while the booth runs. It looks up a row and then
+The site writes to **Customers**, **Bookings**, **Slips**, **Choices**, **Queue**,
+**Stations**, **Sales**, **Stock** and **Bags** while people are booking and while the booth runs. It looks up a row and then
 writes to that row. If the rows move in that instant, the write lands on the wrong row: a
 sort at the wrong moment can put one person's booking on another person's row. So, in these
-six tabs:
+tabs:
 
 - **Never sort, insert or delete rows, and never move columns, while the site is in use.**
 - To look at the data sorted or filtered, use **Data → Filter views → Create new filter
@@ -216,6 +219,10 @@ deployments after changing the password.
   shoot, take the payment, send the photo email) and **Next** / **Back** to send people from
   station to station. **Edit stations** adds, renames, reorders and removes stations.
 - **Props** — the props and poses customers can choose, each with a picture.
+- **Bags** — the bag drop-off desk: check slips (or take cash), note when bags are left and
+  given back. Each drop-off gets its number (BG-001) when it is paid.
+- **Sales** — the day's money, what was sold, stock left, quick sales. **Tests** — test
+  accounts and the rehearsal day's own sales.
 
 **The deposit.** The deposit keeps a time slot; it is not needed to come. Anyone can be
 checked in, paid or not: someone without an approved deposit has no fixed time and pays
@@ -254,8 +261,11 @@ A session is not a new customer: it is one more row in **Customers** for the sam
 with `round` 2 (3, …) and `round_of` holding the id of their first row, a pass code of its own,
 and its own booking, deposit, queue number, order and payment. First rows leave `round` empty
 or 1. The customer books another session from their page (**Book another session**, not
-checked in: they pick a time and pay its deposit), or staff press **New session…** on a card at
-the booth (checked in at once). Either way the session before must be done and settled (order
+checked in: they choose Studio (indoor) or Outdoor, then pick a time and pay its deposit), or
+staff press **New session…** on a card at the booth (checked in at once, Studio or Outdoor
+chosen in the same box). The choice is the row's `product` (`studio`/`outdoor`); a session
+without a slot is priced, routed to its camera and shown by it, and a booked slot's own
+session wins over it (`sessionProduct` in `lib/products.ts`). Either way the session before must be done and settled (order
 saved, nothing owed, no slip waiting). Sign-in, the booking page and an open pass follow the
 latest session; a second registration row without `round_of` is still ignored, and if the same
 session is started twice at once the first row counts. **Reset status…** clears check-in,
@@ -279,6 +289,19 @@ on its slot's day.
 
 **Test accounts.** `test` = `yes` on every Customers row of a person (staff **Tests** tab or the
 card) leaves them out of sales, stock and takings; a new session copies it.
+
+**Bag drop-off.** A registered customer asks from their booking page (`POST /api/bag`: how many
+size M and L bags, a phone number, and the tick on `bag_disclaimer`), pays by PromptPay and sends
+the slip (`POST /api/slip` with `for: "bag"`), or pays cash at the desk. Staff work it on the
+**Bags** tab (`PATCH /api/staff/bags/<id>`: approve/reject the slip, cash, received, returned,
+cancel). Paying gives the number `BG-` + the row number less one, zero-padded (row 2 is
+`BG-001`): rows are only appended, so two desks never give the same number. One open drop-off per
+person (`customer_id` is their first-session id). The **Bags** tab is read by position:
+`bag_id`, `customer_id`, `name`, `phone`, `m_bags`, `l_bags`, `total`, `created_at`, `status`
+(requested/waiting/rejected/paid/cancelled), `slip_id`, `slip_at`, `reason`, `method`,
+`decided_by`, `decided_at`, `ref_no`, `dropped_at`, `dropped_by`, `returned_at`, `returned_by`,
+`cancelled_at`, `cancelled_by`. A paid drop-off counts in the Sales tab on the day it was paid
+(test accounts and test days left out). Rules in `lib/bags.ts`.
 
 **Order opened at check-in.** **Arrived** (or Start/Done) on a session with no saved order saves
 the default one: the package and the add-ons asked for, less a paid deposit. The customer's

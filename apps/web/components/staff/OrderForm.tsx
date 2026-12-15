@@ -6,7 +6,7 @@ import { Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { computeBalance } from "@/lib/pricing";
-import { pricesFor } from "@/lib/products";
+import { pricesFor, sessionProduct } from "@/lib/products";
 import type { Settings } from "@/lib/types";
 import type { StaffCustomer } from "@/lib/view";
 import { useStaff } from "./StaffData";
@@ -30,7 +30,7 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
   const [error, setError] = useState("");
 
   const deposited = Boolean(c.booking?.deposit_paid);
-  const balance = computeBalance(pricesFor(settings, c.booking?.product ?? "studio"), order, deposited);
+  const balance = computeBalance(pricesFor(settings, sessionProduct(c, c.booking)), order, deposited);
   // Approved transfer slips are already paid; the box below is for money taken at the booth.
   const toCollect = Math.max(0, balance.due - c.paid_transfer);
   const paidNumber = Number(paid) || 0;

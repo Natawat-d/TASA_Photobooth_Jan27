@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { PicksLine } from "@/components/booth/ChoicePicker";
 import { QueueNumber } from "@/components/booth/QueueNumber";
 import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, OutdoorBadge, Pill, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
+import { sessionProduct } from "@/lib/products";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { reminderStuck } from "@/lib/reminders";
@@ -11,6 +12,7 @@ import { paymentOf, phoneLinks } from "@/lib/staffList";
 import { countdown, formatDateTime } from "@/lib/time";
 import type { Settings } from "@/lib/types";
 import type { StaffCustomer } from "@/lib/view";
+import { CopyButton } from "./CopyButton";
 import { DepositPaid } from "./DepositPaid";
 import { DetailsForm } from "./DetailsForm";
 import { EmailComposer } from "./EmailComposer";
@@ -25,27 +27,13 @@ import { useStaff } from "./StaffData";
 
 /** One labelled detail. `below` adds a line under the value (the phone links under a number). */
 function Field({ label, value, copyable, below }: { label: string; value: string; copyable?: boolean; below?: ReactNode }) {
-  const [copied, setCopied] = useState(false);
   if (!value) return null;
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      // clipboard not available: the text can still be selected by hand
-    }
-  };
   return (
     <div className="min-w-0">
       <dt className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[var(--tasa-muted)]">{label}</dt>
       <dd className="mt-0.5 flex items-center gap-2 text-[var(--tasa-ink)]">
         <span className="truncate">{value}</span>
-        {copyable && (
-          <button type="button" onClick={() => void copy()} className={btn.small}>
-            {copied ? "Copied" : "Copy"}
-          </button>
-        )}
+        {copyable && <CopyButton value={value} />}
       </dd>
       {below && <dd className="mt-1">{below}</dd>}
     </div>
@@ -149,7 +137,8 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
 
   return (
     <li id={`customer-${c.id}`} className="overflow-hidden rounded-2xl border-2 border-[var(--tasa-cream-deep)] bg-white shadow-sm transition hover:border-[var(--tasa-navy)]/30">
-      <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-[var(--tasa-cream)]/60">
+      <div className="flex items-start transition hover:bg-[var(--tasa-cream)]/60">
+      <button type="button" onClick={onToggle} aria-expanded={expanded} className="flex min-w-0 flex-1 items-start justify-between gap-3 py-3.5 pl-4 pr-2 text-left">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <QueueNumber no={c.queue_no} size="sm" />
@@ -160,7 +149,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             {c.early_bird && <EarlyBirdBadge />}
             {deposited && <DepositedBadge />}
             {b && <TimeslotBadge day={b.day_label} slot={b.time_label} />}
-            <OutdoorBadge product={b?.product} />
+            <OutdoorBadge product={sessionProduct(c, b)} />
             {emailStatus === "failed" && <Pill tone="red">Email not sent</Pill>}
             {c.pay_status === "waiting" && <Pill tone="gold">Order slip to check</Pill>}
           </div>
@@ -170,6 +159,8 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
           {expanded ? "▾" : "▸"}
         </span>
       </button>
+      <CopyButton value={c.name} label="Copy name" className="mr-3 mt-3.5" />
+      </div>
 
       {expanded && (
         <div className="border-t border-[var(--tasa-cream-deep)] bg-[var(--tasa-cream)]/40 px-4 py-4">

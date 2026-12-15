@@ -4,7 +4,7 @@ import { liveClaimOf } from "./booking";
 import { depositPaid } from "./deposit";
 import { productInfo } from "./products";
 import { normalizeDate, parseIsoMs, todayBangkok } from "./time";
-import type { Claim, Customer, QuickSale, Settings, StockItem, StockMove } from "./types";
+import type { Bag, Claim, Customer, QuickSale, Settings, StockItem, StockMove } from "./types";
 
 /** The rehearsal days from the `test_days` setting: what happens on them is not counted. */
 export function testDaysOf(settings: Pick<Settings, "test_days">): Set<string> {
@@ -79,6 +79,8 @@ export type DaySales = {
   booth_slip: number;
   quick_cash: number;
   quick_promptpay: number;
+  /** Bag drop-offs paid that day: how many bags, and the money, by how it was paid. */
+  bags: { count: number; amount: number; cash: number; promptpay: number };
   total: number;
   /** What was sold: sessions by their saved orders, and the add-ons from orders and quick sales. */
   items: { sessions: number; minimal_frames: number; luxury_frames: number; extra_prints: number; free_prints: number; external_prints: number };
@@ -95,7 +97,7 @@ export function salesOf(
   sales: QuickSale[],
   settings: Settings,
   nowMs: number,
-  opts: { includeTests?: boolean } = {},
+  opts: { includeTests?: boolean; bags?: Bag[] } = {},
 ): DaySales {
   const testDays = testDaysOf(settings);
   // "" is every day but the rehearsal days.
@@ -109,6 +111,7 @@ export function salesOf(
     booth_slip: 0,
     quick_cash: 0,
     quick_promptpay: 0,
+    bags: { count: 0, amount: 0, cash: 0, promptpay: 0 },
     total: 0,
     items: { sessions: 0, minimal_frames: 0, luxury_frames: 0, extra_prints: 0, free_prints: 0, external_prints: 0 },
   };
@@ -143,6 +146,15 @@ export function salesOf(
     out.items.extra_prints += s.extra_prints;
     out.items.external_prints += s.external_prints;
   }
-  out.total = out.deposits.amount + out.booth_cash + out.booth_slip + out.quick_cash + out.quick_promptpay;
+  // A drop-off counts on the day it was paid; a cancelled one (its money given back) does not.
+  const testers = new Set(customers.filter((c) => c.test === "yes").map((c) => c.id));
+  for (const b of opts.bags ?? []) {
+    if (b.status !== "paid" || !on(b.decided_at) || (testers.has(b.customer_id) && !opts.includeTests)) continue;
+    out.bags.count += b.m_bags + b.l_bags;
+    out.bags.amount += b.total;
+    if (b.method === "cash") out.bags.cash += b.total;
+    else out.bags.promptpay += b.total;
+  }
+  out.total = out.deposits.amount + out.booth_cash + out.booth_slip + out.quick_cash + out.quick_promptpay + out.bags.amount;
   return out;
 }

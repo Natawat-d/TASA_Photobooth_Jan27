@@ -2,6 +2,7 @@
 
 import { randomBytes, randomInt } from "node:crypto";
 import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, type SlotKey } from "./booking";
+import { MAX_BAGS, bagRef, bagStage, bagTotal, isOpenBag } from "./bags";
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
 import { REF_MAX, REF_MIN, depositPaid, newRefNo } from "./deposit";
 import { owedOf } from "./orderPay";
@@ -9,7 +10,7 @@ import { STOCK_ITEMS, saleTotal, testDaysOf, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { savedOrder } from "./view";
 import { computeBalance } from "./pricing";
-import { pricesFor, productInfo, type Product } from "./products";
+import { pricesFor, productInfo, sessionProduct, type Product } from "./products";
 import { parseSlipUpload } from "./slips";
 import {
   DEFAULT_STATIONS,
@@ -26,7 +27,7 @@ import {
   checkInStation,
   stationAfterShoot,
 } from "./stations";
-import { appendLog,
+import { appendBag, patchBag, appendLog,
   appendQueue,
   insertChoice,
   insertClaim,
@@ -41,7 +42,7 @@ import { appendLog,
   recentSnapshot,
   type Snapshot, appendSale, markSaleVoid, appendStock } from "./store";
 import { addMinutesIso, nowIso, slotStartMs, todayBangkok } from "./time";
-import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, Order, Place, QuickSale, Station, StockItem, StockMove } from "./types";
+import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, Order, Place, QuickSale, Station, StockItem, StockMove } from "./types";
 
 export class ServiceError extends Error {
   constructor(
@@ -91,7 +92,7 @@ function blankCustomer(): Omit<Customer, "row"> {
     o_external_print: 0, o_note: "", balance_due: 0, balance_paid: 0, paid_at: "", photo_email_sent_at: "",
     photo_email_sent_by: "", updated_at: "", picks: "", picked_at: "", station: "", station_at: "",
     pay_slip_id: "", pay_amount: 0, pay_status: "", pay_sent_at: "", pay_reason: "", pay_decided_by: "", pay_decided_at: "", paid_transfer: 0,
-    round: 1, round_of: "", test: "",
+    round: 1, round_of: "", test: "", product: "",
   };
 }
 
@@ -514,7 +515,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
   const checksIn = action === "arrive" || action === "start" || action === "done";
   const live = liveStations(snap.stations);
   // An outdoor session shoots at its own camera, when the team has one.
-  const product = liveClaimOf(snap.claims, c.id, Date.now())?.product ?? "studio";
+  const product = sessionProduct(c, liveClaimOf(snap.claims, c.id, Date.now()));
   // Each step that changes where the person stands notes the station with it, in the same
   // write. A button pressed a second time changes nothing, so it leaves them where they are.
   const at = (station: string): Partial<Customer> => ({ station, station_at: now });
@@ -552,7 +553,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
   // the QR at the Payment station. Staff can still change it in Order & payment.
   if (checksIn && !c.order_saved_at) {
     const claim = liveClaimOf(snap.claims, c.id, Date.now());
-    const product = claim?.product ?? "studio";
+    const product = sessionProduct(c, claim);
     const order = savedOrder(snap.settings, c, product);
     patch = {
       ...patch,
@@ -588,7 +589,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
 function placeNow(snap: Snapshot, c: Customer, live: Station[]): Place | null {
   const nowMs = Date.now();
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
-  return placeOf({ status: deriveStatus(c, claim, nowMs), station: c.station, product: claim?.product ?? "studio" }, live);
+  return placeOf({ status: deriveStatus(c, claim, nowMs), station: c.station, product: sessionProduct(c, claim) }, live);
 }
 
 /**
@@ -603,7 +604,7 @@ export async function moveCustomer(customerId: string, to: "next" | "back", acto
   const nowMs = Date.now();
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const status = deriveStatus(c, claim, nowMs);
-  const product = claim?.product ?? "studio";
+  const product = sessionProduct(c, claim);
   const live = liveStations(snap.stations);
   // `from` is the station the button was on. Another phone may have moved them since that
   // screen was drawn: pressing "Next" there must not send them on a second time.
@@ -644,7 +645,7 @@ export async function setPicks(customerId: string, wanted: string[], by: { self:
     const nowMs = Date.now();
     const claim = liveClaimOf(snap.claims, c.id, nowMs);
     const status = deriveStatus(c, claim, nowMs);
-    const next = place?.kind === "choose" ? moveFrom({ status, station: c.station, product: claim?.product ?? "studio" }, "next", live) : null;
+    const next = place?.kind === "choose" ? moveFrom({ status, station: c.station, product: sessionProduct(c, claim) }, "next", live) : null;
     if (next !== null) {
       patch.station = next;
       patch.station_at = patch.picked_at;
@@ -821,7 +822,7 @@ export async function saveOrder(
   const snap = await loadSnapshot({ fresh: true });
   const current = findCustomer(snap, customerId);
   const claim = liveClaimOf(snap.claims, customerId, Date.now());
-  const balance = computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, depositPaid(claim));
+  const balance = computeBalance(pricesFor(snap.settings, sessionProduct(current, claim)), order, depositPaid(claim));
   const now = nowIso();
   return patchCustomer(
     customerId,
@@ -954,8 +955,9 @@ export async function setPhotosSent(customerId: string, sent: boolean, actor: st
  * nothing owed, and no slip for it waiting. A round's money is then never left open behind a
  * newer one that the customer's own page has moved on to.
  */
-export async function nextRound(customerId: string, actor: string, opts: { checkIn?: boolean } = {}): Promise<Customer> {
+export async function nextRound(customerId: string, actor: string, opts: { checkIn?: boolean; product?: Product } = {}): Promise<Customer> {
   const checkIn = opts.checkIn ?? true;
+  const product: Product = opts.product === "outdoor" ? "outdoor" : "studio";
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   if (c.cancelled_at || !c.done_at) {
@@ -974,7 +976,7 @@ export async function nextRound(customerId: string, actor: string, opts: { check
   const now = nowIso();
   const round = c.round + 1;
   const id = newId("C");
-  await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "new_session", before: `session ${round} started as ${id}${checkIn ? ", checked in" : ", by the customer"}` });
+  await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "new_session", before: `session ${round} (${product}) started as ${id}${checkIn ? ", checked in" : ", by the customer"}` });
   await insertCustomer(
     {
       ...blankCustomer(),
@@ -993,6 +995,7 @@ export async function nextRound(customerId: string, actor: string, opts: { check
       round,
       round_of: firstRoundId(c),
       test: c.test,
+      product,
     },
     snap,
   );
@@ -1006,12 +1009,16 @@ export async function nextRound(customerId: string, actor: string, opts: { check
  * A customer starts their next round from their own page, under the same rules as staff. It
  * does not check them in: they may not be at the booth yet. Staff press Arrived when they come.
  */
-export async function startOwnRound(signInEmail: string): Promise<Customer> {
+export async function startOwnRound(signInEmail: string, product: Product = "studio"): Promise<Customer> {
   const email = signInEmail.trim().toLowerCase();
   const snap = await loadSnapshot({ fresh: true });
   const latest = latestByEmail(snap.customers, email);
   if (!latest) throw new ServiceError("not_registered", "Register first.", 409);
-  return nextRound(latest.id, email, { checkIn: false });
+  // A customer chooses among the sessions on offer; staff may start either at the booth.
+  if (!productInfo(snap.settings, product).open) {
+    throw new ServiceError("closed", `The ${productInfo(snap.settings, product).name.toLowerCase()} cannot be booked now. Please choose the other one.`, 409);
+  }
+  return nextRound(latest.id, email, { checkIn: false, product });
 }
 
 // ── the POS: quick sales and stock ──────────────────────────────────────────
@@ -1070,6 +1077,149 @@ export async function addStock(input: { item: StockItem; qty: number; note: stri
 function wholeCount(n: number): number {
   const v = Math.trunc(Number(n));
   return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+// ── bag drop-off ────────────────────────────────────────────────────────────
+
+/** The person's open drop-off (not cancelled, not given back), if they have one. */
+const openBagOf = (snap: Snapshot, personId: string): Bag | null =>
+  [...(snap.bags ?? [])].reverse().find((b) => b.customer_id === personId && isOpenBag(b)) ?? null;
+
+function findBag(snap: Snapshot, bagId: string): Bag {
+  const bag = (snap.bags ?? []).find((b) => b.bag_id === bagId);
+  if (!bag) throw new ServiceError("not_found", "That bag drop-off is not in the sheet. Please refresh the page.", 404);
+  return bag;
+}
+
+/**
+ * A registered customer asks to leave bags at the booth: how many of each size, and a phone
+ * number staff can call. It is paid by PromptPay (see `submitBagSlip`) or in cash at the desk.
+ * One open drop-off per person, whichever of their sessions asks.
+ */
+export async function requestBag(customerId: string, input: { m_bags: number; l_bags: number; phone: string }): Promise<Bag> {
+  const m = wholeCount(input.m_bags);
+  const l = wholeCount(input.l_bags);
+  const phone = String(input.phone ?? "").trim().slice(0, 40);
+  if (m + l === 0) throw new ServiceError("invalid", "Choose at least one bag.", 400);
+  if (m + l > MAX_BAGS) throw new ServiceError("invalid", `One drop-off holds at most ${MAX_BAGS} bags.`, 400);
+  if (!/\d{6}/.test(phone.replace(/\D/g, ""))) throw new ServiceError("invalid", "Please enter a phone number staff can call.", 400);
+
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  const person = firstRoundId(c);
+  if (openBagOf(snap, person)) throw new ServiceError("bag_open", "You already have a bag drop-off. It is on your page.", 409);
+  if (!snap.settings.bag_open) throw new ServiceError("closed", "Bag drop-off is closed right now. Please ask TASA staff.", 403);
+  if ((snap.bags ?? []).filter((b) => b.customer_id === person).length >= MAX_BOOKINGS_PER_CUSTOMER) throw tooMany("asked for a bag drop-off");
+
+  const bagId = newId("G");
+  await appendBag({
+    bag_id: bagId,
+    customer_id: person,
+    name: c.name,
+    phone,
+    m_bags: m,
+    l_bags: l,
+    total: bagTotal(snap.settings, m, l),
+    created_at: nowIso(),
+    status: "requested",
+    slip_id: "", slip_at: "", reason: "", method: "", decided_by: "", decided_at: "", ref_no: "",
+    dropped_at: "", dropped_by: "", returned_at: "", returned_by: "", cancelled_at: "", cancelled_by: "",
+  });
+  // Two requests sent at once: the first row stands, the other is cancelled.
+  const after = await loadSnapshot({ fresh: true });
+  const mine = findBag(after, bagId);
+  const first = (after.bags ?? []).find((b) => b.customer_id === person && isOpenBag(b));
+  if (first && first.bag_id !== bagId) {
+    await patchBag(mine.row, { status: "cancelled", cancelled_at: nowIso(), cancelled_by: "sent twice" });
+    return first;
+  }
+  return mine;
+}
+
+/** The customer sends the PromptPay slip for their drop-off. A new slip replaces one still waiting. */
+export async function submitBagSlip(customerId: string, upload: string): Promise<Bag> {
+  const bytes = parseSlipUpload(upload); // throws before anything is read or written
+  const check = (snap: Snapshot): Bag => {
+    const bag = openBagOf(snap, firstRoundId(findCustomer(snap, customerId)));
+    if (!bag) throw new ServiceError("no_bag", "You have no bag drop-off to pay for.", 409);
+    if (bag.status === "paid") throw new ServiceError("paid", "Your bag drop-off is paid already.", 409);
+    return bag;
+  };
+  const snap = await loadSnapshot({ fresh: true });
+  const bag = check(snap);
+  if ((snap.slipCounts.get(bag.customer_id) ?? 0) >= MAX_SLIPS_PER_CUSTOMER) throw tooMany("uploaded a slip");
+  const slipId = newId("P");
+  const sentAt = nowIso();
+  await insertSlip({ slip_id: slipId, customer_id: bag.customer_id, claim_id: bag.bag_id, created_at: sentAt, bytes });
+  // Staff may have taken cash, or cancelled it, while the picture was uploading.
+  const now = check(await loadSnapshot({ fresh: true }));
+  const changes = { status: "waiting", slip_id: slipId, slip_at: sentAt, reason: "", decided_by: "", decided_at: "" } as const;
+  await patchBag(now.row, changes);
+  return { ...now, ...changes };
+}
+
+/** The customer cancels a drop-off they have not paid for. A paid one is cancelled by staff. */
+export async function cancelOwnBag(customerId: string): Promise<Bag> {
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  const bag = openBagOf(snap, firstRoundId(c));
+  if (!bag) throw new ServiceError("no_bag", "You have no bag drop-off to cancel.", 409);
+  if (bag.status === "paid") throw new ServiceError("paid", "Your bag drop-off is paid. Please ask TASA staff at the desk.", 409);
+  const changes = { status: "cancelled", cancelled_at: nowIso(), cancelled_by: c.email || c.name } as const;
+  await patchBag(bag.row, changes);
+  return { ...bag, ...changes };
+}
+
+export type BagAction =
+  | { action: "approve"; slip_id: string }
+  | { action: "reject"; slip_id: string; reason: string }
+  | { action: "cash" }
+  | { action: "received" }
+  | { action: "returned" }
+  | { action: "cancel" };
+
+/**
+ * What staff do with a drop-off: approve or reject its slip, take cash for it, note when the
+ * bags are left and when they are given back, or cancel it. Paying gives it its number.
+ */
+export async function bagAction(bagId: string, input: BagAction, actor: string): Promise<Bag> {
+  const snap = await loadSnapshot({ fresh: true });
+  const bag = findBag(snap, bagId);
+  const stage = bagStage(bag);
+  const now = nowIso();
+  let changes: Partial<Bag>;
+  switch (input.action) {
+    case "approve":
+    case "reject":
+      if (bag.status !== "waiting" || !input.slip_id || bag.slip_id !== input.slip_id) {
+        throw new ServiceError("slip_changed", "This slip was replaced or decided a moment ago. Please look again.", 409);
+      }
+      changes =
+        input.action === "approve"
+          ? { status: "paid", method: "promptpay", reason: "", decided_by: actor, decided_at: now, ref_no: bag.ref_no || bagRef(bag.row) }
+          : { status: "rejected", reason: input.reason.trim().slice(0, 300) || "The slip could not be accepted.", decided_by: actor, decided_at: now };
+      break;
+    case "cash":
+      if (stage === "cancelled") throw new ServiceError("cancelled", "This drop-off was cancelled.", 409);
+      if (bag.status === "paid") throw new ServiceError("paid", "This drop-off is paid already.", 409);
+      changes = { status: "paid", method: "cash", reason: "", decided_by: actor, decided_at: now, ref_no: bag.ref_no || bagRef(bag.row) };
+      break;
+    case "received":
+      if (bag.status !== "paid") throw new ServiceError("not_paid", "Take the payment first: the drop-off gets its number when it is paid.", 409);
+      if (bag.dropped_at) throw new ServiceError("left", "These bags were noted as left already.", 409);
+      changes = { dropped_at: now, dropped_by: actor };
+      break;
+    case "returned":
+      if (stage !== "held") throw new ServiceError("not_left", "These bags were not noted as left with us.", 409);
+      changes = { returned_at: now, returned_by: actor };
+      break;
+    case "cancel":
+      if (stage === "cancelled" || stage === "returned") throw new ServiceError("closed", "This drop-off is finished already.", 409);
+      changes = { status: "cancelled", cancelled_at: now, cancelled_by: actor };
+      break;
+  }
+  await patchBag(bag.row, changes);
+  return { ...bag, ...changes };
 }
 
 // ── test accounts ───────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@ import { requireEnv } from "./env";
 import { googleFetch } from "./google";
 import { CHOICE_KINDS, MAX_CHOICE_CHUNKS } from "./choices";
 import {
+  BAG_COLS,
   CHOICE_META_COLS,
   CLAIM_COLS,
   CLAIM_STATUSES,
@@ -24,7 +25,7 @@ import { parseBool, parseCount, parseSettings } from "./settings";
 import { createRestSheets, colLetter, tabRange, type SheetsApi } from "./sheets";
 import { chunkBase64, joinChunks } from "./slips";
 import { normalizeDate, normalizeTime, nowIso } from "./time";
-import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, QueueEntry, QuickSale, Settings, Slot, Station, StationKind, StockItem, StockMove } from "./types";
+import type { Bag, BagStatus, Choice, ChoiceKind, Claim, ClaimStatus, Customer, QueueEntry, QuickSale, Settings, Slot, Station, StationKind, StockItem, StockMove } from "./types";
 
 type Cols = Map<string, number>;
 
@@ -55,6 +56,8 @@ export type Snapshot = {
   sales?: QuickSale[];
   /** Stock received and corrections, in the order they were made. */
   stockMoves?: StockMove[];
+  /** Bag drop-offs, cancelled ones too, in the order they were asked for. */
+  bags?: Bag[];
 };
 
 export class NotFoundError extends Error {
@@ -81,6 +84,9 @@ const QUEUE_END = colLetter(QUEUE_COLS.length - 1);
 const STATION_END = colLetter(STATION_COLS.length - 1);
 const SALE_END = colLetter(SALE_COLS.length - 1);
 const STOCK_END = colLetter(STOCK_COLS.length - 1);
+const BAG_END = colLetter(BAG_COLS.length - 1);
+const BAG_COL = Object.fromEntries(BAG_COLS.map((name, i) => [name, i])) as Record<(typeof BAG_COLS)[number], number>;
+const BAG_STATUSES: BagStatus[] = ["requested", "waiting", "rejected", "paid", "cancelled"];
 const STOCK_ITEMS: StockItem[] = ["minimal_frame", "luxury_frame", "paper"];
 const STATION_COL = Object.fromEntries(STATION_COLS.map((name, i) => [name, i])) as Record<(typeof STATION_COLS)[number], number>;
 
@@ -263,7 +269,7 @@ export async function loadSnapshot(opts: { fresh?: boolean; after?: string } = {
 }
 
 async function readAll(): Promise<Snapshot> {
-  const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows, choiceRows, queueRows, stationRows, saleRows, stockRows] = await sheets().batchGet([
+  const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows, choiceRows, queueRows, stationRows, saleRows, stockRows, bagRows] = await sheets().batchGet([
     tabRange(tabTitle("settings")),
     tabRange(tabTitle("slots")),
     tabRange(tabTitle("staff")),
@@ -275,6 +281,7 @@ async function readAll(): Promise<Snapshot> {
     tabRange(tabTitle("stations"), `A:${STATION_END}`),
     tabRange(tabTitle("sales"), `A:${SALE_END}`),
     tabRange(tabTitle("stock"), `A:${STOCK_END}`),
+    tabRange(tabTitle("bags"), `A:${BAG_END}`),
   ]);
 
   const settingCols = headerIndex("settings", settingsRows[0]);
@@ -371,7 +378,59 @@ async function readAll(): Promise<Snapshot> {
     stations: toStations(stationRows.slice(1), 2),
     sales: toSales(saleRows.slice(1)),
     stockMoves: toStockMoves(stockRows.slice(1)),
+    bags: toBags(bagRows.slice(1)),
   };
+}
+
+/** The Bags tab's rows, from row 2. A row without an id is skipped; an unknown status is a request. */
+function toBags(rows: string[][]): Bag[] {
+  const out: Bag[] = [];
+  rows.forEach((r, i) => {
+    const get = (name: (typeof BAG_COLS)[number]) => r[BAG_COL[name]] ?? "";
+    const bag_id = get("bag_id").trim();
+    if (!bag_id) return;
+    const status = get("status").trim().toLowerCase() as BagStatus;
+    const method = get("method").trim().toLowerCase();
+    out.push({
+      row: i + 2,
+      bag_id,
+      customer_id: get("customer_id").trim(),
+      name: get("name"),
+      phone: get("phone"),
+      m_bags: Math.max(0, whole(get("m_bags"))),
+      l_bags: Math.max(0, whole(get("l_bags"))),
+      total: Math.max(0, whole(get("total"))),
+      created_at: get("created_at"),
+      status: BAG_STATUSES.includes(status) ? status : "requested",
+      slip_id: get("slip_id").trim(),
+      slip_at: get("slip_at"),
+      reason: get("reason"),
+      method: method === "cash" || method === "promptpay" ? method : "",
+      decided_by: get("decided_by"),
+      decided_at: get("decided_at"),
+      ref_no: get("ref_no").trim(),
+      dropped_at: get("dropped_at").trim(),
+      dropped_by: get("dropped_by"),
+      returned_at: get("returned_at").trim(),
+      returned_by: get("returned_by"),
+      cancelled_at: get("cancelled_at").trim(),
+      cancelled_by: get("cancelled_by"),
+    });
+  });
+  return out;
+}
+
+const bagCells = (b: Omit<Bag, "row">): string[] => BAG_COLS.map((name) => toCell(b[name]));
+
+/** Adds a bag drop-off at the end of the Bags tab. The next read brings it in. */
+export async function appendBag(bag: Omit<Bag, "row">): Promise<void> {
+  await written(() => sheets().append(tabTitle("bags"), [bagCells(bag)]), () => null);
+}
+
+/** Changes some cells of a bag drop-off, on its own row. */
+export async function patchBag(row: number, patch: Partial<Omit<Bag, "row" | "bag_id">>): Promise<void> {
+  const cells = (Object.keys(patch) as (keyof typeof BAG_COL)[]).map((key) => ({ col: BAG_COL[key], value: toCell(patch[key as keyof typeof patch]) }));
+  await written(() => sheets().updateCells(tabTitle("bags"), row, cells), () => null);
 }
 
 const whole = (cell: string | undefined) => {
@@ -512,6 +571,8 @@ function rowToCustomer(cells: string[], cols: Cols, row: number): Customer | nul
   out.round = out.round_of && round >= 2 ? Math.floor(round) : 1;
   if (out.round === 1) out.round_of = "";
   out.test = String(out.test).trim().toLowerCase() === "yes" ? "yes" : "";
+  const product = String(out.product).trim().toLowerCase();
+  out.product = product === "studio" || product === "outdoor" ? product : "";
   return out as unknown as Customer;
 }
 

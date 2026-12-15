@@ -169,3 +169,24 @@ export const stockInput = z.object({
     .refine((n) => n !== 0 && Math.abs(n) <= 10_000, "Type how many, for example 20 (or -2 to take some off)."),
   note: text(300),
 });
+
+/** The kind of a new session: the studio (indoor) or the outdoor one. Left out by an older page: the studio. */
+export const sessionInput = z.object({ product: z.enum(PRODUCTS, { message: "Please choose the studio or the outdoor session." }).default("studio") });
+
+/** A customer asks to leave bags: how many of each size, a phone number, and the tick that they agree to the note. */
+export const bagInput = z.object({
+  m_bags: count(10),
+  l_bags: count(10),
+  phone: text(40).min(1, "Please enter a phone number staff can call."),
+  agree: z.literal(true, { message: "Please tick the box to agree before leaving bags." }),
+});
+
+/** What staff do with a bag drop-off. `slip_id` is the slip they looked at. */
+export const bagActionInput = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("approve"), slip_id: z.string().min(1) }),
+  z.object({ action: z.literal("reject"), slip_id: z.string().min(1), reason: text(300).min(1, "Please say why the slip is rejected.") }),
+  z.object({ action: z.literal("cash") }),
+  z.object({ action: z.literal("received") }),
+  z.object({ action: z.literal("returned") }),
+  z.object({ action: z.literal("cancel") }),
+]);

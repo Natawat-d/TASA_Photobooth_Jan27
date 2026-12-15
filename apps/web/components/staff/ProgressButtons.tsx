@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Notice, btn } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { owedOf } from "@/lib/orderPay";
+import { productInfo, type Product } from "@/lib/products";
 import type { ProgressAction } from "@/lib/service";
 import type { StaffCustomer } from "@/lib/view";
 import { useStaff } from "./StaffData";
@@ -23,7 +24,9 @@ const NEXT: Partial<Record<StaffCustomer["status"], { action: ProgressAction; la
  * Undo is left out: on the stations board it sits in the customer's sheet, away from "Back".
  */
 export function ProgressButtons({ customer: c, compact = false, only }: { customer: StaffCustomer; compact?: boolean; only?: "next" }) {
-  const { putCustomer, refresh } = useStaff();
+  const { data, putCustomer, refresh } = useStaff();
+  /** The kind of the next session staff start: studio (indoor) or outdoor. */
+  const [kind, setKind] = useState<Product>("studio");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [asking, setAsking] = useState<"" | "reset" | "round">("");
@@ -49,7 +52,7 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
     try {
       const out = await api<{ customer: StaffCustomer; previous: StaffCustomer | null }>(`/api/staff/customers/${encodeURIComponent(c.id)}`, {
         method: "PATCH",
-        body: { next_round: true },
+        body: { next_round: true, product: kind },
       });
       if (out.previous) putCustomer(out.previous);
       putCustomer(out.customer);
@@ -135,8 +138,26 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
         <Notice tone="warn" className="mt-2">
           <p>
             Start <strong>session {c.round + 1}</strong> for {name}? They are checked in now with a new queue number and a new order at the
-            package price, paid on its own. Session {c.round} stays as it is.
+            price of the session you choose, paid on its own. Session {c.round} stays as it is.
           </p>
+          <div className="mt-2 flex flex-wrap gap-2" role="radiogroup" aria-label="Which session">
+            {(["studio", "outdoor"] as const).map((p) => {
+              const info = data ? productInfo(data.settings, p) : null;
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  role="radio"
+                  aria-checked={kind === p}
+                  onClick={() => setKind(p)}
+                  className={`${kind === p ? btn.navy : btn.ghost} flex-1`}
+                >
+                  {p === "studio" ? "Studio (indoor)" : "Outdoor"}
+                  {info ? ` · ${info.price.toLocaleString("en-US")} ฿` : ""}
+                </button>
+              );
+            })}
+          </div>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => void startNextRound()} disabled={Boolean(busy)} className={`${btn.primary} flex-1`}>
               {busy === "round" ? "Starting…" : `Yes, start session ${c.round + 1}`}

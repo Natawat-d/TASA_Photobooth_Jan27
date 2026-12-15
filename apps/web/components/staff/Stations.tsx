@@ -7,11 +7,12 @@ import { QueueNumber } from "@/components/booth/QueueNumber";
 import { Pill, StatusPill, btn } from "@/components/ui";
 import { stillToChoose } from "@/lib/choices";
 import { stationBoard } from "@/lib/board";
-import { sessionTag } from "@/lib/products";
+import { sessionProduct, sessionTag } from "@/lib/products";
 import { boothBoard, dayList, defaultDay, isLate } from "@/lib/staffList";
 import { formatDateTime, todayBangkok } from "@/lib/time";
 import type { Settings } from "@/lib/types";
 import type { ChoiceView, StaffCustomer, StationView } from "@/lib/view";
+import { CopyButton } from "./CopyButton";
 import { DayTabs } from "./DayTabs";
 import { EmailComposer } from "./EmailComposer";
 import { Money } from "./Money";
@@ -29,7 +30,7 @@ type Panel = "" | "picks" | "order" | "email";
 const clock = (iso: string) => formatDateTime(iso).split(", ")[1] ?? "";
 
 const slotText = (c: StaffCustomer, day: string) =>
-  c.booking?.date === day ? `${c.booking.time_label} slot${sessionTag(c.booking.product)}` : c.source === "walk-in" ? "Walk-in" : "No slot today";
+  c.booking?.date === day ? `${c.booking.time_label} slot${sessionTag(c.booking.product)}` : `${c.source === "walk-in" ? "Walk-in" : "No slot today"}${sessionTag(sessionProduct(c, null))}`;
 
 /**
  * One customer on the board. The name opens their sheet; the buttons are the ones for the
@@ -174,6 +175,7 @@ function CustomerSheet({
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <StatusPill status={c.status} />
                 <span className="text-xs text-[var(--tasa-muted)]">{slotText(c, day)}</span>
+                <CopyButton value={c.name} label="Copy name" />
               </div>
             </div>
           </div>

@@ -64,6 +64,7 @@ export function DaySummary({ sales }: { sales: NonNullable<ReturnType<typeof use
           <Line label="Sessions, paid by slip" value={baht(sales.booth_slip)} />
           <Line label="Quick sales, cash" value={baht(sales.quick_cash)} />
           <Line label="Quick sales, PromptPay" value={baht(sales.quick_promptpay)} />
+          <Line label={`Bag drop-off (${sales.bags.count} bag${sales.bags.count === 1 ? "" : "s"})`} value={baht(sales.bags.amount)} />
           <Line label="Total" value={baht(sales.total)} strong />
         </ul>
       </Card>

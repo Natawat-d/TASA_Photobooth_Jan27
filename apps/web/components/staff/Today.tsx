@@ -7,7 +7,7 @@ import { QueueNumber } from "@/components/booth/QueueNumber";
 import { DepositedBadge, OutdoorBadge, Pill, StatusPill } from "@/components/ui";
 import { stillToChoose } from "@/lib/choices";
 import { baht } from "@/lib/labels";
-import { sessionTag } from "@/lib/products";
+import { sessionProduct, sessionTag } from "@/lib/products";
 import { addOnsOf, boothBoard, boothExtras, collectedOn, countByFilter, dayList, defaultDay, isLate, paymentOf, type Board } from "@/lib/staffList";
 import { reminderStuck } from "@/lib/reminders";
 import { formatDateTime, slotStartMs, todayBangkok } from "@/lib/time";
@@ -54,7 +54,7 @@ function Row({ c, late, now, choices }: { c: StaffCustomer; late: boolean; now: 
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <QueueNumber no={c.queue_no} size="sm" />
               <StatusPill status={c.status} />
-              <OutdoorBadge product={c.booking?.product} />
+              <OutdoorBadge product={sessionProduct(c, c.booking)} />
               {c.booking?.deposit_paid && <DepositedBadge />}
               {late && <Pill tone="red">Late</Pill>}
               <Money c={c} />

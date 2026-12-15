@@ -42,7 +42,7 @@ export function PromptPayCard({
 }
 
 /** Step 2 of a payment: choose the slip picture, see it, and send it. */
-export function SlipUploadCard({ busy, error, onSend }: { busy: boolean; error: string; onSend: (image: string) => void }) {
+export function SlipUploadCard({ busy, error, onSend, inputId = "slip" }: { busy: boolean; error: string; onSend: (image: string) => void; inputId?: string }) {
   const [image, setImage] = useState("");
   const [reading, setReading] = useState(false);
   const [readError, setReadError] = useState("");
@@ -67,10 +67,10 @@ export function SlipUploadCard({ busy, error, onSend }: { busy: boolean; error: 
     <Card>
       <Eyebrow>Step 2 · Upload your slip</Eyebrow>
       <p className="mt-1 text-sm text-[var(--tasa-muted)]">A screenshot of the transfer slip from your banking app.</p>
-      <label htmlFor="slip" className={`${btn.ghost} mt-3 w-full`}>
+      <label htmlFor={inputId} className={`${btn.ghost} mt-3 w-full`}>
         {reading ? "Reading the picture…" : image ? "Choose a different picture" : "Choose a picture"}
       </label>
-      <input id="slip" type="file" accept="image/*" onChange={(e) => void choose(e)} className="sr-only" />
+      <input id={inputId} type="file" accept="image/*" onChange={(e) => void choose(e)} className="sr-only" />
       {image && (
         <div className="mt-3 text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}

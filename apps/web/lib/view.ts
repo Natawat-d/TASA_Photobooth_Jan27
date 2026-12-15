@@ -2,18 +2,19 @@
 // The student shapes are deliberately narrow, so nothing about other people can leak.
 
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
+import { bagStage, isOpenBag, type BagStage } from "./bags";
 import { choiceImageUrl } from "./choices";
 import { depositPaid, earlyBirdOf, type EarlyBird } from "./deposit";
 import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
 import { salesOf, stockLevels, testDaysOf, type DaySales, type StockLevel } from "./pos";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
-import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, shootMinutesLeft, type Product, type ProductInfo } from "./products";
+import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, sessionProduct, shootMinutesLeft, type Product, type ProductInfo } from "./products";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf, routeFor } from "./stations";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, slotStartMs, todayBangkok } from "./time";
-import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
+import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -135,7 +136,7 @@ function boothFacts(snap: Snapshot, c: Customer, status: Status, live: Station[]
   return {
     queue_no: queueNoOf(snap.queue, c.id, c.arrived_at.slice(0, 10)),
     pick_ids: parsePicks(c.picks).filter((id) => known.has(id)),
-    place: placeOf({ status, station: c.station, product: liveClaimOf(snap.claims, c.id, Date.now())?.product ?? "studio" }, live),
+    place: placeOf({ status, station: c.station, product: sessionProduct(c, liveClaimOf(snap.claims, c.id, Date.now())) }, live),
   };
 }
 
@@ -185,7 +186,57 @@ export type MyView = {
   rounds: RoundSummary[];
   /** Whether they may start another round now: the latest is done and settled. */
   can_start_round: boolean;
+  /** Bag drop-off for this person; null before they register. */
+  bag: MyBags | null;
 };
+
+/** A bag drop-off as its owner sees it. */
+export type MyBag = Pick<Bag, "bag_id" | "ref_no" | "m_bags" | "l_bags" | "total" | "phone" | "reason" | "created_at" | "dropped_at" | "returned_at"> & { stage: BagStage };
+
+export type MyBags = {
+  /** Whether new drop-offs can be asked for, the price of one bag of each size, and the note they agree to. */
+  open: boolean;
+  price_m: number;
+  price_l: number;
+  disclaimer: string;
+  /** The number staff may call, filled in for them: the one they registered with. */
+  phone: string;
+  /** The drop-off in hand: not paid yet, paid, or bags held. */
+  current: MyBag | null;
+  /** Earlier drop-offs whose bags were given back, newest first. */
+  returned: MyBag[];
+  can_request: boolean;
+};
+
+const toMyBag = (b: Bag): MyBag => ({
+  bag_id: b.bag_id,
+  ref_no: b.status === "paid" ? b.ref_no : "",
+  m_bags: b.m_bags,
+  l_bags: b.l_bags,
+  total: b.total,
+  phone: b.phone,
+  reason: b.status === "rejected" ? b.reason : "",
+  created_at: b.created_at,
+  dropped_at: b.dropped_at,
+  returned_at: b.returned_at,
+  stage: bagStage(b),
+});
+
+function myBags(snap: Snapshot, c: Customer): MyBags {
+  const s = snap.settings;
+  const theirs = (snap.bags ?? []).filter((b) => b.customer_id === firstRoundId(c)).reverse();
+  const current = theirs.find(isOpenBag) ?? null;
+  return {
+    open: s.bag_open,
+    price_m: s.bag_price_m,
+    price_l: s.bag_price_l,
+    disclaimer: s.bag_disclaimer,
+    phone: c.whatsapp,
+    current: current && toMyBag(current),
+    returned: theirs.filter((b) => bagStage(b) === "returned").map(toMyBag),
+    can_request: s.bag_open && !current,
+  };
+}
 
 export type RoundSummary = { round: number; status: Status; due: number; paid: number; owed: number; saved: boolean };
 
@@ -223,9 +274,9 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
   const start = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings), products: productsOnOffer(snap.settings) };
   const c = findByEmail(snap, email);
-  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null, rounds: [], can_start_round: false };
+  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null, rounds: [], can_start_round: false, bag: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
-  const product = claim?.product ?? "studio";
+  const product = sessionProduct(c, claim);
   const base = { ...start, product: productInfo(snap.settings, product) };
   return {
     ...base,
@@ -259,6 +310,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
         return { round: x.round, status: deriveStatus(x, liveClaimOf(snap.claims, x.id, nowMs), nowMs), due: money.due, paid: money.paid, owed: money.owed, saved: money.saved };
       }),
     can_start_round: Boolean(c.done_at) && !c.cancelled_at && Boolean(c.order_saved_at) && owedOf(c) === 0 && c.pay_status !== "waiting",
+    bag: myBags(snap, c),
   };
 }
 
@@ -359,7 +411,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
   const b = toBooking(claim, snap.settings);
   const status = deriveStatus(c, claim, nowMs);
   // Their own path: an outdoor session walks to its own camera.
-  const live = routeFor(liveStations(snap.stations), claim?.product ?? "studio");
+  const live = routeFor(liveStations(snap.stations), sessionProduct(c, claim));
   const facts = boothFacts(snap, c, status, liveStations(snap.stations));
   const offered = hasChoices(snap);
   return {
@@ -382,7 +434,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     order_slip: c.pay_status,
     round: c.round,
     newer_pass: hasLaterRound(snap.customers, c) ? (latestByEmail(snap.customers, c.email)?.pass_code ?? null) : null,
-    minutes_left: status === "shooting" ? shootMinutesLeft(snap.settings, claim?.product ?? "studio", c.started_at, nowMs) : null,
+    minutes_left: status === "shooting" ? shootMinutesLeft(snap.settings, sessionProduct(c, claim), c.started_at, nowMs) : null,
     promptpay: { promptpay_qr_image: snap.settings.promptpay_qr_image, promptpay_account_name: snap.settings.promptpay_account_name, contact: snap.settings.contact },
     slip_amount: c.pay_status ? c.pay_amount : 0,
     slip_reason: c.pay_status === "rejected" ? c.pay_reason : "",
@@ -434,7 +486,13 @@ export type StaffView = {
   stations_removed: StationView[];
   /** The POS: quick sales (newest first), stock left, and the sales of each booth day, today and all days (""). */
   pos: { sales: QuickSale[]; stock: StockLevel[]; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
+  /** Bag drop-offs, newest first, and how many have a slip waiting to be checked. */
+  bags: StaffBag[];
+  bags_waiting: number;
 };
+
+/** A bag drop-off on the staff Bags tab. */
+export type StaffBag = Omit<Bag, "row"> & { stage: BagStage; test: boolean };
 
 /** The order before anything is saved at the booth: what they asked for, with the prints their session includes. */
 function startingOrder(settings: Settings, c: Customer, product: Product): Order {
@@ -455,7 +513,7 @@ export function savedOrder(settings: Settings, c: Customer, product: Product = "
 
 export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: Station[] = liveStations(snap.stations)): StaffCustomer {
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
-  const order = savedOrder(snap.settings, c, claim?.product ?? "studio");
+  const order = savedOrder(snap.settings, c, sessionProduct(c, claim));
   const { row: _row, ...fields } = c;
   const status = deriveStatus(c, claim, nowMs);
   return {
@@ -466,7 +524,7 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     early_bird: earlyBirdOf(snap.settings, claim, nowMs).state === "yes",
     has_next_round: hasLaterRound(snap.customers, c),
     order,
-    balance: computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, depositPaid(claim)),
+    balance: computeBalance(pricesFor(snap.settings, sessionProduct(c, claim)), order, depositPaid(claim)),
   };
 }
 
@@ -499,7 +557,14 @@ export function staffView(snap: Snapshot, nowMs: number): StaffView {
     // "removed": only the ones switched off can be brought back.
     stations_removed: snap.stations.filter((s) => !s.active && !inUse.has(s.id)).map(toStationView),
     pos: posView(snap, nowMs),
+    bags: bagsView(snap),
+    bags_waiting: (snap.bags ?? []).filter((b) => b.status === "waiting").length,
   };
+}
+
+function bagsView(snap: Snapshot): StaffBag[] {
+  const testers = new Set(snap.customers.filter((c) => c.test === "yes").map((c) => c.id));
+  return [...(snap.bags ?? [])].reverse().map(({ row: _row, ...b }) => ({ ...b, stage: bagStage(b), test: testers.has(b.customer_id) }));
 }
 
 /** The POS for staff: quick sales newest first, stock left, and the sales of each day that matters. */
@@ -513,7 +578,7 @@ function posView(snap: Snapshot, nowMs: number): StaffView["pos"] {
     stock: stockLevels(snap.customers, sales, snap.stockMoves ?? [], testDays),
     test_days: [...testDays].sort(),
     // Each test day on its own, test accounts included: what the rehearsal sold, for the Tests page.
-    test_sales: Object.fromEntries([...testDays].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs, { includeTests: true })])),
-    days: Object.fromEntries([...days].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs)])),
+    test_sales: Object.fromEntries([...testDays].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs, { includeTests: true, bags: snap.bags })])),
+    days: Object.fromEntries([...days].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs, { bags: snap.bags })])),
   };
 }

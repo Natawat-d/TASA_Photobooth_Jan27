@@ -14,6 +14,7 @@ const TABS = [
   { href: "/staff/today", label: "Booth day" },
   { href: "/staff/stations", label: "Stations" },
   { href: "/staff/props", label: "Props" },
+  { href: "/staff/bags", label: "Bags" },
   { href: "/staff/sales", label: "Sales" },
   { href: "/staff/tests", label: "Tests" },
 ];
@@ -23,6 +24,7 @@ export function StaffNav() {
   const { data, error, loadedAt, refresh } = useStaff();
   const [spinning, setSpinning] = useState(false);
   const waiting = data?.slips_waiting ?? 0;
+  const bagsWaiting = data?.bags_waiting ?? 0;
 
   const reload = async () => {
     setSpinning(true);
@@ -33,7 +35,7 @@ export function StaffNav() {
   return (
     <div className="border-b border-[var(--tasa-cream-deep)] bg-white/80 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 min-[430px]:px-4">
-        {/* Six tabs: two rows of three on a phone, so none is hidden off the edge; one row from a tablet up. */}
+        {/* Rows of three on a phone, so no tab is hidden off the edge; one row from a tablet up. */}
         <nav aria-label="Staff views" className="grid min-w-0 flex-1 grid-cols-3 sm:flex sm:flex-none sm:gap-1">
           {TABS.map((tab) => {
             const active = tab.href === "/staff" ? path === "/staff" : path.startsWith(tab.href);
@@ -47,6 +49,9 @@ export function StaffNav() {
                 {tab.label}
                 {tab.href === "/staff/slips" && waiting > 0 && (
                   <span className="rounded-full bg-[var(--tasa-red)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">{waiting}</span>
+                )}
+                {tab.href === "/staff/bags" && bagsWaiting > 0 && (
+                  <span className="rounded-full bg-[var(--tasa-red)] px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">{bagsWaiting}</span>
                 )}
               </Link>
             );

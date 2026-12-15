@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
-import { PRODUCTS, PRODUCT_NAME, sessionChangeNote, sessionMoveNote, staffSessionChoice, type Product } from "@/lib/products";
+import { PRODUCTS, PRODUCT_NAME, sessionChangeNote, sessionMoveNote, sessionProduct, staffSessionChoice, type Product } from "@/lib/products";
 import { todayBangkok } from "@/lib/time";
 import type { StaffCustomer } from "@/lib/view";
 import { useStaff } from "./StaffData";
@@ -16,7 +16,7 @@ export function SlotAssign({ customer: c, onClose }: { customer: StaffCustomer; 
   // The box stays on the session the customer has (or the one staff chose), even when that
   // session is full: it never moves someone to the other session by itself.
   const withFree = useMemo(() => PRODUCTS.filter((p) => allFree.some((s) => s.product === p)), [allFree]);
-  const [wanted, setWanted] = useState<Product>(c.booking?.product ?? "studio");
+  const [wanted, setWanted] = useState<Product>(sessionProduct(c, c.booking));
   const { product, options, full } = staffSessionChoice(wanted, withFree, c.booking?.product);
   const free = useMemo(() => allFree.filter((s) => s.product === product), [allFree, product]);
   const days = useMemo(() => [...new Map(free.map((s) => [s.date, s.day_label])).entries()], [free]);

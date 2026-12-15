@@ -24,7 +24,7 @@ function blankCustomer(id: string, email: string, over: Partial<Customer> = {}):
     no_show_at: "", cancelled_at: "", order_saved_at: "", o_all_prints: 0, o_free_prints: 0, o_luxury_frames: 0,
     o_minimal_frames: 0, o_extra_time: 0, o_external_print: 0, o_note: "", balance_due: 0, balance_paid: 0, paid_at: "",
     photo_email_sent_at: "", photo_email_sent_by: "", updated_at: "", picks: "", picked_at: "", station: "", station_at: "",
-    pay_slip_id: "", pay_amount: 0, pay_status: "", pay_sent_at: "", pay_reason: "", pay_decided_by: "", pay_decided_at: "", paid_transfer: 0, round: 1, round_of: "", test: "", ...over,
+    pay_slip_id: "", pay_amount: 0, pay_status: "", pay_sent_at: "", pay_reason: "", pay_decided_by: "", pay_decided_at: "", paid_transfer: 0, round: 1, round_of: "", test: "", product: "", ...over,
   };
 }
 

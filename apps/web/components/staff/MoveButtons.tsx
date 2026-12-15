@@ -1,6 +1,7 @@
 "use client";
 
 import { btn } from "@/components/ui";
+import { sessionProduct } from "@/lib/products";
 import { FINISHED, moveFrom } from "@/lib/stations";
 import type { StaffCustomer, StationView } from "@/lib/view";
 import { useStaff } from "./StaffData";
@@ -10,7 +11,7 @@ import { useCustomerChange } from "./useCustomerChange";
 export function movesOf(c: StaffCustomer, stations: StationView[]): { next: string | null; back: string | null } {
   const name = (to: "next" | "back") => {
     // Each session walks its own path (an outdoor session to its own camera).
-    const id = moveFrom({ status: c.status, station: c.place?.id ?? "", product: c.booking?.product ?? "studio" }, to, stations);
+    const id = moveFrom({ status: c.status, station: c.place?.id ?? "", product: sessionProduct(c, c.booking) }, to, stations);
     if (id === null) return null;
     return id === FINISHED ? "Finish" : (stations.find((s) => s.id === id)?.name ?? null);
   };

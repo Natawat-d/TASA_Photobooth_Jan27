@@ -23,6 +23,14 @@ export function productOf(raw: string | undefined): Product {
   return readProduct(raw) ?? "studio";
 }
 
+/**
+ * Which session a customer row is: the kind of the slot they booked, else the kind chosen when
+ * the session was started, else the studio.
+ */
+export function sessionProduct(c: { product?: string }, claim: { product: Product } | null | undefined): Product {
+  return claim?.product ?? productOf(c.product);
+}
+
 export type ProductInfo = {
   id: Product;
   /** "Studio session" */

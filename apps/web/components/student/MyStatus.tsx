@@ -11,6 +11,7 @@ import { depositWords } from "@/lib/products";
 import { countdown } from "@/lib/time";
 import type { MyView } from "@/lib/view";
 import { useServerNow } from "../useServerNow";
+import { BagDropOff } from "./BagDropOff";
 import { EarlyBirdNote } from "./EarlyBirdNote";
 import { OrderLines, PaymentDue } from "./OrderMoney";
 import { RefNumber } from "./RefNumber";
@@ -270,6 +271,8 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
         )}
 
         <Sessions view={view} onChange={setView} />
+
+        <BagDropOff view={view} onChange={setView} />
 
         <Card>
           <div className="flex items-center justify-between">

@@ -20,7 +20,10 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
   const firstDay = (p: SlotProduct | undefined) =>
     (mine && mine.product === p?.id ? mine.date : undefined) ?? p?.days.find((d) => d.slots.some((x) => x.state === "free"))?.date ?? p?.days[0]?.date ?? "";
   // Opens on the product of the slot they already have, else the first one on offer.
-  const [productId, setProductId] = useState<Product>(() => initial.products.find((p) => p.id === mine?.product)?.id ?? initial.products[0]?.id ?? "studio");
+  // A session started as outdoor (or studio) opens on that kind; it can still be changed here.
+  const [productId, setProductId] = useState<Product>(
+    () => initial.products.find((p) => p.id === mine?.product)?.id ?? initial.products.find((p) => p.id === view.product.id)?.id ?? initial.products[0]?.id ?? "studio",
+  );
   const [day, setDay] = useState(() => firstDay(initial.products.find((p) => p.id === productId)));
   const [picked, setPicked] = useState<{ product: Product; date: string; time: string; label: string } | null>(null);
   const [busy, setBusy] = useState(false);

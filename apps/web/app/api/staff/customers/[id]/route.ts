@@ -2,13 +2,14 @@ import { HttpError, readJson, route } from "@/lib/http";
 import { decideOrderSlip, moveCustomer, nextRound, progress, setTestAccount, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
 import { apiStaff } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
-import { detailsPatchInput, moveInput, orderInput, orderSlipInput, picksInput, progressInput } from "@/lib/validate";
+import { detailsPatchInput, moveInput, orderInput, orderSlipInput, picksInput, progressInput, sessionInput } from "@/lib/validate";
 import { staffCustomer } from "@/lib/view";
 
 /**
  * Changes one customer. The body holds exactly one of:
  *   { progress: { action } }  arrive / start / done / no_show / undo / reset (back to before check-in)
- *   { next_round: true }      start this person's next round; the reply's `customer` is the new
+ *   { next_round: true, product? } start this person's next round, of the kind chosen (studio
+ *                             or outdoor; left out: studio); the reply's `customer` is the new
  *                             round, and `previous` is this one
  *   { order: {…} }            what they bought at the booth and what they paid
  *   { order_slip: { action, slip_id, reason? } }  approve or reject their slip for the rest of the order
@@ -27,7 +28,7 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
   const body = (await readJson(request)) as Record<string, unknown>;
 
   if (body.next_round === true) {
-    const added = await nextRound(id, viewer.email);
+    const added = await nextRound(id, viewer.email, { product: sessionInput.parse({ product: body.product ?? undefined }).product });
     const snap = await loadSnapshot();
     const before = snap.customers.find((c) => c.id === id);
     const now = snap.customers.find((c) => c.id === added.id) ?? added;

@@ -127,6 +127,12 @@ export type Customer = {
   round_of: string;
   /** "yes" for a test account: it goes through every screen but is left out of sales, stock and takings. */
   test: string;
+  /**
+   * The kind of session chosen when it was started (studio or outdoor), for a session that has
+   * no slot: its price, camera and pass go by it. A booked slot's own kind wins. "" on a first
+   * session, which goes by its slot (or is a studio session).
+   */
+  product: "" | "studio" | "outdoor";
 };
 
 /** Where the latest slip for the rest of the order stands. Empty until one is sent. */
@@ -219,6 +225,11 @@ export type Settings = {
   early_bird_offer: string;
   /** Rehearsal days, comma-separated dates: left out of the Sales tab. */
   test_days: string;
+  /** Bag drop-off: whether customers can ask for it, the price of one bag of each size, and the note they agree to. */
+  bag_open: boolean;
+  bag_price_m: number;
+  bag_price_l: number;
+  bag_disclaimer: string;
   contact: string;
   drive_parent_folder_id: string;
   email_photo_subject: string;
@@ -263,3 +274,38 @@ export type QuickSale = {
 
 /** A change to the stock: received (positive) or a correction (either way). */
 export type StockMove = { row: number; at: string; by: string; item: StockItem; qty: number; note: string };
+
+/** Where a bag drop-off stands, as stored: asked for, slip sent, slip rejected, paid, or cancelled. */
+export type BagStatus = "requested" | "waiting" | "rejected" | "paid" | "cancelled";
+
+/** One row of the Bags tab: a customer's bags left at the booth while they shoot. */
+export type Bag = {
+  row: number;
+  bag_id: string;
+  /** The person's first-session id: a drop-off belongs to the person, not to one session. */
+  customer_id: string;
+  name: string;
+  phone: string;
+  m_bags: number;
+  l_bags: number;
+  total: number;
+  created_at: string;
+  status: BagStatus;
+  /** The latest slip sent for it, and when. */
+  slip_id: string;
+  slip_at: string;
+  /** Why staff rejected the slip. */
+  reason: string;
+  method: "" | "cash" | "promptpay";
+  decided_by: string;
+  decided_at: string;
+  /** The drop-off's number, e.g. "BG-007", given when it is paid. Staff write it on the tag. */
+  ref_no: string;
+  /** When the bags were left with staff, and when they were given back. */
+  dropped_at: string;
+  dropped_by: string;
+  returned_at: string;
+  returned_by: string;
+  cancelled_at: string;
+  cancelled_by: string;
+};
