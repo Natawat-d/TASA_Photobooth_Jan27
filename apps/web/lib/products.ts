@@ -95,6 +95,24 @@ export function shootMinutesLeft(settings: Pick<Settings, "shoot_minutes" | "out
   return Math.min(whole, Math.ceil((started + whole * 60_000 - nowMs) / 60_000));
 }
 
+/**
+ * Units of extra time for a shoot that ran from `startedAt` to `endMs`: one for each started
+ * block of `extra_time_minutes` past the shoot's length, counted in whole minutes, so the
+ * seconds it takes to press Done cost nothing (14 minutes over, in 5-minute blocks: 3).
+ */
+export function extraTimeUnits(
+  settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes" | "extra_time_minutes">,
+  product: Product,
+  startedAt: string,
+  endMs: number,
+): number {
+  const started = parseIsoMs(startedAt);
+  const block = settings.extra_time_minutes;
+  if (!Number.isFinite(started) || !(block > 0)) return 0;
+  const over = Math.floor((endMs - started) / 60_000) - shootMinutesFor(settings, product);
+  return over > 0 ? Math.ceil(over / block) : 0;
+}
+
 export function shootMinutesFor(settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes">, product: Product): number {
   return product === "outdoor" ? settings.outdoor_shoot_minutes : settings.shoot_minutes;
 }

@@ -219,6 +219,8 @@ export type Settings = {
   late_minutes: number;
   reminder_minutes: number;
   shoot_minutes: number;
+  /** Minutes in one unit of extra time: a shoot that runs over gets a unit per started block. 0: none. */
+  extra_time_minutes: number;
   board_open: boolean;
   board_names: boolean;
   promptpay_account_name: string;

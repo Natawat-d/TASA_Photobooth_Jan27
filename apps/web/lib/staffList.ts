@@ -2,7 +2,7 @@
 
 import { readRefNo } from "./deposit";
 import { paidOf } from "./orderPay";
-import { sessionProduct, shootMinutesLeft } from "./products";
+import { extraTimeUnits, sessionProduct, shootMinutesLeft } from "./products";
 import { parseIsoMs, slotStartMs, todayBangkok } from "./time";
 import type { Settings, Status } from "./types";
 import type { StaffCustomer } from "./view";
@@ -164,8 +164,11 @@ export function addOnsOf(c: StaffCustomer): string[] {
 }
 
 export type Board = {
-  /** Everyone in front of the camera, with the minutes they have left (below zero: running over; null: start time unreadable). */
-  shooting: { customer: StaffCustomer; minutesLeft: number | null }[];
+  /**
+   * Everyone in front of the camera, with the minutes they have left (below zero: running over;
+   * null: start time unreadable), and the units of extra time Done would add now.
+   */
+  shooting: { customer: StaffCustomer; minutesLeft: number | null; extraTime: number }[];
   /** Who goes in next, in order: people at the booth, then the day's confirmed bookings by time, the late ones last. */
   queue: StaffCustomer[];
   /** Confirmed for a slot that has started, and not here: the people to phone. */
@@ -183,12 +186,24 @@ function onDay(iso: string, day: string): boolean {
 }
 
 /** The live picture of a booth day: who is shooting, who is next, who to phone. */
-export function boothBoard(list: StaffCustomer[], day: string, nowMs: number, settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes" | "late_minutes">): Board {
+export function boothBoard(
+  list: StaffCustomer[],
+  day: string,
+  nowMs: number,
+  settings: Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes" | "extra_time_minutes" | "late_minutes">,
+): Board {
   const shooting = list
     .filter((c) => c.status === "shooting" && onDay(c.started_at, day))
     .sort((a, b) => a.started_at.localeCompare(b.started_at))
     // An outdoor shoot has its own length.
-    .map((customer) => ({ customer, minutesLeft: shootMinutesLeft(settings, sessionProduct(customer, customer.booking), customer.started_at, nowMs) }));
+    .map((customer) => {
+      const product = sessionProduct(customer, customer.booking);
+      return {
+        customer,
+        minutesLeft: shootMinutesLeft(settings, product, customer.started_at, nowMs),
+        extraTime: extraTimeUnits(settings, product, customer.started_at, nowMs),
+      };
+    });
 
   // The line of people at the booth. A slot keeps its place for someone who came in time;
   // someone who came after their slot time, or has no slot today, stands where they arrived.

@@ -10,7 +10,7 @@ import { STOCK_ITEMS, saleTotal, testDaysOf, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { savedOrder } from "./view";
 import { computeBalance } from "./pricing";
-import { pricesFor, productInfo, sessionProduct, type Product } from "./products";
+import { extraTimeUnits, pricesFor, productInfo, sessionProduct, type Product } from "./products";
 import { MAX_SLIP_BYTES, parseJpegUpload, parseSlipUpload } from "./slips";
 import { customerFolderName, findCustomerFolder, folderLink, makeCustomerFolder } from "./drive";
 import {
@@ -567,6 +567,22 @@ export async function progress(customerId: string, action: ProgressAction, actor
       o_external_print: order.external_print,
       balance_due: computeBalance(pricesFor(snap.settings, product), order, depositPaid(claim)).due,
     };
+  }
+  // A shoot that ran over its length: Done adds a unit of extra time for each started block
+  // over (extra_time_minutes), to the order and to what they owe. It never lowers extra time
+  // staff already put in, and pressing Done again changes nothing.
+  if (action === "done" && !c.done_at && c.started_at) {
+    const claim = liveClaimOf(snap.claims, c.id, Date.now());
+    const order = savedOrder(snap.settings, c, product);
+    const units = extraTimeUnits(snap.settings, product, c.started_at, Date.parse(now));
+    if (units > order.extra_time) {
+      patch = {
+        ...patch,
+        order_saved_at: c.order_saved_at || now,
+        o_extra_time: units,
+        balance_due: computeBalance(pricesFor(snap.settings, product), { ...order, extra_time: units }, depositPaid(claim)).due,
+      };
+    }
   }
   // Being at the booth comes with a queue number: a line in the Queue tab, the first time
   // this person is noted as here on a day. It is added before the change itself, so a failure

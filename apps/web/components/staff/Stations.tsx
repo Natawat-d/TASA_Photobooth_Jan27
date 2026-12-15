@@ -43,6 +43,7 @@ function StationCard({
   day,
   late = false,
   minutesLeft,
+  extraTime = 0,
   choices,
   onOpen,
 }: {
@@ -50,6 +51,8 @@ function StationCard({
   day: string;
   late?: boolean;
   minutesLeft?: number | null;
+  /** Units of extra time pressing Done now would add (the shoot is running over). */
+  extraTime?: number;
   choices: ChoiceView[];
   onOpen: (panel: Panel) => void;
 }) {
@@ -81,6 +84,9 @@ function StationCard({
         )}
       </div>
 
+      {shooting && extraTime > 0 && (
+        <p className="mt-1 text-[11px] font-bold text-[var(--tasa-red)]">+{extraTime} extra time at Done</p>
+      )}
       {(late || kind === "checkout") && (
         <div className="mt-1.5 flex flex-wrap items-center gap-1">
           {late && <Pill tone="red">Late</Pill>}
@@ -281,11 +287,11 @@ export function Stations() {
   const today = todayBangkok(now);
   const day = days.some((d) => d.date === picked) ? picked : defaultDay(days.map((d) => d.date), today);
   const at = stationBoard(data.customers, day, now, data.settings, data.stations);
-  const minutes = new Map(boothBoard(data.customers, day, now, data.settings).shooting.map((s) => [s.customer.id, s.minutesLeft]));
+  const shooting = new Map(boothBoard(data.customers, day, now, data.settings).shooting.map((s) => [s.customer.id, s]));
   const offered = data.choices.some((c) => c.active);
   const opened = open ? data.customers.find((c) => c.id === open.id) : undefined;
   const card = (c: StaffCustomer, extra: { late?: boolean } = {}) => (
-    <StationCard key={c.id} c={c} day={day} late={extra.late} minutesLeft={minutes.get(c.id)} choices={data.choices} onOpen={(panel) => setOpen({ id: c.id, panel })} />
+    <StationCard key={c.id} c={c} day={day} late={extra.late} minutesLeft={shooting.get(c.id)?.minutesLeft} extraTime={shooting.get(c.id)?.extraTime} choices={data.choices} onOpen={(panel) => setOpen({ id: c.id, panel })} />
   );
   const hint = (station: StationView, people: StaffCustomer[]) => {
     if (station.kind === "checkin") {

@@ -85,6 +85,7 @@ before opening registration:
 | `drive_parent_folder_id` | The Google Drive folder of photos, shared with the service account as **Editor**: at check-in the site makes `[queue number]-[name]` in its day folder for each session. |
 | `reminder_minutes` | A reminder email goes out about this many minutes before a confirmed slot (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | Length of one studio shoot (10) and one outdoor shoot (20) in minutes. **Booth day** counts down from it. |
+| `extra_time_minutes` | One unit of extra time, in minutes (5). At **Done**, a shoot that ran over gets one unit per started block over, in whole minutes (14 over: 3), unless the order already has more (`extraTimeUnits` in `lib/products.ts`, used in `progress`). 0: off. |
 | `board_open` | `yes` shows the public queue board at `/board`; `no` switches it off. |
 | `board_names` | `no`: the queue board shows queue numbers only. `yes`: it also shows first names. |
 | `bag_open`, `bag_price`, `bag_disclaimer` | Bag drop-off: `yes` lets customers ask for it; the price of one bag, any size (50); the note they tick ("TASA is not responsible for any damage to or loss of items left at the bag drop-off."). |

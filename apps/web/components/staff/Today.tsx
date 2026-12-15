@@ -106,7 +106,7 @@ function NowAndNext({ board, now, day, choices }: { board: Board; now: number; d
           <p className="mt-1 text-lg font-bold text-[var(--tasa-muted)]">Nobody</p>
         ) : (
           <ul className="mt-1 space-y-3">
-            {board.shooting.map(({ customer: c, minutesLeft }) => (
+            {board.shooting.map(({ customer: c, minutesLeft, extraTime }) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <div className="flex min-w-0 items-center gap-3">
                   <QueueNumber no={c.queue_no} />
@@ -122,6 +122,7 @@ function NowAndNext({ board, now, day, choices }: { board: Board; now: number; d
                   <p className={`text-right leading-none ${minutesLeft !== null && minutesLeft < 0 ? "text-[var(--tasa-red)]" : "text-[var(--tasa-navy)]"}`}>
                     <span className="block text-3xl font-bold tabular-nums">{minutesLeft === null ? "?" : Math.abs(minutesLeft)}</span>
                     <span className="text-[10px] font-semibold uppercase tracking-wider">{minutesLeft !== null && minutesLeft < 0 ? "min over" : "min left"}</span>
+                    {extraTime > 0 && <span className="mt-1 block text-xs font-bold">+{extraTime} extra time</span>}
                   </p>
                   <ProgressButtons customer={c} compact />
                 </div>

@@ -881,10 +881,21 @@ see the same thing. On a wide screen the boxes stand side by side:
 
 - **Now shooting** shows who is in the shoot, when it started, and a number: **min left**
   until the shoot should end, counted from the moment **Start shoot** was pressed. When the
-  time is up, the number turns red and counts **min over**. Nothing else happens by itself:
-  press **Done** when the shoot really ends. The length of a shoot is in the Settings tab:
-  `shoot_minutes` for a studio shoot (10 minutes at hand-over) and `outdoor_shoot_minutes`
-  for an outdoor shoot (20 minutes). Extra time that someone bought is not added.
+  time is up, the number turns red and counts **min over**. Press **Done** when the shoot
+  really ends. The length of a shoot is in the Settings tab: `shoot_minutes` for a studio
+  shoot (10 minutes at hand-over) and `outdoor_shoot_minutes` for an outdoor shoot
+  (20 minutes). The countdown does not include extra time someone bought in advance.
+- **Extra time is added by itself when a shoot runs over.** For every started 5 minutes over
+  (`extra_time_minutes`), the site adds 1 **Extra time** to the order when you press
+  **Done**: 1 to 5 minutes over is 1, 6 to 10 is 2, 14 minutes over is 3. It counts whole
+  minutes from **Start shoot** to **Done**, so the seconds it takes to press **Done** cost
+  nothing. While the shoot runs over, the card says **+3 extra time at Done**. If someone
+  already has more extra time in their order, nothing changes; it never lowers what staff
+  put in. Pressing **Done** again later adds nothing. To take it off (the camera broke, the
+  team's fault), lower **Extra time** in **Order & payment**. Each unit costs
+  `price_extra_time`; at 0 ฿ it is added but costs nothing.
+
+<img src="img/t35-extra-time.png" alt="A card in the Photo column on Stations: customer 07, 14 min over, the line +3 extra time at Done, and the Done button" width="300">
 - **Next** shows who goes in next. People who are already at the booth come first, in the
   order of their slots. A walk-in, and someone who came after their slot time, stand where
   they arrived. If nobody is waiting, it shows the next confirmed booking with "Not here
@@ -1142,7 +1153,8 @@ asked for when registering, less a deposit that was paid. Their phone and their 
      **Free prints**, so that print is not charged.
    - The site charges each print above the free ones as an extra print.
    - **Luxury frames** and **Minimal frames**.
-   - **Extra time** (each **+** is one unit of extra shooting time) and **External prints**
+   - **Extra time** (each **+** is one unit of extra shooting time; a shoot that ran over
+     already has it, added at **Done**) and **External prints**
      (prints of photos not taken at the booth). Their prices are in the Settings tab. A
      price is 0 ฿ until the organiser sets it.
 3. The box below adds it up and takes off the deposit if it was approved (**Deposit paid**, or
@@ -1547,6 +1559,7 @@ only the `value` column.
 | `early_bird_offer` | What Early Bird people get, in a few words: `1 free printed photo`. Students see it in the sentence "pay your deposit by … and get …". Empty: the site does not mention the offer. |
 | `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | How many minutes one studio shoot (10) and one outdoor shoot (20) last. **Booth day** counts down from it. |
+| `extra_time_minutes` | A shoot that runs over gets 1 **Extra time** for every started block of this many minutes over (5), added at **Done**. 0: never added by itself. |
 | `board_open` | `yes` shows the public [queue board](#the-queue-board-for-customers); `no` switches it off. |
 | `board_names` | `no`: the queue board shows numbers only. `yes`: it also shows each person's first name. |
 | `bag_open` | `yes`: customers can ask for a [bag drop-off](#bag-drop-off) on their booking page. `no`: they cannot ask for a new one (those already asked for go on). |
@@ -1787,8 +1800,8 @@ The site does not decide these. Agree on them and tell every staff member:
   of the other session.
 - **Place and hours:** where the booth is and when it opens each day. The poster on the home
   page gives the days and the place. The opening hours are not on the site: tell students.
-- **Extras:** how long one unit of **Extra time** is and what it costs (`price_extra_time`
-  is 0). External prints cost 50 ฿ each, as on the poster.
+- **Extras:** what one unit of **Extra time** costs (`price_extra_time` is 0; one unit is
+  5 minutes over, `extra_time_minutes`). External prints cost 50 ฿ each, as on the poster.
 - **People:** who checks slips and how often; who makes the customers' photo folders, sends
   the photo emails and marks them as sent, and by when; who holds the booth phone and the
   staff password each day.
@@ -1809,7 +1822,7 @@ The site does not decide these. Agree on them and tell every staff member:
   poster. `price_external_print` is 50, as on the poster. `price_extra_time` is 0.
 - `contact` is empty.
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and
-  `outdoor_shoot_minutes` is 20.
+  `outdoor_shoot_minutes` is 20. `extra_time_minutes` is 5.
 - The stations (set on 15 December): **Register**, **Payment**, **Waiting area**, **Photo
   area** (the studio camera), **Outdoor photo** (the outdoor session's camera), **Photo
   printing**. Studio customers skip Outdoor photo; outdoor customers skip Photo area. **Props & pose** is switched off; **Edit stations** can bring it
@@ -1885,7 +1898,7 @@ Slips tab (keep row 1), and empty the Staff tab. Then have the
 | A red **Reminder may not have gone out** | The site began to send the reminder and could not save the result. It is not sent again. | Phone the person with **☎** if they are not here in time. To make the site send it again, the organiser can empty that booking's `reminder_status` cell in the Bookings tab. |
 | A row shows **☎** but no **WhatsApp** link | The site cannot tell which country the number is from. | Phone the number as typed, or ask for it with the country code and correct it with **Edit details**. |
 | A person who paid shows **Owes** | The price changed after the order was saved, or less was paid than the order came to. | Open **Order & payment**, check the numbers and press **Save order**. |
-| **Now shooting** counts **min over** in red | The shoot is longer than `shoot_minutes` (or `outdoor_shoot_minutes` for an outdoor shoot). | Nothing happens by itself. Press **Done** when the shoot ends. |
+| **Now shooting** counts **min over** in red | The shoot is longer than `shoot_minutes` (or `outdoor_shoot_minutes` for an outdoor shoot). | Press **Done** when the shoot ends. The order gets 1 **Extra time** for every started 5 minutes over ([Who is shooting and who is next](#who-is-shooting-and-who-is-next)). |
 | The slot box says "There are no free outdoor session slots left." (or studio) | Every slot of the session that customer has is taken. | Add a row for that session in the Slots tab ([Add or close slots](#add-or-close-slots)), or choose the other session under **Session** if the student agrees. |
 | **Now shooting** still shows someone who left | Nobody pressed **Done**. | Press **Done** in that box. |
 | Someone at the booth is not on the **Booth day** list | The list shows only people with a slot on that day. | [Someone who is not on the list](#someone-who-is-not-on-the-list). |

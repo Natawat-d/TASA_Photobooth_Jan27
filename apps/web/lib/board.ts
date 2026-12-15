@@ -15,7 +15,7 @@ export type StationBoard = {
   finished: StaffCustomer[];
 };
 
-type BoardSettings = Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes" | "late_minutes">;
+type BoardSettings = Pick<Settings, "shoot_minutes" | "outdoor_shoot_minutes" | "extra_time_minutes" | "late_minutes">;
 
 /** True for a time that can be read and falls on the day. */
 const onDay = (iso: string, day: string): boolean => {

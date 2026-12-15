@@ -36,6 +36,7 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "reminder_minutes", value: "30", description: "A reminder email goes out about this many minutes before a confirmed slot (up to 15 minutes earlier). Type 0 to send no reminders." },
   { key: "shoot_minutes", value: "10", description: "Length of one studio shoot in minutes. The staff console counts down from it." },
   { key: "outdoor_shoot_minutes", value: "20", description: "Length of one outdoor shoot in minutes. The staff console counts down from it." },
+  { key: "extra_time_minutes", value: "5", description: "Minutes in one unit of extra time. When staff press Done, a shoot that ran over gets one unit for each started block of this many minutes over (14 minutes over: 3), added to the order at price_extra_time each. Type 0 to add none by itself." },
   { key: "board_open", value: "yes", description: "yes or no. The live queue board at /board, which anyone can open without signing in. It shows queue numbers and stations only. Set to no to switch it off." },
   { key: "board_names", value: "no", description: "yes or no. Set to yes to show first names beside the queue numbers on the live queue board. Anyone with the address can read the board." },
   { key: "promptpay_account_name", value: "", description: "Account name students should see after scanning the PromptPay QR." },
@@ -128,6 +129,7 @@ const NUMBER_KEYS = new Set<keyof Settings>([
   "late_minutes",
   "reminder_minutes",
   "shoot_minutes",
+  "extra_time_minutes",
   "bag_price",
 ]);
 

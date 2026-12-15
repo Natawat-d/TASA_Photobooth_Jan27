@@ -244,6 +244,10 @@ describe("boothBoard", () => {
   it("counts below zero when a shoot runs over", () => {
     expect(boothBoard(people, DAY, at("09:14"), settings).shooting[0].minutesLeft).toBe(-3);
   });
+  it("shows the extra time a shoot running over will add at Done", () => {
+    expect(board.shooting[0].extraTime).toBe(0);
+    expect(boothBoard(people, DAY, at("09:25"), settings).shooting[0].extraTime).toBe(3); // 14 minutes over
+  });
   it("never shows more minutes than a whole shoot, when the screen's clock is a few seconds behind", () => {
     // Start was pressed at 09:01; a screen whose clock still says 09:00:52 must not show 11.
     expect(boothBoard(people, DAY, at("09:01") - 8_000, settings).shooting[0].minutesLeft).toBe(10);
