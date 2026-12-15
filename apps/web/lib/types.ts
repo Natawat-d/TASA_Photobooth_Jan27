@@ -125,6 +125,8 @@ export type Customer = {
   round: number;
   /** For a second round or later: the id of the person's first row. Empty on a first round. */
   round_of: string;
+  /** "yes" for a test account: it goes through every screen but is left out of sales, stock and takings. */
+  test: string;
 };
 
 /** Where the latest slip for the rest of the order stands. Empty until one is sent. */
@@ -233,3 +235,27 @@ export type Order = {
   extra_time: number;
   external_print: number;
 };
+
+/** What the booth keeps a count of. */
+export type StockItem = "minimal_frame" | "luxury_frame" | "paper";
+
+/** A quick sale at the booth: frames or prints sold on their own, outside a session's order. */
+export type QuickSale = {
+  row: number;
+  sale_id: string;
+  at: string;
+  by: string;
+  minimal_frames: number;
+  luxury_frames: number;
+  extra_prints: number;
+  external_prints: number;
+  total: number;
+  method: "cash" | "promptpay";
+  note: string;
+  /** Set when the sale was voided: it no longer counts. */
+  void_at: string;
+  void_by: string;
+};
+
+/** A change to the stock: received (positive) or a correction (either way). */
+export type StockMove = { row: number; at: string; by: string; item: StockItem; qty: number; note: string };

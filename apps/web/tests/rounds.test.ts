@@ -125,7 +125,8 @@ describe("the next round", () => {
     const seen = await staffSees(two.id);
     expect(seen.status).toBe("arrived");
     expect(seen.queue_no).toBe(3);
-    expect([seen.order_saved_at, seen.balance_paid, seen.balance.total]).toEqual(["", 0, 299]);
+    // Checking in opened its own order at the package price, with nothing paid yet.
+    expect([Boolean(seen.order_saved_at), seen.balance_due, seen.balance_paid, seen.balance.total]).toEqual([true, 299, 0, 299]);
     expect(seen.has_next_round).toBe(false);
 
     // The first round stays as it was, and says a later one exists.

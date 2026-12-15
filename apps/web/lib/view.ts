@@ -5,14 +5,15 @@ import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { choiceImageUrl } from "./choices";
 import { depositPaid, earlyBirdOf, type EarlyBird } from "./deposit";
 import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
+import { salesOf, stockLevels, type DaySales, type StockLevel } from "./pos";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, shootMinutesLeft, type Product, type ProductInfo } from "./products";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
 import type { Snapshot } from "./store";
-import { formatDay, formatTime, nowIso, slotStartMs } from "./time";
-import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
+import { formatDay, formatTime, nowIso, slotStartMs, todayBangkok } from "./time";
+import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -334,6 +335,11 @@ export type PassView = {
   newer_pass: string | null;
   /** About how many minutes of their shoot are left, while they are at the camera. */
   minutes_left: number | null;
+  /** What the pass needs to show the PromptPay QR for what is owed. Public, as on the home page. */
+  promptpay: { promptpay_qr_image: string; promptpay_account_name: string; contact: string };
+  /** What their latest order slip was for, and why it was not accepted (empty otherwise). */
+  slip_amount: number;
+  slip_reason: string;
 };
 
 /** What the QR pass shows. Reached by a secret code, so it carries no contact details. */
@@ -368,6 +374,9 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     round: c.round,
     newer_pass: hasLaterRound(snap.customers, c) ? (latestByEmail(snap.customers, c.email)?.pass_code ?? null) : null,
     minutes_left: status === "shooting" ? shootMinutesLeft(snap.settings, claim?.product ?? "studio", c.started_at, nowMs) : null,
+    promptpay: { promptpay_qr_image: snap.settings.promptpay_qr_image, promptpay_account_name: snap.settings.promptpay_account_name, contact: snap.settings.contact },
+    slip_amount: c.pay_status ? c.pay_amount : 0,
+    slip_reason: c.pay_status === "rejected" ? c.pay_reason : "",
   };
 }
 
@@ -412,6 +421,8 @@ export type StaffView = {
   stations: StationView[];
   /** Stations the team removed, which can be brought back. */
   stations_removed: StationView[];
+  /** The POS: quick sales (newest first), stock left, and the sales of each booth day, today and all days (""). */
+  pos: { sales: QuickSale[]; stock: StockLevel[]; days: Record<string, DaySales> };
 };
 
 /** The order before anything is saved at the booth: what they asked for, with the prints their session includes. */
@@ -476,5 +487,17 @@ export function staffView(snap: Snapshot, nowMs: number): StaffView {
     // A second check-out someone typed into the sheet is not in use either, but it is not
     // "removed": only the ones switched off can be brought back.
     stations_removed: snap.stations.filter((s) => !s.active && !inUse.has(s.id)).map(toStationView),
+    pos: posView(snap, nowMs),
+  };
+}
+
+/** The POS for staff: quick sales newest first, stock left, and the sales of each day that matters. */
+function posView(snap: Snapshot, nowMs: number): StaffView["pos"] {
+  const sales = snap.sales ?? [];
+  const days = new Set([...snap.slots.map((s) => s.date), todayBangkok(nowMs), ""]);
+  return {
+    sales: [...sales].reverse().slice(0, 200),
+    stock: stockLevels(snap.customers, sales, snap.stockMoves ?? []),
+    days: Object.fromEntries([...days].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs)])),
   };
 }

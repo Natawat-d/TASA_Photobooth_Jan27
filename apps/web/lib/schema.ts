@@ -14,6 +14,8 @@ export const TABS = {
   queue: "Queue",
   stations: "Stations",
   log: "Log",
+  sales: "Sales",
+  stock: "Stock",
 } as const;
 
 export type TabKey = keyof typeof TABS;
@@ -77,6 +79,7 @@ export const CUSTOMER_COLS = [
   "paid_transfer",
   "round",
   "round_of",
+  "test",
 ] as const;
 
 export const CUSTOMER_NUMBER_COLS = new Set<string>([
@@ -156,6 +159,15 @@ export const STATION_KINDS = ["checkin", "choose", "shoot", "checkout", "step"] 
  */
 export const LOG_COLS = ["at", "actor", "customer_id", "name", "round", "action", "before"] as const;
 
+/**
+ * The Sales tab, by position: one row per quick sale at the booth (frames or prints sold on
+ * their own, outside a session's order). A voided sale keeps its row, with `void_at` filled.
+ */
+export const SALE_COLS = ["sale_id", "at", "by", "minimal_frames", "luxury_frames", "extra_prints", "external_prints", "total", "method", "note", "void_at", "void_by"] as const;
+
+/** The Stock tab, by position: one row per change staff make (stock received, or a correction). */
+export const STOCK_COLS = ["at", "by", "item", "qty", "note"] as const;
+
 export const TAB_COLS: Record<TabKey, readonly string[]> = {
   settings: SETTINGS_COLS,
   slots: SLOT_COLS,
@@ -167,6 +179,8 @@ export const TAB_COLS: Record<TabKey, readonly string[]> = {
   queue: QUEUE_COLS,
   stations: STATION_COLS,
   log: LOG_COLS,
+  sales: SALE_COLS,
+  stock: STOCK_COLS,
 };
 
 export class SchemaError extends Error {

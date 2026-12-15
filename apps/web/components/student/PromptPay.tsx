@@ -8,7 +8,17 @@ import { dataUrlBytes, shrinkToJpeg } from "@/lib/shrink";
 import type { MyView } from "@/lib/view";
 
 /** Step 1 of a payment: the amount, the PromptPay QR and the account name to check. */
-export function PromptPayCard({ amount, settings: s, alt, children }: { amount: number; settings: MyView["settings"]; alt: string; children?: ReactNode }) {
+export function PromptPayCard({
+  amount,
+  settings: s,
+  alt,
+  children,
+}: {
+  amount: number;
+  settings: Pick<MyView["settings"], "promptpay_qr_image" | "promptpay_account_name" | "contact">;
+  alt: string;
+  children?: ReactNode;
+}) {
   return (
     <Card className="text-center">
       <Eyebrow>Step 1 · Pay by PromptPay</Eyebrow>

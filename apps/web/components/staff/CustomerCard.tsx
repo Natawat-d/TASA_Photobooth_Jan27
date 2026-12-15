@@ -124,6 +124,17 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
     }
   };
 
+  const setTest = async (test: boolean) => {
+    setError("");
+    try {
+      const out = await api<{ customer: StaffCustomer }>(`/api/staff/customers/${encodeURIComponent(c.id)}`, { method: "PATCH", body: { test } });
+      putCustomer(out.customer);
+      void refresh(true);
+    } catch (e) {
+      setError(messageOf(e));
+    }
+  };
+
   const setCancelled = async (cancelled: boolean) => {
     setAsking(false);
     setError("");
@@ -144,6 +155,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             <QueueNumber no={c.queue_no} size="sm" />
             <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">{c.name || "(no name)"}</h2>
             {c.round > 1 && <span className="rounded-full bg-[var(--tasa-navy)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Session {c.round}</span>}
+            {c.test === "yes" && <span className="rounded-full bg-violet-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Test</span>}
             <StatusPill status={c.status} />
             {c.early_bird && <EarlyBirdBadge />}
             {deposited && <DepositedBadge />}
@@ -360,6 +372,9 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               <a href={`/pass/${c.pass_code}`} target="_blank" rel="noreferrer" className="font-semibold text-[var(--tasa-navy)] underline">
                 Open pass
               </a>
+              <button type="button" onClick={() => void setTest(c.test !== "yes")} className="font-semibold text-[var(--tasa-navy)] underline">
+                {c.test === "yes" ? "Not a test account" : "Make test account"}
+              </button>
               {c.status === "cancelled" ? (
                 <button type="button" onClick={() => void setCancelled(false)} className="font-semibold text-[var(--tasa-navy)] underline">
                   Bring back

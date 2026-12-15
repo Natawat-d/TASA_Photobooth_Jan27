@@ -18,6 +18,10 @@ team manual (`docs/manual`, or the printed PDF).
   own phone.
 - **No real money today.** When the site asks for a payment slip, upload any screenshot. Staff
   reject the first one and approve the second, for practice.
+- **Make every practice customer a test account** (staff **Tests** tab: search the name, press
+  **Make test account**). Then the practice does not count in the sales, the stock or the takings.
+- Before the booth opens tomorrow, enter the stock you have on the **Sales** tab (frames and
+  paper), with **Add to stock**.
 
 ## Who does what
 
@@ -43,10 +47,11 @@ Do this once for each practice customer. Swap jobs, so that everyone does each s
    15 December time marked "(closed to students)". This frees the real slot.
 4. **Check in (Register).** The customer says the reference number or shows the QR code. Type
    the six digits in the search box, then press **Arrived**. Check the customer's phone: it shows
-   the queue number and **You are at: Payment**.
-5. **Payment.** On the card, press **Order & payment**, add a frame, and press **Save order**.
-   The customer's phone shows **Still to pay** with the QR. They attach a screenshot as the slip;
-   staff approve it. Their phone says **Paid in full ✓**. Then **Next**.
+   the queue number, **You are at: Payment**, and already **Still to pay** with the QR: checking in
+   opens the order by itself.
+5. **Payment.** If they want a frame, add it in **Order & payment** and press **Save order**: the
+   amount on their phone changes. They pay, from their booking page or their pass, and attach a
+   screenshot as the slip; staff approve it. Their phone says **Paid in full ✓**. Then **Next**.
 6. **Waiting area.** Check the board on the screen, then send them on with **Next**.
 7. **Photo area.** Press **Start shoot**. Check that the customer's phone says **Photo area · 10
    min left** and that the board shows their number at the camera. Press **Done**.
@@ -61,6 +66,8 @@ Do this once for each practice customer. Swap jobs, so that everyone does each s
 
 Also try these once:
 
+- **Quick sale.** On the **Sales** tab, sell a frame on its own (Cash, then PromptPay with the QR on
+  the screen), void one, and watch the stock go down and back up.
 - **Walk-in.** Add someone with **＋ Walk-in**, press **Arrived** and take them through the stations.
 - **Staff-given slot.** **Give a slot** without ticking the deposit box: the customer's page says
   **Booked by TASA · no deposit**, and they pay the full price at Payment.

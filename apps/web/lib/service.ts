@@ -5,7 +5,9 @@ import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, typ
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
 import { REF_MAX, REF_MIN, depositPaid, newRefNo } from "./deposit";
 import { owedOf } from "./orderPay";
+import { STOCK_ITEMS, saleTotal, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
+import { savedOrder } from "./view";
 import { computeBalance } from "./pricing";
 import { pricesFor, productInfo, type Product } from "./products";
 import { parseSlipUpload } from "./slips";
@@ -37,10 +39,9 @@ import { appendLog,
   patchCustomer,
   patchStation,
   recentSnapshot,
-  type Snapshot,
-} from "./store";
+  type Snapshot, appendSale, markSaleVoid, appendStock } from "./store";
 import { addMinutesIso, nowIso, slotStartMs, todayBangkok } from "./time";
-import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, Order, Place, Station } from "./types";
+import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, Order, Place, QuickSale, Station, StockItem, StockMove } from "./types";
 
 export class ServiceError extends Error {
   constructor(
@@ -90,7 +91,7 @@ function blankCustomer(): Omit<Customer, "row"> {
     o_external_print: 0, o_note: "", balance_due: 0, balance_paid: 0, paid_at: "", photo_email_sent_at: "",
     photo_email_sent_by: "", updated_at: "", picks: "", picked_at: "", station: "", station_at: "",
     pay_slip_id: "", pay_amount: 0, pay_status: "", pay_sent_at: "", pay_reason: "", pay_decided_by: "", pay_decided_at: "", paid_transfer: 0,
-    round: 1, round_of: "",
+    round: 1, round_of: "", test: "",
   };
 }
 
@@ -531,6 +532,25 @@ export async function progress(customerId: string, action: ProgressAction, actor
     else if (c.started_at) patch = { started_at: "", ...at(shootStation(live)) }; // back to waiting at the camera
     else if (c.arrived_at) patch = { arrived_at: "", ...at("") };
   }
+  // Checking in opens the session's order, if staff have not saved one: the package and the
+  // add-ons they asked for, less a paid deposit. The customer's phone then shows the amount and
+  // the QR at the Payment station. Staff can still change it in Order & payment.
+  if (checksIn && !c.order_saved_at) {
+    const claim = liveClaimOf(snap.claims, c.id, Date.now());
+    const product = claim?.product ?? "studio";
+    const order = savedOrder(snap.settings, c, product);
+    patch = {
+      ...patch,
+      order_saved_at: now,
+      o_all_prints: order.all_prints,
+      o_free_prints: order.free_prints,
+      o_luxury_frames: order.luxury_frames,
+      o_minimal_frames: order.minimal_frames,
+      o_extra_time: order.extra_time,
+      o_external_print: order.external_print,
+      balance_due: computeBalance(pricesFor(snap.settings, product), order, depositPaid(claim)).due,
+    };
+  }
   // Being at the booth comes with a queue number: a line in the Queue tab, the first time
   // this person is noted as here on a day. It is added before the change itself, so a failure
   // in between leaves a number without a check-in (pressing the button again finds it), never
@@ -923,6 +943,7 @@ export async function nextRound(customerId: string, actor: string, opts: { check
       o_note: `Round ${round}, started by ${actor}`,
       round,
       round_of: firstRoundId(c),
+      test: c.test,
     },
     snap,
   );
@@ -942,4 +963,81 @@ export async function startOwnRound(signInEmail: string): Promise<Customer> {
   const latest = latestByEmail(snap.customers, email);
   if (!latest) throw new ServiceError("not_registered", "Register first.", 409);
   return nextRound(latest.id, email, { checkIn: false });
+}
+
+// ── the POS: quick sales and stock ──────────────────────────────────────────
+
+const MAX_SALE_ITEMS = 50;
+
+/** Staff sell frames or prints on their own, outside a session's order: priced from the Settings tab. */
+export async function recordSale(
+  input: SaleItems & { method: "cash" | "promptpay"; note: string },
+  actor: string,
+): Promise<QuickSale> {
+  const items = {
+    minimal_frames: wholeCount(input.minimal_frames),
+    luxury_frames: wholeCount(input.luxury_frames),
+    extra_prints: wholeCount(input.extra_prints),
+    external_prints: wholeCount(input.external_prints),
+  };
+  const count = items.minimal_frames + items.luxury_frames + items.extra_prints + items.external_prints;
+  if (count === 0) throw new ServiceError("empty", "Add at least one item to the sale.", 400);
+  if (count > MAX_SALE_ITEMS) throw new ServiceError("invalid", `One sale holds at most ${MAX_SALE_ITEMS} items.`, 400);
+  const snap = await loadSnapshot();
+  const sale: Omit<QuickSale, "row"> = {
+    sale_id: newId("Q"),
+    at: nowIso(),
+    by: actor,
+    ...items,
+    total: saleTotal(snap.settings, items),
+    method: input.method === "promptpay" ? "promptpay" : "cash",
+    note: input.note.trim().slice(0, 300),
+    void_at: "",
+    void_by: "",
+  };
+  await appendSale(sale);
+  return { ...sale, row: 0 };
+}
+
+/** Cancels a quick sale made by mistake: it stops counting, and its stock comes back. The row stays. */
+export async function voidSale(saleId: string, actor: string): Promise<void> {
+  const snap = await loadSnapshot({ fresh: true });
+  const sale = (snap.sales ?? []).find((s) => s.sale_id === saleId);
+  if (!sale) throw new ServiceError("not_found", "That sale is not in the sheet. Please refresh the page.", 404);
+  if (sale.void_at) throw new ServiceError("already_void", "That sale was voided already.", 409);
+  await markSaleVoid(sale.row, nowIso(), actor);
+}
+
+/** Staff enter stock received (a positive number) or a correction (either way). */
+export async function addStock(input: { item: StockItem; qty: number; note: string }, actor: string): Promise<StockMove> {
+  if (!STOCK_ITEMS.some((s) => s.item === input.item)) throw new ServiceError("invalid", "Choose an item.", 400);
+  const qty = Math.trunc(Number(input.qty));
+  if (!Number.isFinite(qty) || qty === 0 || Math.abs(qty) > 10_000) throw new ServiceError("invalid", "Type how many, for example 20 (or -2 to take some off).", 400);
+  const move: Omit<StockMove, "row"> = { at: nowIso(), by: actor, item: input.item, qty, note: input.note.trim().slice(0, 300) };
+  await appendStock(move);
+  return { ...move, row: 0 };
+}
+
+function wholeCount(n: number): number {
+  const v = Math.trunc(Number(n));
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+// ── test accounts ───────────────────────────────────────────────────────────
+
+/**
+ * Marks a person as a test account, or takes the mark off: every session of theirs. A test
+ * account goes through every screen, but the sales, the stock and the day's takings leave it out.
+ */
+export async function setTestAccount(customerId: string, on: boolean, actor: string): Promise<Customer> {
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  const sessions = snap.customers.filter((x) => firstRoundId(x) === firstRoundId(c));
+  await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: on ? "test_on" : "test_off", before: `test account: ${c.test === "yes" ? "yes" : "no"}; sessions ${sessions.map((x) => x.round).join(", ")}` });
+  let mine = c;
+  for (const x of sessions) {
+    const after = await patchCustomer(x.id, { test: on ? "yes" : "" });
+    if (x.id === c.id) mine = after;
+  }
+  return mine;
 }

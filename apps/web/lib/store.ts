@@ -10,7 +10,9 @@ import {
   CUSTOMER_COLS,
   CUSTOMER_NUMBER_COLS,
   QUEUE_COLS,
+  SALE_COLS,
   SLIP_META_COLS,
+  STOCK_COLS,
   STATION_COLS,
   STATION_KINDS,
   headerIndex,
@@ -22,7 +24,7 @@ import { parseBool, parseCount, parseSettings } from "./settings";
 import { createRestSheets, colLetter, tabRange, type SheetsApi } from "./sheets";
 import { chunkBase64, joinChunks } from "./slips";
 import { normalizeDate, normalizeTime, nowIso } from "./time";
-import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, QueueEntry, Settings, Slot, Station, StationKind } from "./types";
+import type { Choice, ChoiceKind, Claim, ClaimStatus, Customer, QueueEntry, QuickSale, Settings, Slot, Station, StationKind, StockItem, StockMove } from "./types";
 
 type Cols = Map<string, number>;
 
@@ -49,6 +51,10 @@ export type Snapshot = {
    * the team changes something: see `liveStations` for the ones in use.
    */
   stations: Station[];
+  /** Quick sales at the booth, voided ones too, in the order they were made. */
+  sales?: QuickSale[];
+  /** Stock received and corrections, in the order they were made. */
+  stockMoves?: StockMove[];
 };
 
 export class NotFoundError extends Error {
@@ -73,6 +79,9 @@ const CHOICE_META_END = colLetter(CHOICE_META_COLS.length - 1);
 const CHOICE_COL = Object.fromEntries(CHOICE_META_COLS.map((name, i) => [name, i])) as Record<(typeof CHOICE_META_COLS)[number], number>;
 const QUEUE_END = colLetter(QUEUE_COLS.length - 1);
 const STATION_END = colLetter(STATION_COLS.length - 1);
+const SALE_END = colLetter(SALE_COLS.length - 1);
+const STOCK_END = colLetter(STOCK_COLS.length - 1);
+const STOCK_ITEMS: StockItem[] = ["minimal_frame", "luxury_frame", "paper"];
 const STATION_COL = Object.fromEntries(STATION_COLS.map((name, i) => [name, i])) as Record<(typeof STATION_COLS)[number], number>;
 
 /**
@@ -254,7 +263,7 @@ export async function loadSnapshot(opts: { fresh?: boolean; after?: string } = {
 }
 
 async function readAll(): Promise<Snapshot> {
-  const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows, choiceRows, queueRows, stationRows] = await sheets().batchGet([
+  const [settingsRows, slotRows, staffRows, customerRows, claimRows, slipOwnerRows, choiceRows, queueRows, stationRows, saleRows, stockRows] = await sheets().batchGet([
     tabRange(tabTitle("settings")),
     tabRange(tabTitle("slots")),
     tabRange(tabTitle("staff")),
@@ -264,6 +273,8 @@ async function readAll(): Promise<Snapshot> {
     tabRange(tabTitle("choices"), `A:${CHOICE_META_END}`),
     tabRange(tabTitle("queue"), `A:${QUEUE_END}`),
     tabRange(tabTitle("stations"), `A:${STATION_END}`),
+    tabRange(tabTitle("sales"), `A:${SALE_END}`),
+    tabRange(tabTitle("stock"), `A:${STOCK_END}`),
   ]);
 
   const settingCols = headerIndex("settings", settingsRows[0]);
@@ -358,7 +369,75 @@ async function readAll(): Promise<Snapshot> {
     queue,
     queueEnd: queueRows.length,
     stations: toStations(stationRows.slice(1), 2),
+    sales: toSales(saleRows.slice(1)),
+    stockMoves: toStockMoves(stockRows.slice(1)),
   };
+}
+
+const whole = (cell: string | undefined) => {
+  const n = Number((cell ?? "").trim());
+  return Number.isFinite(n) ? Math.trunc(n) : 0;
+};
+
+/** The Sales tab's rows, from row 2. A row without an id is skipped. */
+function toSales(rows: string[][]): QuickSale[] {
+  const out: QuickSale[] = [];
+  rows.forEach((r, i) => {
+    const sale_id = (r[0] ?? "").trim();
+    if (!sale_id) return;
+    out.push({
+      row: i + 2,
+      sale_id,
+      at: r[1] ?? "",
+      by: r[2] ?? "",
+      minimal_frames: Math.max(0, whole(r[3])),
+      luxury_frames: Math.max(0, whole(r[4])),
+      extra_prints: Math.max(0, whole(r[5])),
+      external_prints: Math.max(0, whole(r[6])),
+      total: Math.max(0, whole(r[7])),
+      method: (r[8] ?? "").trim() === "promptpay" ? "promptpay" : "cash",
+      note: r[9] ?? "",
+      void_at: (r[10] ?? "").trim(),
+      void_by: r[11] ?? "",
+    });
+  });
+  return out;
+}
+
+/** The Stock tab's rows, from row 2. A row with an unknown item or no amount is skipped. */
+function toStockMoves(rows: string[][]): StockMove[] {
+  const out: StockMove[] = [];
+  rows.forEach((r, i) => {
+    const item = (r[2] ?? "").trim() as StockItem;
+    const qty = whole(r[3]);
+    if (!STOCK_ITEMS.includes(item) || qty === 0) return;
+    out.push({ row: i + 2, at: r[0] ?? "", by: r[1] ?? "", item, qty, note: r[4] ?? "" });
+  });
+  return out;
+}
+
+/** Adds a quick sale to the Sales tab. */
+export async function appendSale(sale: Omit<QuickSale, "row">): Promise<void> {
+  await written(
+    () =>
+      sheets().append(tabTitle("sales"), [
+        [sale.sale_id, sale.at, sale.by, String(sale.minimal_frames), String(sale.luxury_frames), String(sale.extra_prints), String(sale.external_prints), String(sale.total), sale.method, sale.note, "", ""],
+      ]),
+    () => null,
+  );
+}
+
+/** Marks a quick sale as voided, on its own row. */
+export async function markSaleVoid(row: number, at: string, by: string): Promise<void> {
+  await written(
+    () => sheets().updateCells(tabTitle("sales"), row, [{ col: SALE_COLS.indexOf("void_at"), value: at }, { col: SALE_COLS.indexOf("void_by"), value: by }]),
+    () => null,
+  );
+}
+
+/** Adds a stock change to the Stock tab. */
+export async function appendStock(move: Omit<StockMove, "row">): Promise<void> {
+  await written(() => sheets().append(tabTitle("stock"), [[move.at, move.by, move.item, String(move.qty), move.note]]), () => null);
 }
 
 /** The stations in rows of cells, the first of them at `firstRow`. An id that comes twice counts once. */
@@ -431,6 +510,7 @@ function rowToCustomer(cells: string[], cols: Cols, row: number): Customer | nul
   const round = Number(out.round);
   out.round = out.round_of && round >= 2 ? Math.floor(round) : 1;
   if (out.round === 1) out.round_of = "";
+  out.test = String(out.test).trim().toLowerCase() === "yes" ? "yes" : "";
   return out as unknown as Customer;
 }
 

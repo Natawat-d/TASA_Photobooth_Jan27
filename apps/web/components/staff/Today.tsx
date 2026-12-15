@@ -26,6 +26,7 @@ function NameLink({ c, className = "" }: { c: StaffCustomer; className?: string 
     <Link href={`/staff?find=${encodeURIComponent(c.id)}`} className={`block truncate font-semibold text-[var(--tasa-navy)] underline-offset-2 hover:underline ${className}`}>
       {c.name || "(no name)"}
       {c.round > 1 ? ` · session ${c.round}` : ""}
+      {c.test === "yes" ? " · TEST" : ""}
     </Link>
   );
 }

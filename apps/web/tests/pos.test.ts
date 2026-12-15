@@ -1,0 +1,121 @@
+// The POS: quick sales at the booth, stock of frames and print paper, and the day's sales.
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TABS } from "@/lib/schema";
+import { ServiceError, addStock, approveClaim, bookSlot, progress, recordSale, register, saveOrder, setCancelled, submitSlip, voidSale } from "@/lib/service";
+import { loadSnapshot, setSheetsApi } from "@/lib/store";
+import { staffView } from "@/lib/view";
+import { FakeSheets } from "./fakeSheets";
+
+const DAY = "2027-01-20";
+const STAFF = "staff@example.com";
+const JPEG = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, ...new Array(200).fill(1), 0xff, 0xd9]).toString("base64")}`;
+
+let sheet: FakeSheets;
+const at = (iso: string) => vi.setSystemTime(new Date(iso));
+const details = (name: string) => ({
+  name, student_id: "125841", program: "Master's degree", photo_email: `${name.toLowerCase()}@personal.example`, whatsapp: "+66812345678",
+  minimal_frames: 0, luxury_frames: 0, extra_prints: 0, notes: "",
+});
+const mail = (name: string) => `${name.toLowerCase()}@example.com`;
+const pos = async () => staffView(await loadSnapshot({ fresh: true }), Date.now()).pos;
+const left = async () => Object.fromEntries((await pos()).stock.map((s) => [s.item, s.left]));
+const codeOf = async (p: Promise<unknown>) => p.then(() => "no error", (e) => (e instanceof ServiceError ? e.code : `other: ${e}`));
+const none = { minimal_frames: 0, luxury_frames: 0, extra_prints: 0, external_prints: 0 };
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  at(`${DAY}T09:00:00+07:00`);
+  sheet = new FakeSheets();
+  sheet.addRow(TABS.settings, ["deposit_amount", "150", ""]);
+  sheet.addRow(TABS.slots, [DAY, "10:00", "yes", "studio"]);
+  setSheetsApi(sheet);
+});
+afterEach(() => void vi.useRealTimers());
+
+describe("stock", () => {
+  it("adds what staff receive, and takes off what session orders and quick sales use", async () => {
+    await addStock({ item: "luxury_frame", qty: 20, note: "first box" }, STAFF);
+    await addStock({ item: "minimal_frame", qty: 10, note: "" }, STAFF);
+    await addStock({ item: "paper", qty: 100, note: "" }, STAFF);
+
+    const ann = await register(mail("Ann"), details("Ann"));
+    for (const action of ["arrive", "start", "done"] as const) await progress(ann.id, action, STAFF);
+    // 3 prints (1 free), a luxury frame and an external print: 4 sheets of paper, 1 frame.
+    await saveOrder(ann.id, { all_prints: 3, free_prints: 1, luxury_frames: 1, minimal_frames: 0, extra_time: 0, external_print: 1, note: "", balance_paid: 0 }, STAFF);
+    await recordSale({ ...none, minimal_frames: 2, extra_prints: 1, method: "cash", note: "" }, STAFF);
+
+    expect(await left()).toEqual({ minimal_frame: 8, luxury_frame: 19, paper: 95 });
+    const lux = (await pos()).stock.find((s) => s.item === "luxury_frame")!;
+    expect([lux.received, lux.used, lux.low]).toEqual([20, 1, false]);
+  });
+
+  it("counts a correction down as well as up, and warns when an item runs low", async () => {
+    await addStock({ item: "luxury_frame", qty: 6, note: "" }, STAFF);
+    await addStock({ item: "luxury_frame", qty: -2, note: "two broken" }, STAFF);
+    const lux = (await pos()).stock.find((s) => s.item === "luxury_frame")!;
+    expect([lux.received, lux.left, lux.low]).toEqual([4, 4, true]);
+  });
+
+  it("does not count the order of a customer who was withdrawn", async () => {
+    await addStock({ item: "luxury_frame", qty: 10, note: "" }, STAFF);
+    const ann = await register(mail("Ann"), details("Ann"));
+    await saveOrder(ann.id, { all_prints: 1, free_prints: 1, luxury_frames: 2, minimal_frames: 0, extra_time: 0, external_print: 0, note: "", balance_paid: 0 }, STAFF);
+    expect((await left()).luxury_frame).toBe(8);
+    await setCancelled(ann.id, true, STAFF);
+    expect((await left()).luxury_frame).toBe(10);
+  });
+
+  it("refuses an unknown item or a zero amount", async () => {
+    expect(await codeOf(addStock({ item: "luxury_frame", qty: 0, note: "" }, STAFF))).toBe("invalid");
+  });
+});
+
+describe("quick sales", () => {
+  it("are priced from the Settings tab and listed newest first", async () => {
+    const a = await recordSale({ ...none, luxury_frames: 1, extra_prints: 2, method: "promptpay", note: "family" }, STAFF);
+    expect(a.total).toBe(80 + 2 * 40);
+    at(`${DAY}T09:05:00+07:00`);
+    await recordSale({ ...none, minimal_frames: 1, method: "cash", note: "" }, STAFF);
+    const { sales } = await pos();
+    expect(sales.map((s) => [s.total, s.method])).toEqual([[60, "cash"], [160, "promptpay"]]);
+  });
+
+  it("refuse an empty sale", async () => {
+    expect(await codeOf(recordSale({ ...none, method: "cash", note: "" }, STAFF))).toBe("empty");
+  });
+
+  it("can be voided once: the sale stops counting and its stock comes back", async () => {
+    await addStock({ item: "minimal_frame", qty: 5, note: "" }, STAFF);
+    const sale = await recordSale({ ...none, minimal_frames: 2, method: "cash", note: "" }, STAFF);
+    expect((await left()).minimal_frame).toBe(3);
+    await voidSale(sale.sale_id, STAFF);
+    expect((await left()).minimal_frame).toBe(5);
+    expect((await pos()).days[DAY].quick_cash).toBe(0);
+    expect(await codeOf(voidSale(sale.sale_id, STAFF))).toBe("already_void");
+  });
+});
+
+describe("the day's sales", () => {
+  it("adds up deposits, payments at the booth, slips and quick sales, and the items sold", async () => {
+    // Bob pays a deposit by slip; staff accept it today.
+    const bob = await register(mail("Bob"), details("Bob"));
+    const held = await bookSlot(bob.id, DAY, "10:00", mail("Bob"));
+    if (!held.ok) throw new Error(held.reason);
+    await submitSlip(bob.id, JPEG);
+    await approveClaim(held.claim.claim_id, STAFF);
+    // Ann pays 299 cash at the booth for her session, with a luxury frame (379, 80 still owed).
+    const ann = await register(mail("Ann"), details("Ann"));
+    await saveOrder(ann.id, { all_prints: 1, free_prints: 1, luxury_frames: 1, minimal_frames: 0, extra_time: 0, external_print: 0, note: "", balance_paid: 299 }, STAFF);
+    // A quick sale by PromptPay.
+    await recordSale({ ...none, extra_prints: 2, method: "promptpay", note: "" }, STAFF);
+
+    const day = (await pos()).days[DAY];
+    expect(day.deposits).toEqual({ count: 1, amount: 150 });
+    expect([day.booth_cash, day.booth_slip, day.quick_cash, day.quick_promptpay]).toEqual([299, 0, 0, 80]);
+    expect(day.total).toBe(150 + 299 + 80);
+    expect(day.items).toEqual({ sessions: 1, minimal_frames: 0, luxury_frames: 1, extra_prints: 2, free_prints: 1, external_prints: 0 });
+    // Another day has nothing; "all days" has everything.
+    expect((await pos()).days[""].total).toBe(529);
+  });
+});

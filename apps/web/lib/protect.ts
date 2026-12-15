@@ -21,6 +21,8 @@ export const PROTECTION_NOTES = {
 export const PROTECTION_SCOPE: Record<TabKey, keyof typeof PROTECTION_NOTES> = {
   customers: "tab",
   log: "tab",
+  sales: "tab",
+  stock: "tab",
   bookings: "tab",
   slips: "tab",
   choices: "tab",

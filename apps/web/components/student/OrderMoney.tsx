@@ -123,7 +123,7 @@ export function PaymentDue({ view, onChange }: { view: MyView; onChange: (next: 
           <p className="text-3xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(amount)}</p>
         </div>
         <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-          TASA staff saved your order. Pay by PromptPay, then attach the slip below. Staff check it, and this page says when it is accepted.
+          Pay all of it by PromptPay, then attach the slip below. Staff check it, and this page says when it is accepted. Your pass shows this too.
         </p>
       </Card>
       <PromptPayCard amount={amount} settings={view.settings} alt="PromptPay QR code for your order" />

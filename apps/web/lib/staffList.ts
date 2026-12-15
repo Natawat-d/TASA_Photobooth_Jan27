@@ -7,7 +7,7 @@ import { parseIsoMs, slotStartMs, todayBangkok } from "./time";
 import type { Settings, Status } from "./types";
 import type { StaffCustomer } from "./view";
 
-export type FilterKey = "all" | "no_slot" | "unpaid" | "slips" | "confirmed" | "at_booth" | "done" | "to_pay" | "photos" | "other";
+export type FilterKey = "all" | "no_slot" | "unpaid" | "slips" | "confirmed" | "at_booth" | "done" | "to_pay" | "photos" | "other" | "test";
 
 /**
  * Where a customer's money at the booth stands. "open" until staff save an order: then
@@ -38,6 +38,7 @@ export const FILTERS: { key: FilterKey; label: string; statuses: Status[] | null
   { key: "to_pay", label: "Done, not paid", statuses: ["done"], also: (c) => paymentOf(c).state !== "paid" },
   { key: "photos", label: "Photos to send", statuses: ["done"], also: (c) => !c.photo_email_sent_at },
   { key: "other", label: "No-show / cancelled", statuses: ["no_show", "cancelled"] },
+  { key: "test", label: "Test accounts", statuses: null, also: (c) => c.test === "yes" },
 ];
 
 const inFilter = (f: (typeof FILTERS)[number], c: StaffCustomer) => (!f.statuses || f.statuses.includes(c.status)) && (!f.also || f.also(c));
@@ -101,7 +102,8 @@ export function boothExtras(list: StaffCustomer[], day: string): StaffCustomer[]
 
 /** What was paid for orders on a day, at the booth or by an approved slip, and by how many people. */
 export function collectedOn(list: StaffCustomer[], day: string): { amount: number; people: number } {
-  const payers = list.filter((c) => paidOf(c) > 0 && c.paid_at.slice(0, 10) === day);
+  // A test account's money is not real.
+  const payers = list.filter((c) => c.test !== "yes" && paidOf(c) > 0 && c.paid_at.slice(0, 10) === day);
   return { amount: payers.reduce((sum, c) => sum + paidOf(c), 0), people: payers.length };
 }
 

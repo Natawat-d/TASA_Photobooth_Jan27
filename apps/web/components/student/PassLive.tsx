@@ -10,6 +10,7 @@ import { api, messageOf } from "@/lib/api";
 import { MAX_PICKS } from "@/lib/choices";
 import { baht } from "@/lib/labels";
 import type { PassView } from "@/lib/view";
+import { PromptPayCard, SlipUploadCard } from "./PromptPay";
 import { RefNumber } from "./RefNumber";
 
 const POLL_MS = 20_000;
@@ -156,19 +157,7 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
         )}
         {LINE[pass.status] && <Notice tone="warn">{LINE[pass.status]}</Notice>}
         {headline && <Notice tone="ok">{headline}</Notice>}
-        {pass.order_slip === "waiting" ? (
-          <Notice tone="info">Your slip for the order is being checked.</Notice>
-        ) : (
-          pass.owed > 0 && (
-            <Notice tone="warn">
-              <strong>Still to pay: {baht(pass.owed)}.</strong> Pay by PromptPay and attach the slip on{" "}
-              <Link href="/me" className="font-semibold underline">
-                your booking page
-              </Link>
-              .
-            </Notice>
-          )
-        )}
+        <PassPayment pass={pass} code={code} onChange={setPass} />
 
         {pass.at !== null && (atBooth || confirmed) && (
           <div>
@@ -232,6 +221,51 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * What is owed for the order, on the pass itself: the amount, the PromptPay QR and the place to
+ * attach the slip. It shows at the Payment station, and again after the shoot if anything was added.
+ */
+function PassPayment({ pass, code, onChange }: { pass: PassView; code: string; onChange: (next: PassView) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (pass.order_slip === "waiting") {
+    return <Notice tone="info">Your slip for {baht(pass.slip_amount)} is being checked. This page updates by itself.</Notice>;
+  }
+  if (pass.owed <= 0) return null;
+
+  const send = async (image: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await api<PassView>(`/api/pass/${encodeURIComponent(code)}/slip`, { method: "POST", body: { image } }));
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="rounded-2xl border-2 border-[var(--tasa-red)] px-4 py-3">
+        <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[var(--tasa-muted)]">Payment</p>
+        {pass.order_slip === "rejected" && (
+          <Notice tone="warn" className="mt-2">
+            <strong>We could not accept your slip.</strong> {pass.slip_reason}
+          </Notice>
+        )}
+        <div className="mt-1 flex items-baseline justify-between gap-3">
+          <p className="text-lg font-bold text-[var(--tasa-navy)]">Still to pay</p>
+          <p className="text-3xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(pass.owed)}</p>
+        </div>
+        <p className="mt-1 text-sm text-[var(--tasa-muted)]">Pay by PromptPay, then attach the slip below. Staff check it.</p>
+      </div>
+      <PromptPayCard amount={pass.owed} settings={pass.promptpay} alt="PromptPay QR code for your order" />
+      <SlipUploadCard busy={busy} error={error} onSend={(image) => void send(image)} />
     </div>
   );
 }

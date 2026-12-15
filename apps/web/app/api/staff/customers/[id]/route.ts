@@ -1,5 +1,5 @@
 import { HttpError, readJson, route } from "@/lib/http";
-import { decideOrderSlip, moveCustomer, nextRound, progress, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
+import { decideOrderSlip, moveCustomer, nextRound, progress, setTestAccount, saveOrder, setCancelled, setPhotosSent, setPicks, updateDetails } from "@/lib/service";
 import { apiStaff } from "@/lib/session";
 import { loadSnapshot } from "@/lib/store";
 import { detailsPatchInput, moveInput, orderInput, orderSlipInput, picksInput, progressInput } from "@/lib/validate";
@@ -14,6 +14,7 @@ import { staffCustomer } from "@/lib/view";
  *   { order_slip: { action, slip_id, reason? } }  approve or reject their slip for the rest of the order
  *   { details: {…} }          a correction to their details
  *   { cancelled: true|false } withdraw them, or bring them back
+ *   { test: true|false }      mark the person (every session) as a test account, or not
  *   { photos_sent: true|false } mark their photos as sent by hand, or take the mark off
  *   { picks: [choice ids], advance? }  the props and poses chosen for their shoot (an empty
  *                             list: none); with `advance`, they are also sent on from the props station
@@ -44,6 +45,8 @@ export const PATCH = route(async (request: Request, { params }: { params: Promis
     await decideOrderSlip(id, input.slip_id, input.action, input.action === "reject" ? input.reason : "", viewer.email);
   } else if (body.details !== undefined) {
     await updateDetails(id, detailsPatchInput.parse(body.details));
+  } else if (typeof body.test === "boolean") {
+    await setTestAccount(id, body.test, viewer.email);
   } else if (typeof body.cancelled === "boolean") {
     await setCancelled(id, body.cancelled, viewer.email);
   } else if (typeof body.photos_sent === "boolean") {

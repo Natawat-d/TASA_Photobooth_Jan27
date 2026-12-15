@@ -268,9 +268,24 @@ with no deposit time (`deposit_at` empty): booked like a walk-in, full price at 
 Early Bird, nothing to run out. Everywhere, a deposit counts as paid only when the booking is
 confirmed **and** has a `deposit_at`.
 
+**Sales and stock (POS).** The staff **Sales** tab adds up each day (and all days): deposits
+accepted, session money typed in and paid by slip, and quick sales; it counts stock of minimal
+frames, luxury frames and 6x4 paper (received in the **Stock** tab, used by saved orders and quick
+sales; each print uses a sheet, free ones too), and records quick sales in the **Sales** tab
+(`sale_id`, `at`, `by`, the four item counts, `total`, `method` cash/promptpay, `note`,
+`void_at`, `void_by`; a void keeps the row). Withdrawn customers and test accounts are left out.
+
+**Test accounts.** `test` = `yes` on every Customers row of a person (staff **Tests** tab or the
+card) leaves them out of sales, stock and takings; a new session copies it.
+
+**Order opened at check-in.** **Arrived** (or Start/Done) on a session with no saved order saves
+the default one: the package and the add-ons asked for, less a paid deposit. The customer's
+phone and pass show it to pay at once; staff can still change it.
+
 **Paying on the phone.** Whatever is owed for a saved order (at the **Payment** station before
 the shoot, or extras at **Photo printing**) appears on the customer's booking page with the
-PromptPay QR and the slip upload; staff approve the slip on the Slips tab or the card.
+PromptPay QR and the slip upload, and so does the pass (`POST /api/pass/<code>/slip`, keyed by
+the pass code like the props choice); staff approve the slip on the Slips tab or the card.
 
 **Two sessions.** A slot belongs to the studio session or to the outdoor session (the
 `product` column of the Slots tab), and each session has its own price and deposit. The

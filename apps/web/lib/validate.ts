@@ -149,3 +149,23 @@ export const choiceCreateInput = z.object({
 export const choicePatchInput = z
   .object({ name: choiceName.optional(), active: z.boolean().optional(), image: z.string().min(1).optional() })
   .refine((v) => v.name !== undefined || v.active !== undefined || v.image !== undefined, "Nothing to change.");
+
+/** A quick sale at the booth. */
+export const saleInput = z.object({
+  minimal_frames: count(50),
+  luxury_frames: count(50),
+  extra_prints: count(50),
+  external_prints: count(50),
+  method: z.enum(["cash", "promptpay"]),
+  note: text(300),
+});
+
+/** Stock received (positive) or a correction (either way). */
+export const stockInput = z.object({
+  item: z.enum(["minimal_frame", "luxury_frame", "paper"]),
+  qty: z
+    .number()
+    .int("Type a whole number.")
+    .refine((n) => n !== 0 && Math.abs(n) <= 10_000, "Type how many, for example 20 (or -2 to take some off)."),
+  note: text(300),
+});

@@ -327,7 +327,7 @@ move to the new session by themselves.
 
 ### Pay for your order at the booth
 
-At the **Payment** station, TASA staff save your order. Your booking page then shows
+When you check in, your order is ready to pay. Your booking page then shows
 **Payment** with what is **Still to pay**, the PromptPay QR and the place to attach your slip,
 right there on your phone. Your pass says it too. Each session is paid on its own.
 
@@ -337,6 +337,11 @@ right there on your phone. Your pass says it too. Each session is paid on its ow
    code, and check the account name.
 2. Under **Step 2**, press **Choose a picture**, choose the screenshot of the slip, and press
    **Send my slip**.
+
+Your **pass** (your guide at the booth) shows the same: the amount, the QR and the place to attach
+the slip, so you can pay from there too.
+
+<img src="img/s21-pass-payment.png" alt="The booth pass with queue number 01, the Payment box Still to pay 299 baht, Step 1 Pay by PromptPay with the QR code, and Step 2 Upload your slip" width="300">
 
 Your booking page then says **Slip received — being checked**. When TASA accepts it, it says
 **Paid in full ✓**. If the slip is not accepted, the page says why: attach the right one in the
@@ -1070,8 +1075,12 @@ button **See the live queue board** on their pass. Staff find the link at the to
 
 ### Take the balance
 
+Checking in (**Arrived**) opens the session's order by itself: the package and the add-ons they
+asked for when registering, less a deposit that was paid. Their phone and their pass at once show
+**Still to pay** with the PromptPay QR, so they can pay at the **Payment** station. To change it:
+
 1. Open the person's card (press their name in **Booth day**) and press **Order & payment**.
-   The form starts from what they asked for when registering.
+   The form starts from the order as it stands.
 2. Correct the numbers with **−** and **+**:
    - **All prints**: every printed photo they take home. For more prints, raise this number.
    - **Free prints**: how many of those the session includes: 1 for the studio session,
@@ -1215,6 +1224,39 @@ The same lists are the filters **Done, not paid** and **Photos to send**.
 
 Both lists count all booth days together, not only the day on the screen.
 
+### Sales and stock
+
+The **Sales** tab of the staff console is the point of sale.
+
+<img src="img/t30-sales.png" alt="The Sales tab: day buttons with each day's total, Money in and Sold boxes, the Stock table with received, used and left for minimal frames, luxury frames and 6x4 photo paper, and the Quick sale form with PromptPay chosen and its QR code" width="760">
+
+- **Day buttons:** each booth day, and **All days**, with its total.
+- **Money in:** deposits accepted that day, sessions paid at the booth (cash typed in) and by slip,
+  and quick sales in cash and by PromptPay, with the total.
+- **Sold:** sessions (orders saved), frames, extra prints, free prints and external prints.
+- **Stock:** for minimal frames, luxury frames and 6x4 photo paper: what you entered as
+  received, what was used, and what is **left** (red, with "low", at 5 frames or 20 sheets).
+  Every frame and print on a saved order, and every quick sale, takes stock off; each print uses
+  one sheet, the free ones too. To add stock, choose the item, type how many (a minus number,
+  like -2, takes some off after a count), add a note, and press **Add to stock**.
+- **Quick sale:** for frames or prints sold on their own, not for a session (those go on the
+  customer's order). Press **+** for each item, choose **Cash** or **PromptPay** (the QR shows on
+  the screen for the customer to scan), and press **Record sale**. A sale made by mistake:
+  **Void…**, then **Yes, void it**. It stops counting and its stock comes back.
+
+The sheet keeps them in the **Sales** and **Stock** tabs.
+
+### Test accounts
+
+To try the live site without spoiling the figures, make the account a test account. Open the
+**Tests** tab, search for the name, and press **Make test account** (or, on a customer's card,
+**Make test account** at the bottom). A test account goes through every screen with a **TEST**
+mark, but the sales, the stock and the day's takings leave it out. The mark covers all of a
+person's sessions; **Not a test account** takes it off. Each change goes in the **Log** tab. A real
+customer should never be a test account.
+
+<img src="img/t31-tests.png" alt="The Tests tab: the list of test accounts with Not a test account, and the search to make someone a test account" width="760">
+
 ---
 
 ## 5. After the shoot: sending the photos
@@ -1342,13 +1384,15 @@ you cannot). The tab names are at the bottom of the screen; press one to open it
 | **Settings** | Prices, PromptPay details, email texts, open or closed. Columns: `key`, `value`, `description`. | You |
 | **Slots** | One row per time slot. Columns: `date`, `time`, `open`, `product`. | You |
 | **Staff** | The Google accounts allowed into the staff console. Columns: `email`, `name`. | You |
-| **Customers** | One row per person, and one more for each extra session they come for (`round` is the session number, `round_of` the first row). | Only the site |
+| **Customers** | One row per person, and one more for each extra session they come for (`round` is the session number, `round_of` the first row; `test` is `yes` for a test account). | Only the site |
 | **Bookings** | One row per slot booking, with its status. | Only the site |
 | **Slips** | The payment slip pictures, stored as text. | Only the site |
 | **Choices** | The props and poses, with their pictures stored as text. | Only the site (use the **Props** tab of the staff console) |
 | **Queue** | One line per person per booth day: the order of the queue numbers. | Only the site |
 | **Stations** | The stations of the booth day and their order. | Only the site (use **Edit stations**) |
-| **Log** | One line per reset and per new session: when, who, and what was there before. | Only the site |
+| **Log** | One line per reset, new session and test-account change: when, who, and what was there before. | Only the site |
+| **Sales** | One row per quick sale (frames or prints sold on their own), voided ones too. | Only the site (use the **Sales** tab) |
+| **Stock** | One row per stock received or corrected. | Only the site (use the **Sales** tab) |
 
 After an edit, check the result on the site ([When changes show](#when-changes-show)).
 

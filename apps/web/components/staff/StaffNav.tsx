@@ -14,6 +14,8 @@ const TABS = [
   { href: "/staff/today", label: "Booth day" },
   { href: "/staff/stations", label: "Stations" },
   { href: "/staff/props", label: "Props" },
+  { href: "/staff/sales", label: "Sales" },
+  { href: "/staff/tests", label: "Tests" },
 ];
 
 export function StaffNav() {
