@@ -1800,7 +1800,7 @@ The site does not decide these. Agree on them and tell every staff member:
   of the other session.
 - **Place and hours:** where the booth is and when it opens each day. The poster on the home
   page gives the days and the place. The opening hours are not on the site: tell students.
-- **Extras:** what one unit of **Extra time** costs (`price_extra_time` is 0; one unit is
+- **Extras:** what one unit of **Extra time** costs (`price_extra_time` is 100 ฿; one unit is
   5 minutes over, `extra_time_minutes`). External prints cost 50 ฿ each, as on the poster.
 - **People:** who checks slips and how often; who makes the customers' photo folders, sends
   the photo emails and marks them as sent, and by when; who holds the booth phone and the
@@ -1819,7 +1819,8 @@ The site does not decide these. Agree on them and tell every staff member:
   `outdoor_included_prints` is 0.
 - `early_bird_cutoff` is the end of 15 December 2026: the poster's early-bird days are 14
   and 15 December. `early_bird_offer` is `1 free printed photo`, as on the
-  poster. `price_external_print` is 50, as on the poster. `price_extra_time` is 0.
+  poster. `price_external_print` is 50, as on the poster. `price_extra_time` is 100 (set by
+  the organiser on 15 December; the poster gives no price).
 - `contact` is empty.
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and
   `outdoor_shoot_minutes` is 20. `extra_time_minutes` is 5.
