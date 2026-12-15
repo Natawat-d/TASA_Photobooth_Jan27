@@ -53,7 +53,7 @@ export function stockLevels(customers: OrderRow[], sales: QuickSale[], moves: St
 }
 
 export type DaySales = {
-  /** Deposits accepted that day. */
+  /** Deposits accepted for slots on that day (the booth day the customer reserved). */
   deposits: { count: number; amount: number };
   /** Money for session orders, by when it was first paid: typed in at the booth, and by approved slips. */
   booth_cash: number;
@@ -84,7 +84,8 @@ export function salesOf(day: string, customers: Customer[], claims: Claim[], sal
   for (const c of customers) {
     if (c.cancelled_at || c.test === "yes") continue;
     const claim = liveClaimOf(claims, c.id, nowMs);
-    if (claim && depositPaid(claim) && on(claim.decided_at || claim.deposit_at)) {
+    // A deposit counts on the booth day of the slot it pays for.
+    if (claim && depositPaid(claim) && (day ? claim.date === day : true)) {
       out.deposits.count++;
       out.deposits.amount += productInfo(settings, claim.product).deposit;
     }

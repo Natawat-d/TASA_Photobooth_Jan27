@@ -1234,7 +1234,8 @@ The **Sales** tab of the staff console is the point of sale.
 <img src="img/t30-sales.png" alt="The Sales tab: day buttons with each day's total, Money in and Sold boxes, the Stock table with received, used and left for minimal frames, luxury frames and 6x4 photo paper, and the Quick sale form with PromptPay chosen and its QR code" width="760">
 
 - **Day buttons:** each booth day, and **All days**, with its total.
-- **Money in:** deposits accepted that day, sessions paid at the booth (cash typed in) and by slip,
+- **Money in:** deposits accepted for that day's slots (a deposit counts on the booth day the
+  customer reserved, whenever it was paid), sessions paid at the booth (cash typed in) and by slip,
   and quick sales in cash and by PromptPay, with the total.
 - **Sold:** sessions (checked in), frames, extra prints, free prints and external prints. An
   order saved before the customer comes (a pre-order) counts on the day they check in.

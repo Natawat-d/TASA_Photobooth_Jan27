@@ -109,6 +109,21 @@ describe("quick sales", () => {
   });
 });
 
+describe("deposits by booth day", () => {
+  it("count on the day of the slot the customer reserved, not the day staff approved them", async () => {
+    sheet.addRow(TABS.slots, ["2027-01-21", "10:00", "yes", "studio"]);
+    const bob = await register(mail("Bob"), details("Bob"));
+    const held = await bookSlot(bob.id, "2027-01-21", "10:00", mail("Bob"));
+    if (!held.ok) throw new Error(held.reason);
+    await submitSlip(bob.id, JPEG);
+    await approveClaim(held.claim.claim_id, STAFF); // approved on the 20th
+    const days = (await pos()).days;
+    expect(days[DAY].deposits).toEqual({ count: 0, amount: 0 });
+    expect(days["2027-01-21"].deposits).toEqual({ count: 1, amount: 150 });
+    expect(days[""].deposits).toEqual({ count: 1, amount: 150 });
+  });
+});
+
 describe("the day's sales", () => {
   it("adds up deposits, payments at the booth, slips and quick sales, and the items sold", async () => {
     // Bob pays a deposit by slip; staff accept it today.

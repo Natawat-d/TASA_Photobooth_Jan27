@@ -54,7 +54,7 @@ function DaySummary({ sales }: { sales: NonNullable<ReturnType<typeof useStaff>[
       <Card>
         <Eyebrow>Money in</Eyebrow>
         <ul className="mt-2 space-y-1 text-sm">
-          <Line label={`Deposits accepted (${sales.deposits.count})`} value={baht(sales.deposits.amount)} />
+          <Line label={`Deposits for this day's slots (${sales.deposits.count})`} value={baht(sales.deposits.amount)} />
           <Line label="Sessions, paid at the booth" value={baht(sales.booth_cash)} />
           <Line label="Sessions, paid by slip" value={baht(sales.booth_slip)} />
           <Line label="Quick sales, cash" value={baht(sales.quick_cash)} />
