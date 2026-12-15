@@ -25,7 +25,7 @@ function NameLink({ c, className = "" }: { c: StaffCustomer; className?: string 
   return (
     <Link href={`/staff?find=${encodeURIComponent(c.id)}`} className={`block truncate font-semibold text-[var(--tasa-navy)] underline-offset-2 hover:underline ${className}`}>
       {c.name || "(no name)"}
-      {c.round > 1 ? ` · round ${c.round}` : ""}
+      {c.round > 1 ? ` · session ${c.round}` : ""}
     </Link>
   );
 }
@@ -54,7 +54,7 @@ function Row({ c, late, now, choices }: { c: StaffCustomer; late: boolean; now: 
               <QueueNumber no={c.queue_no} size="sm" />
               <StatusPill status={c.status} />
               <OutdoorBadge product={c.booking?.product} />
-              {c.booking?.status === "confirmed" && <DepositedBadge />}
+              {c.booking?.deposit_paid && <DepositedBadge />}
               {late && <Pill tone="red">Late</Pill>}
               <Money c={c} />
               {c.status === "done" && (c.photo_email_sent_at ? <Pill tone="green">Photos sent</Pill> : <Pill tone="gold">Photos to send</Pill>)}

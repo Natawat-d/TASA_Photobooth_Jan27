@@ -1,8 +1,12 @@
-import Link from "next/link";
+"use client";
+
+import { useState } from "react";
 import { Card, Eyebrow, Notice, btn } from "@/components/ui";
+import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { depositOff } from "@/lib/orderPay";
 import type { MyView } from "@/lib/view";
+import { PromptPayCard, SlipUploadCard } from "./PromptPay";
 
 /**
  * The money for the booking: before the booth, an estimate from the add-ons asked for; once
@@ -63,41 +67,67 @@ export function OrderLines({ view }: { view: MyView }) {
   );
 }
 
-/** At the top of the booking page while something is owed for the order, or a slip for it is being checked. */
-export function PaymentDue({ view }: { view: MyView }) {
+/**
+ * At the top of the booking page while something is owed for the order, or a slip for it is
+ * being checked: the amount, the PromptPay QR and the place to attach the slip, right here.
+ * Each session is paid on its own.
+ */
+export function PaymentDue({ view, onChange }: { view: MyView; onChange: (next: MyView) => void }) {
   const pay = view.payment;
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [again, setAgain] = useState(false);
   if (!pay?.saved) return null;
-  if (pay.slip === "waiting") {
+  const session = view.rounds.length > 1 && view.customer ? ` for session ${view.customer.round}` : "";
+
+  const send = async (image: string) => {
+    setBusy(true);
+    setError("");
+    try {
+      onChange(await api<MyView>("/api/slip", { method: "POST", body: { image, for: "order" } }));
+      setAgain(false);
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (pay.slip === "waiting" && !again) {
     return (
       <Card>
-        <Eyebrow>Payment for your order</Eyebrow>
+        <Eyebrow>Payment{session}</Eyebrow>
         <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">Slip received — being checked</p>
         <p className="mt-1 text-sm text-[var(--tasa-muted)]">
           A TASA member is checking your slip for {baht(pay.slip_amount)}. This page updates by itself.
         </p>
-        <Link href="/pay/order" className={`${btn.ghost} mt-3 w-full`}>
-          Upload a different slip
-        </Link>
+        <button type="button" onClick={() => setAgain(true)} className={`${btn.ghost} mt-3 w-full`}>
+          Attach a different slip
+        </button>
       </Card>
     );
   }
-  if (pay.owed <= 0) return null;
+  if (pay.owed <= 0 && !again) return null;
+  const amount = pay.owed > 0 ? pay.owed : pay.slip_amount;
   return (
-    <Card className="border-[var(--tasa-red)]">
-      <Eyebrow>Payment for your order</Eyebrow>
-      {pay.slip === "rejected" && (
-        <Notice tone="warn" className="mt-2">
-          <strong>We could not accept your slip.</strong> {pay.reason}
-        </Notice>
-      )}
-      <div className="mt-1 flex items-baseline justify-between gap-3">
-        <p className="text-lg font-bold text-[var(--tasa-navy)]">Still to pay</p>
-        <p className="text-3xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(pay.owed)}</p>
-      </div>
-      <p className="mt-1 text-sm text-[var(--tasa-muted)]">TASA staff saved your order at the booth. Pay by PromptPay and upload the slip, or pay the staff at the booth.</p>
-      <Link href="/pay/order" className={`${btn.primary} mt-3 w-full`}>
-        {pay.slip === "rejected" ? "Upload a new slip" : `Pay ${baht(pay.owed)} by PromptPay`}
-      </Link>
-    </Card>
+    <>
+      <Card className="border-[var(--tasa-red)]">
+        <Eyebrow>Payment{session}</Eyebrow>
+        {pay.slip === "rejected" && (
+          <Notice tone="warn" className="mt-2">
+            <strong>We could not accept your slip.</strong> {pay.reason}
+          </Notice>
+        )}
+        <div className="mt-1 flex items-baseline justify-between gap-3">
+          <p className="text-lg font-bold text-[var(--tasa-navy)]">Still to pay</p>
+          <p className="text-3xl font-extrabold tabular-nums text-[var(--tasa-red)]">{baht(amount)}</p>
+        </div>
+        <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+          TASA staff saved your order. Pay by PromptPay, then attach the slip below. Staff check it, and this page says when it is accepted.
+        </p>
+      </Card>
+      <PromptPayCard amount={amount} settings={view.settings} alt="PromptPay QR code for your order" />
+      <SlipUploadCard busy={busy} error={error} onSend={(image) => void send(image)} />
+    </>
   );
 }

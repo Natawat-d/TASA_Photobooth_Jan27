@@ -20,6 +20,7 @@ export const PROTECTION_NOTES = {
 /** "tab": the site writes the whole tab. "header": the team edits the rows, so only row 1 is covered. */
 export const PROTECTION_SCOPE: Record<TabKey, keyof typeof PROTECTION_NOTES> = {
   customers: "tab",
+  log: "tab",
   bookings: "tab",
   slips: "tab",
   choices: "tab",

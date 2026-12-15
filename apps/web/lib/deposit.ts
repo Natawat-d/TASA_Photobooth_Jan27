@@ -37,6 +37,17 @@ export function staffLink(origin: string, passCode: string, refNo: string): stri
   return refNo ? `${origin}/staff?ref=${encodeURIComponent(refNo)}` : `${origin}/staff?pass=${encodeURIComponent(passCode)}`;
 }
 
+// ── the deposit itself ──────────────────────────────────────────────────────
+
+/**
+ * Whether a booking's deposit is paid: it is confirmed and has a deposit time. A slot staff
+ * gave without the "deposit is already paid" box is confirmed with no deposit time: it is
+ * booked like a walk-in, and the whole price is paid at the booth.
+ */
+export function depositPaid(claim: Pick<Claim, "status" | "deposit_at"> | null | undefined): boolean {
+  return claim?.status === "confirmed" && Boolean(claim.deposit_at);
+}
+
 // ── Early Bird ──────────────────────────────────────────────────────────────
 
 /**

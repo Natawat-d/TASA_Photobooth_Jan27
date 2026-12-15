@@ -29,7 +29,7 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const deposited = c.booking?.status === "confirmed";
+  const deposited = Boolean(c.booking?.deposit_paid);
   const balance = computeBalance(pricesFor(settings, c.booking?.product ?? "studio"), order, deposited);
   // Approved transfer slips are already paid; the box below is for money taken at the booth.
   const toCollect = Math.max(0, balance.due - c.paid_transfer);

@@ -3,7 +3,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, type SlotKey } from "./booking";
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
-import { REF_MAX, REF_MIN, newRefNo } from "./deposit";
+import { REF_MAX, REF_MIN, depositPaid, newRefNo } from "./deposit";
 import { owedOf } from "./orderPay";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { computeBalance } from "./pricing";
@@ -24,7 +24,7 @@ import {
   stationAfterCheckIn,
   stationAfterShoot,
 } from "./stations";
-import {
+import { appendLog,
   appendQueue,
   insertChoice,
   insertClaim,
@@ -202,6 +202,15 @@ export async function bookSlot(
 
   const existing = liveClaimOf(snap.claims, customerId, nowMs);
   if (existing && sameSlot(existing, wanted)) {
+    // Staff putting someone in the slot they hold: booked now, with no deposit unless the box says so.
+    if (opts.staff && !opts.confirm && existing.status === "held") {
+      const confirmed = await patchClaim(
+        existing.claim_id,
+        { status: "confirmed", decided_by: actor, decided_at: nowIso(), hold_until: "", reject_reason: "", email_status: "", email_at: "", ref_no: refFor(snap, existing), deposit_at: "" },
+        snap,
+      );
+      return { ok: true, claim: confirmed };
+    }
     if (opts.confirm && existing.status !== "confirmed") {
       const now = nowIso();
       const confirmed = await patchClaim(
@@ -241,10 +250,11 @@ export async function bookSlot(
     throw tooMany("changed your slot");
   }
 
-  // A change of slot keeps what the customer has already done: a submitted slip, or a confirmation.
+  // A change of slot keeps what the customer has already done: a submitted slip, or a
+  // confirmation. A slot staff give is booked at once, with no deposit unless the box says so.
   let status: ClaimStatus = "held";
-  if (opts.confirm || existing?.status === "confirmed") status = "confirmed";
-  else if (existing?.status === "submitted") status = "submitted";
+  if (existing?.status === "submitted" && !opts.confirm) status = "submitted";
+  else if (opts.confirm || opts.staff || existing?.status === "confirmed") status = "confirmed";
   const holdMinutes = opts.staff ? snap.settings.reject_hold_hours * 60 : snap.settings.hold_minutes;
   const now = nowIso();
   const claimId = newId("B");
@@ -271,7 +281,8 @@ export async function bookSlot(
       reminder_status: "",
       reminder_at: "",
       ref_no: status === "confirmed" ? refFor(snap, existing) : "",
-      deposit_at: existing?.deposit_at || (opts.confirm ? now : ""),
+      // A deposit counts only when it was paid: a held slot's rejected or unsent slip does not.
+      deposit_at: opts.confirm ? existing?.deposit_at || now : existing && depositPaid(existing) ? existing.deposit_at : existing?.status === "submitted" ? existing.deposit_at : "",
     },
     snap,
   );
@@ -448,8 +459,22 @@ export async function noticeFor(claimId: string): Promise<ClaimForEmail & { kind
 
 export type ProgressAction = "arrive" | "start" | "done" | "no_show" | "undo" | "reset";
 
+/** What a reset takes away, in words, for the Log tab. */
+function beforeReset(snap: Snapshot, c: Customer, live: Station[]): string {
+  const status = deriveStatus(c, liveClaimOf(snap.claims, c.id, Date.now()), Date.now());
+  const at = live.find((s) => s.id === c.station)?.name;
+  return [
+    `was ${status}${at ? ` at ${at}` : ""}`,
+    c.order_saved_at ? `order ${c.balance_due} ฿` : "no order saved",
+    `cash ${c.balance_paid} ฿`,
+    c.paid_transfer > 0 ? `slip ${c.paid_transfer} ฿ (kept)` : "",
+    c.pay_status === "waiting" ? `slip for ${c.pay_amount} ฿ waiting (kept)` : "",
+  ]
+    .filter(Boolean)
+    .join("; ");
+}
+
 export async function progress(customerId: string, action: ProgressAction, actor: string): Promise<Customer> {
-  void actor;
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   const now = nowIso();
@@ -476,9 +501,29 @@ export async function progress(customerId: string, action: ProgressAction, actor
   } else if (action === "no_show") {
     patch = { no_show_at: now };
   } else if (action === "reset") {
-    // Back to before check-in in one press. The queue line stays, so checking in again gives
-    // the same number; the order and what was paid are money, and stay too.
-    patch = { arrived_at: "", started_at: "", done_at: "", no_show_at: "", station: "", station_at: "" };
+    // Back to before check-in in one press, and the order with it: the visit is paid again.
+    // Cash typed by staff goes; a slip the customer sent stays with what it paid, because it
+    // is a transfer that happened. The queue line stays, so checking in again gives the same
+    // number. What was there goes into the Log tab first, so nothing is lost without a trace.
+    patch = {
+      arrived_at: "",
+      started_at: "",
+      done_at: "",
+      no_show_at: "",
+      station: "",
+      station_at: "",
+      order_saved_at: "",
+      o_all_prints: 0,
+      o_free_prints: 0,
+      o_luxury_frames: 0,
+      o_minimal_frames: 0,
+      o_extra_time: 0,
+      o_external_print: 0,
+      balance_due: 0,
+      balance_paid: 0,
+      paid_at: c.paid_transfer > 0 ? c.paid_at : "",
+    };
+    await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "reset", before: beforeReset(snap, c, live) });
   } else {
     // step back once: undo whatever happened last
     if (c.no_show_at) patch = { no_show_at: "" };
@@ -727,7 +772,7 @@ export async function saveOrder(
   const snap = await loadSnapshot({ fresh: true });
   const current = findCustomer(snap, customerId);
   const claim = liveClaimOf(snap.claims, customerId, Date.now());
-  const balance = computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, claim?.status === "confirmed");
+  const balance = computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, depositPaid(claim));
   const now = nowIso();
   return patchCustomer(
     customerId,
@@ -840,25 +885,27 @@ export async function setPhotosSent(customerId: string, sent: boolean, actor: st
  * nothing owed, and no slip for it waiting. A round's money is then never left open behind a
  * newer one that the customer's own page has moved on to.
  */
-export async function nextRound(customerId: string, actor: string): Promise<Customer> {
+export async function nextRound(customerId: string, actor: string, opts: { checkIn?: boolean } = {}): Promise<Customer> {
+  const checkIn = opts.checkIn ?? true;
   const snap = await loadSnapshot({ fresh: true });
   const c = findCustomer(snap, customerId);
   if (c.cancelled_at || !c.done_at) {
-    throw new ServiceError("not_done", `${c.name} has not finished this round yet. Press Done first.`, 409);
+    throw new ServiceError("not_done", `${c.name}'s session ${c.round} is not finished yet: its shoot must be done first.`, 409);
   }
   if (hasLaterRound(snap.customers, c)) {
-    throw new ServiceError("not_latest", `${c.name} is already in a later round. Open that card.`, 409);
+    throw new ServiceError("not_latest", `${c.name} already has a later session. Open that card.`, 409);
   }
   if (!c.order_saved_at || owedOf(c) > 0 || c.pay_status === "waiting") {
     throw new ServiceError(
       "round_open",
-      `Settle round ${c.round} first: save ${c.name}'s order, then take the money or approve their slip.`,
+      `Session ${c.round} must be paid first: save ${c.name}'s order, then approve their slip or take the money.`,
       409,
     );
   }
   const now = nowIso();
   const round = c.round + 1;
   const id = newId("C");
+  await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "new_session", before: `session ${round} started as ${id}${checkIn ? ", checked in" : ", by the customer"}` });
   await insertCustomer(
     {
       ...blankCustomer(),
@@ -882,5 +929,17 @@ export async function nextRound(customerId: string, actor: string): Promise<Cust
   // If two staff pressed at once, the first row counts: carry on with whichever that is.
   const after = await loadSnapshot();
   const mine = after.customers.find((x) => x.round_of === firstRoundId(c) && x.round === round) ?? findCustomer(await loadSnapshot({ fresh: true }), id);
-  return progress(mine.id, "arrive", actor);
+  return checkIn ? progress(mine.id, "arrive", actor) : mine;
+}
+
+/**
+ * A customer starts their next round from their own page, under the same rules as staff. It
+ * does not check them in: they may not be at the booth yet. Staff press Arrived when they come.
+ */
+export async function startOwnRound(signInEmail: string): Promise<Customer> {
+  const email = signInEmail.trim().toLowerCase();
+  const snap = await loadSnapshot({ fresh: true });
+  const latest = latestByEmail(snap.customers, email);
+  if (!latest) throw new ServiceError("not_registered", "Register first.", 409);
+  return nextRound(latest.id, email, { checkIn: false });
 }

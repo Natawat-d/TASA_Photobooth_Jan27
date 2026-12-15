@@ -63,12 +63,15 @@ describe("the reference number", () => {
     expect(passView(await fresh(), ann.pass_code, Date.now())?.booking?.ref_no).toBe(approved.claim.ref_no);
   });
 
-  it("is given when staff mark the deposit as paid, and not when they only hold a slot", async () => {
+  it("is given when staff give a slot, with the deposit or without it", async () => {
     const ann = await signUp("Ann");
     await staffReserve(ann.id, DAY, "08:30", STAFF, false);
-    expect((await fresh()).claims[0].ref_no).toBe("");
-    await staffReserve(ann.id, DAY, "08:30", STAFF, true);
+    expect((await staffSees(ann.id)).booking).toMatchObject({ status: "confirmed", deposit_paid: false });
     expect((await staffSees(ann.id)).booking?.ref_no).toMatch(REF);
+    const bob = await signUp("Bob");
+    await staffReserve(bob.id, DAY, "08:50", STAFF, true);
+    expect((await staffSees(bob.id)).booking).toMatchObject({ status: "confirmed", deposit_paid: true });
+    expect((await staffSees(bob.id)).booking?.ref_no).toMatch(REF);
   });
 
   it("is given on the same slot when staff confirm a held one whose deposit came another way", async () => {

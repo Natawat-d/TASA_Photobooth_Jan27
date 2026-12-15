@@ -95,7 +95,9 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState<{ claimId: string; tone: "ok" | "warn" | "error"; text: string } | null>(null);
   const b = c.booking;
-  const deposited = b?.status === "confirmed";
+  const confirmed = b?.status === "confirmed";
+  // A slot staff gave without the box is confirmed with no deposit: the whole price is paid here.
+  const deposited = Boolean(b?.deposit_paid);
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? "" : p));
 
   // How the email about this booking went. The sheet's own note comes first. If that note could
@@ -103,7 +105,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
   // for as long as the booking is still the way that decision left it.
   const answered = decided && b && decided.claimId === b.claim_id && b.status === (decided.action === "approve" ? "confirmed" : "held") ? decided.email : null;
   const emailStatus = b?.email_status || (answered ? (answered.sent ? "sent" : answered.dry_run ? "test" : "failed") : "");
-  const emailName = deposited ? "confirmation email" : "email about the rejected slip";
+  const emailName = confirmed ? "confirmation email" : "email about the rejected slip";
   const resentHere = resent && resent.claimId === b?.claim_id ? resent : null;
 
   const sendAgain = async (claimId: string) => {
@@ -141,7 +143,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
           <div className="flex flex-wrap items-center gap-2">
             <QueueNumber no={c.queue_no} size="sm" />
             <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">{c.name || "(no name)"}</h2>
-            {c.round > 1 && <span className="rounded-full bg-[var(--tasa-navy)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Round {c.round}</span>}
+            {c.round > 1 && <span className="rounded-full bg-[var(--tasa-navy)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Session {c.round}</span>}
             <StatusPill status={c.status} />
             {c.early_bird && <EarlyBirdBadge />}
             {deposited && <DepositedBadge />}
@@ -182,9 +184,9 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               {b.status === "held" && `Held until ${formatDateTime(b.hold_until)} (${countdown(b.hold_until, now).label} left). `}
               {b.status === "held" && b.reject_reason && `Last slip rejected: ${b.reject_reason}`}
               {b.status === "submitted" && "A slip is waiting to be checked."}
-              {deposited && (
+              {confirmed && (
                 <>
-                  Deposit received. The slot is theirs.
+                  {deposited ? "Deposit received. The slot is theirs." : "Booked by staff with no deposit: the slot is theirs, and they pay everything at the booth."}
                   {b.ref_no && (
                     <>
                       {" "}
@@ -206,7 +208,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               <p>
                 <strong>The {emailName} could not be sent</strong>
                 {b.email_at ? ` (${formatDateTime(b.email_at)})` : ""}.{" "}
-                {deposited
+                {confirmed
                   ? `${c.name || "The customer"} has had no email saying the slot is confirmed.`
                   : `${c.name || "The customer"} has had no email asking for a new slip, and the slot is only held until ${formatDateTime(b.hold_until)}.`}{" "}
                 Please tell them yourself{c.whatsapp ? ` — WhatsApp ${c.whatsapp}` : ""}.

@@ -13,6 +13,7 @@ export const TABS = {
   choices: "Choices",
   queue: "Queue",
   stations: "Stations",
+  log: "Log",
 } as const;
 
 export type TabKey = keyof typeof TABS;
@@ -149,6 +150,12 @@ export const QUEUE_COLS = ["day", "customer_id", "at"] as const;
 export const STATION_COLS = ["id", "name", "kind", "sort", "active", "created_at", "updated_at"] as const;
 export const STATION_KINDS = ["checkin", "choose", "shoot", "checkout", "step"] as const;
 
+/**
+ * The Log tab, by position: one line per step staff cannot simply undo (a reset, a next
+ * round), with what was there before. Written only; the site never reads it back.
+ */
+export const LOG_COLS = ["at", "actor", "customer_id", "name", "round", "action", "before"] as const;
+
 export const TAB_COLS: Record<TabKey, readonly string[]> = {
   settings: SETTINGS_COLS,
   slots: SLOT_COLS,
@@ -159,6 +166,7 @@ export const TAB_COLS: Record<TabKey, readonly string[]> = {
   choices: CHOICE_COLS,
   queue: QUEUE_COLS,
   stations: STATION_COLS,
+  log: LOG_COLS,
 };
 
 export class SchemaError extends Error {

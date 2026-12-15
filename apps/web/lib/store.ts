@@ -690,6 +690,11 @@ export async function readChoiceImages(): Promise<Map<string, { updated_at: stri
  * the sheet saves them in the order they arrive, so two desks checking people in at the same
  * moment still get two different places, and so two different queue numbers.
  */
+/** Adds a line to the Log tab. The site never reads the log, so nothing it remembers changes. */
+export async function appendLog(line: { actor: string; customer_id: string; name: string; round: number; action: string; before: string }): Promise<void> {
+  await sheets().append(tabTitle("log"), [[nowIso(), line.actor, line.customer_id, line.name, String(line.round), line.action, line.before]]);
+}
+
 export async function appendQueue(day: string, customerId: string): Promise<void> {
   await written(
     () => sheets().append(tabTitle("queue"), [[day, customerId, nowIso()]]),

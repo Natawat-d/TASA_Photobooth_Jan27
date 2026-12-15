@@ -27,8 +27,11 @@ export function Customers({ pass = "", refNo = "", find = "", filter: startFilte
   const counts = useMemo(() => countByFilter(all ?? []), [all]);
   const list = useMemo(() => {
     const matches = filterCustomers(all ?? [], filter, query);
-    // newest registrations first, like a sign-up sheet read from the bottom
-    return [...matches].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    // Newest registrations first, like a sign-up sheet read from the bottom. A person's later
+    // sessions are not new customers: they sit right under their first session, in order.
+    const firstAt = new Map((all ?? []).map((c) => [c.id, c.created_at]));
+    const person = (c: (typeof matches)[number]) => firstAt.get(c.round_of || c.id) ?? c.created_at;
+    return [...matches].sort((a, b) => person(b).localeCompare(person(a)) || (a.round_of || a.id).localeCompare(b.round_of || b.id) || a.round - b.round);
   }, [all, filter, query]);
 
   // Arriving from a scanned pass or from the schedule: open that customer.

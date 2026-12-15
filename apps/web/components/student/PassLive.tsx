@@ -91,6 +91,12 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
     if (refNo !== drawnFor) router.refresh();
   }, [refNo, drawnFor, router]);
 
+  // When staff (or they) start a newer session, this pass is for an earlier one: go to the new pass.
+  const newer = pass.newer_pass;
+  useEffect(() => {
+    if (newer) router.replace(`/pass/${encodeURIComponent(newer)}`);
+  }, [newer, router]);
+
   const picks = draft ?? pass.picks;
   const changed = draft !== null && !sameList(draft, pass.picks);
   const save = async () => {
@@ -126,7 +132,7 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
       <div className="bg-[var(--tasa-navy)] px-5 py-4 text-center text-white">
         <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-[var(--tasa-gold)]">{pass.event_name} · Booth pass</p>
         <p className="mt-1 text-2xl font-bold">{pass.name}</p>
-        {pass.round > 1 && <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--tasa-gold)]">Round {pass.round}</p>}
+        {pass.round > 1 && <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--tasa-gold)]">Session {pass.round}</p>}
         <div className="mt-2">
           <StatusPill status={pass.status} />
         </div>
@@ -155,9 +161,9 @@ export function PassLive({ code, initial, qr }: { code: string; initial: PassVie
         ) : (
           pass.owed > 0 && (
             <Notice tone="warn">
-              <strong>Still to pay: {baht(pass.owed)}.</strong> Pay the staff at the booth, or{" "}
-              <Link href="/pay/order" className="font-semibold underline">
-                pay by PromptPay
+              <strong>Still to pay: {baht(pass.owed)}.</strong> Pay by PromptPay and attach the slip on{" "}
+              <Link href="/me" className="font-semibold underline">
+                your booking page
               </Link>
               .
             </Notice>

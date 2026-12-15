@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TABS } from "@/lib/schema";
-import { ServiceError, decideOrderSlip, nextRound, progress, register, saveOrder, submitOrderSlip } from "@/lib/service";
+import { ServiceError, decideOrderSlip, nextRound, progress, register, saveOrder, startOwnRound, submitOrderSlip } from "@/lib/service";
 import { collectedOn } from "@/lib/staffList";
 import { loadSnapshot, setSheetsApi } from "@/lib/store";
 import type { Order } from "@/lib/types";
@@ -45,18 +45,42 @@ beforeEach(() => {
 afterEach(() => void vi.useRealTimers());
 
 describe("resetting a customer's status", () => {
-  it("puts them back to not checked in in one press, and keeps their queue number, order and payment", async () => {
+  const logRows = () => sheet.tabRows(TABS.log).slice(1);
+
+  it("puts them back to not checked in, clears the order and the cash paid, and keeps a slip they sent", async () => {
     const ann = await finished("Ann");
-    await save(ann.id, 299);
+    await save(ann.id, 0); // 299 owed
+    await submitOrderSlip(ann.id, JPEG);
+    const slipId = (await fresh()).customers.find((c) => c.id === ann.id)!.pay_slip_id;
+    await decideOrderSlip(ann.id, slipId, "approve", "", STAFF); // 299 by slip
+    await save(ann.id, 50, { luxury_frames: 1 }); // and 50 more in cash for a frame
     const before = await staffSees(ann.id);
+
     await progress(ann.id, "reset", STAFF);
     const after = await staffSees(ann.id);
     expect(after.status).toBe("registered");
     expect([after.arrived_at, after.started_at, after.done_at, after.no_show_at, after.station]).toEqual(["", "", "", "", ""]);
-    expect(after.place?.kind).toBe("checkin"); // where people who have not checked in stand
-    expect([after.order_saved_at, after.balance_paid]).toEqual([before.order_saved_at, 299]);
+    expect(after.place?.kind).toBe("checkin");
+    // The order and the cash are gone; the slip stays, with what it paid.
+    expect([after.order_saved_at, after.balance_due, after.balance_paid]).toEqual(["", 0, 0]);
+    expect([after.pay_slip_id, after.pay_status, after.paid_transfer]).toEqual([slipId, "approved", 299]);
+    // Checking in again gives the same number back.
     await progress(ann.id, "arrive", STAFF);
-    expect((await staffSees(ann.id)).queue_no).toBe(before.queue_no); // the same number back
+    expect((await staffSees(ann.id)).queue_no).toBe(before.queue_no);
+  });
+
+  it("writes what was there before into the Log tab", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    await progress(ann.id, "reset", STAFF);
+    const rows = logRows();
+    expect(rows).toHaveLength(1);
+    const [at, actor, id, name, round, action, before] = rows[0];
+    expect([actor, id, name, round, action]).toEqual([STAFF, ann.id, "Ann", "1", "reset"]);
+    expect(at).toMatch(/^2027-01-20T10:00/);
+    expect(before).toContain("done");
+    expect(before).toContain("order 299 ฿");
+    expect(before).toContain("cash 299 ฿");
   });
 
   it("clears a no-show too", async () => {
@@ -119,6 +143,66 @@ describe("the next round", () => {
     expect(collectedOn(await staffList(), TODAY)).toEqual({ amount: 598, people: 2 });
   });
 
+  it("writes a line in the Log tab", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    const two = await nextRound(ann.id, STAFF);
+    const rows = sheet.tabRows(TABS.log).slice(1);
+    expect(rows.map((r) => [r[1], r[2], r[4], r[5]])).toEqual([[STAFF, ann.id, "1", "new_session"]]);
+    expect(rows[0][6]).toContain(two.id);
+  });
+
+  it("keeps each round's order and payment apart", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    const two = await nextRound(ann.id, STAFF);
+    for (const action of ["start", "done"] as const) await progress(two.id, action, STAFF);
+    await save(two.id, 0, { luxury_frames: 1 }); // a frame in round 2, not paid yet
+    const one = await staffSees(ann.id);
+    const second = await staffSees(two.id);
+    expect([one.order.luxury_frames, one.balance_due, one.balance_paid]).toEqual([0, 299, 299]);
+    expect([second.order.luxury_frames, second.balance_due, second.balance_paid]).toEqual([1, 379, 0]);
+    // The customer's page shows round 2's order, and their list shows both rounds.
+    const mine = myView(await fresh(), mail("Ann"), Date.now());
+    expect(mine.payment).toMatchObject({ due: 379, paid: 0, owed: 379 });
+    expect(mine.rounds).toEqual([
+      { round: 1, status: "done", due: 299, paid: 299, owed: 0, saved: true },
+      { round: 2, status: "done", due: 379, paid: 0, owed: 379, saved: true },
+    ]);
+  });
+
+  it("changes only the session it is saved on, with three sessions", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    const two = await nextRound(ann.id, STAFF);
+    for (const action of ["start", "done"] as const) await progress(two.id, action, STAFF);
+    await save(two.id, 299);
+    const three = await nextRound(two.id, STAFF);
+    for (const action of ["start", "done"] as const) await progress(three.id, action, STAFF);
+    await save(three.id, 299);
+    // A frame added to session 2 afterwards: only session 2 owes it.
+    await save(two.id, 299, { luxury_frames: 1 });
+    const money = async (id: string) => {
+      const c = await staffSees(id);
+      return [c.order.luxury_frames, c.balance_due, c.balance_paid];
+    };
+    expect(await money(ann.id)).toEqual([0, 299, 299]);
+    expect(await money(two.id)).toEqual([1, 379, 299]);
+    expect(await money(three.id)).toEqual([0, 299, 299]);
+  });
+
+  it("can be started by the customer from their own page, without checking them in", async () => {
+    const ann = await finished("Ann");
+    expect(await codeOf(startOwnRound(mail("Ann")))).toBe("round_open"); // round 1 not paid yet
+    await save(ann.id, 299);
+    const two = await startOwnRound(mail("Ann"));
+    expect([two.round, two.round_of]).toEqual([2, ann.id]);
+    expect((await staffSees(two.id)).status).toBe("registered");
+    expect(await codeOf(startOwnRound(mail("Ann")))).toBe("not_done"); // round 2 has not happened yet
+    const rows = sheet.tabRows(TABS.log).slice(1);
+    expect(rows.map((r) => [r[1], r[5]])).toEqual([[mail("Ann"), "new_session"]]);
+  });
+
   it("goes on to a third round from the second, and only from the latest", async () => {
     const ann = await finished("Ann");
     await save(ann.id, 299);
@@ -158,6 +242,14 @@ describe("where the customer is, on their own page and pass", () => {
   it("shows nothing before check-in", async () => {
     await register(mail("Ann"), details("Ann"));
     expect(myView(await fresh(), mail("Ann"), Date.now()).booth).toBeNull();
+  });
+
+  it("sends an open pass of an earlier round on to the latest one", async () => {
+    const ann = await finished("Ann");
+    await save(ann.id, 299);
+    const two = await nextRound(ann.id, STAFF);
+    expect(passView(await fresh(), ann.pass_code, Date.now())?.newer_pass).toBe(two.pass_code);
+    expect(passView(await fresh(), two.pass_code, Date.now())?.newer_pass).toBeNull();
   });
 
   it("mentions the round from the second one on", async () => {

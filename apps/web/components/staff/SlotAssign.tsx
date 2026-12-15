@@ -24,13 +24,13 @@ export function SlotAssign({ customer: c, onClose }: { customer: StaffCustomer; 
   const day = days.some(([d]) => d === date) ? date : (days[0]?.[0] ?? "");
   const times = free.filter((s) => s.date === day);
   const [time, setTime] = useState("");
-  const [paid, setPaid] = useState(c.booking?.status === "confirmed");
+  const [paid, setPaid] = useState(Boolean(c.booking?.deposit_paid));
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const chosen = times.some((s) => s.time === time) ? time : "";
   // A deposit that is paid (or on a slip waiting to be checked) was paid for the session they have now.
-  const depositIn = c.booking && (c.booking.status === "confirmed" || c.booking.status === "submitted");
+  const depositIn = c.booking && (c.booking.deposit_paid || c.booking.status === "submitted");
   const moveNote = data && c.booking && depositIn ? sessionMoveNote(data.settings, c.booking.product, product) : "";
   const changeNote = data && c.booking ? sessionChangeNote(data.settings, c.booking.product, product) : "";
 
@@ -128,8 +128,10 @@ export function SlotAssign({ customer: c, onClose }: { customer: StaffCustomer; 
           <label className={full ? "hidden" : "mt-3 flex items-start gap-3 text-sm"}>
             <input type="checkbox" checked={paid} onChange={(e) => setPaid(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--tasa-navy)]" />
             <span>
-              The deposit is already paid — confirm the slot now.
-              <span className="block text-xs text-[var(--tasa-muted)]">Leave unticked to hold the slot for {data?.settings.reject_hold_hours ?? 24} hours while they pay.</span>
+              The deposit is already paid.
+              <span className="block text-xs text-[var(--tasa-muted)]">
+                Either way the slot is theirs at once. Unticked, it is booked with no deposit, like a walk-in: they pay everything at the booth, with no Early Bird.
+              </span>
             </span>
           </label>
         </>
@@ -157,7 +159,7 @@ export function SlotAssign({ customer: c, onClose }: { customer: StaffCustomer; 
               <p>
                 Cancel the booking for {c.booking.day_label} · {c.booking.time_label}
                 {c.booking.product_note ? ` (${c.booking.product_note.toLowerCase()})` : ""}? The slot becomes free for others.
-                {c.booking.status === "confirmed" ? " The deposit is not refunded by this." : ""}
+                {c.booking.deposit_paid ? " The deposit is not refunded by this." : ""}
               </p>
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => void run("cancel")} disabled={Boolean(busy)} className={`${btn.primary} flex-1`}>

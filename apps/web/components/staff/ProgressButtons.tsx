@@ -97,7 +97,7 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
         <div className="mt-2 flex flex-wrap gap-2">
           {canRound && (
             <button type="button" onClick={() => setAsking("round")} disabled={Boolean(busy) || !settled} className={`${btn.navy} flex-1`}>
-              Next round…
+              New session…
             </button>
           )}
           {canReset && (
@@ -109,17 +109,17 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
       )}
       {canRound && !settled && asking === "" && (
         <p className="mt-1 text-xs text-[var(--tasa-muted)]">
-          For another round, first save round {c.round}&rsquo;s order and take the money or approve their slip.
+          For another session, session {c.round} must be paid first: save its order, then approve their slip or take the money.
         </p>
       )}
       {!compact && c.status === "done" && c.has_next_round && (
-        <p className="mt-2 text-xs text-[var(--tasa-muted)]">{name} is already in round {c.round + 1}: that is their newer card.</p>
+        <p className="mt-2 text-xs text-[var(--tasa-muted)]">{name} already has session {c.round + 1}: that is the card under this one.</p>
       )}
       {asking === "reset" && (
         <Notice tone="warn" className="mt-2">
           <p>
-            Put {name} back to <strong>not checked in</strong>? Their check-in, shoot and station are cleared at once. Their queue number,
-            order and payments stay.
+            Put {name} back to <strong>not checked in</strong>? Their check-in, shoot, station, order and cash paid are cleared at once, so
+            this session is paid again. A slip they attached stays, with what it paid. Their queue number stays, and the reset goes in the Log tab.
           </p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => void act("reset")} disabled={Boolean(busy)} className={`${btn.primary} flex-1`}>
@@ -134,12 +134,12 @@ export function ProgressButtons({ customer: c, compact = false, only }: { custom
       {asking === "round" && (
         <Notice tone="warn" className="mt-2">
           <p>
-            Start <strong>round {c.round + 1}</strong> for {name}? They are checked in now with a new queue number, and get a new order at the package
-            price. Round {c.round} stays as it is.
+            Start <strong>session {c.round + 1}</strong> for {name}? They are checked in now with a new queue number and a new order at the
+            package price, paid on its own. Session {c.round} stays as it is.
           </p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => void startNextRound()} disabled={Boolean(busy)} className={`${btn.primary} flex-1`}>
-              {busy === "round" ? "Starting…" : `Yes, start round ${c.round + 1}`}
+              {busy === "round" ? "Starting…" : `Yes, start session ${c.round + 1}`}
             </button>
             <button type="button" onClick={() => setAsking("")} disabled={Boolean(busy)} className={btn.ghost}>
               Not now

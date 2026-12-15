@@ -63,7 +63,7 @@ function StationCard({
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => onOpen("")} className="block max-w-full truncate text-left text-sm font-bold text-[var(--tasa-navy)] underline-offset-2 hover:underline">
             {c.name || "(no name)"}
-            {c.round > 1 ? ` · round ${c.round}` : ""}
+            {c.round > 1 ? ` · session ${c.round}` : ""}
           </button>
           <p className="text-[11px] leading-tight text-[var(--tasa-muted)]">
             {slotText(c, day)}
@@ -167,7 +167,7 @@ function CustomerSheet({
             <div className="min-w-0">
               <h2 className="truncate text-lg font-bold text-[var(--tasa-navy)]">
                 {c.name || "(no name)"}
-                {c.round > 1 ? ` · round ${c.round}` : ""}
+                {c.round > 1 ? ` · session ${c.round}` : ""}
               </h2>
               <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                 <StatusPill status={c.status} />

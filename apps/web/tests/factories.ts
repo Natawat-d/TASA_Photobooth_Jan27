@@ -1,6 +1,9 @@
 import type { Claim, Customer } from "@/lib/types";
 
 export function makeClaim(over: Partial<Claim> = {}): Claim {
+  // A booking that is confirmed or has a slip in was paid for: it has a deposit time, as on the
+  // site. A test that wants a confirmed booking with no deposit says deposit_at: "".
+  const paid = over.status === "confirmed" || over.status === "submitted";
   return {
     row: 2,
     claim_id: "claim-1",
@@ -24,7 +27,7 @@ export function makeClaim(over: Partial<Claim> = {}): Claim {
     reminder_status: "",
     reminder_at: "",
     ref_no: "",
-    deposit_at: "",
+    deposit_at: paid ? (over.claimed_at ?? "2027-01-10T09:55:00+07:00") : "",
     ...over,
   };
 }

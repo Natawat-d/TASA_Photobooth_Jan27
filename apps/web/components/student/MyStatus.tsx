@@ -14,6 +14,7 @@ import { useServerNow } from "../useServerNow";
 import { EarlyBirdNote } from "./EarlyBirdNote";
 import { OrderLines, PaymentDue } from "./OrderMoney";
 import { RefNumber } from "./RefNumber";
+import { Sessions } from "./Sessions";
 import { Steps } from "./Steps";
 
 const POLL_MS = 15_000;
@@ -40,7 +41,9 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   // After the shoot, staff may still save the order, and a slip for it may be waiting.
   const pay = view.payment;
   const moneyOpen = Boolean(pay && (!pay.saved || pay.owed > 0 || pay.slip === "waiting"));
-  const watched = Boolean(status && (WATCHED.has(status) || (status === "done" && moneyOpen)));
+  // A finished session stays watched too: staff may start the next one, and the page then shows it.
+  void moneyOpen;
+  const watched = Boolean(status && (WATCHED.has(status) || status === "done"));
   useEffect(() => {
     if (!watched) return;
     const poll = setInterval(() => {
@@ -51,11 +54,13 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
 
   // The QR code is drawn on the server. When the reference number arrives while this page is
   // open, ask for the page again so that the code carries it.
+  // The same when staff start a new session: it has a pass of its own.
   const refNo = view.booking?.ref_no ?? "";
-  const drawnFor = initial.booking?.ref_no ?? "";
+  const drawKey = `${view.customer?.pass_code ?? ""}|${refNo}`;
+  const drawnFor = `${initial.customer?.pass_code ?? ""}|${initial.booking?.ref_no ?? ""}`;
   useEffect(() => {
-    if (refNo !== drawnFor) router.refresh();
-  }, [refNo, drawnFor, router]);
+    if (drawKey !== drawnFor) router.refresh();
+  }, [drawKey, drawnFor, router]);
 
   const holdUntil = view.booking?.status === "held" ? view.booking.hold_until : "";
 
@@ -92,7 +97,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
       {step <= 4 && <Steps current={step} />}
       <h1 className="flex flex-wrap items-center gap-2 text-2xl font-bold text-[var(--tasa-navy)]">
         Hi {c.name.split(" ")[0]}
-        {c.round > 1 && <span className="rounded-full bg-[var(--tasa-navy)] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">Round {c.round}</span>}
+        {c.round > 1 && <span className="rounded-full bg-[var(--tasa-navy)] px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-white">Session {c.round}</span>}
       </h1>
 
       {error && (
@@ -102,7 +107,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
       )}
 
       <div className="mt-4 space-y-3">
-        <PaymentDue view={view} />
+        <PaymentDue view={view} onChange={setView} />
 
         {status === "registered" && (
           <Card>
@@ -195,7 +200,12 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
             <SlotPanel
               eyebrow={
                 <>
-                  Your slot <span className="rounded-full bg-emerald-500/90 px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-white">✓ Deposited</span>
+                  Your slot{" "}
+                  {b.deposit_paid ? (
+                    <span className="rounded-full bg-emerald-500/90 px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-white">✓ Deposited</span>
+                  ) : (
+                    <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9px] tracking-[0.1em] text-white">Booked by TASA · no deposit</span>
+                  )}
                 </>
               }
               time={slotLine}
@@ -255,6 +265,8 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
           </Notice>
         )}
 
+        <Sessions view={view} onChange={setView} />
+
         <Card>
           <div className="flex items-center justify-between">
             <Eyebrow>Your details</Eyebrow>
@@ -281,7 +293,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
           </dl>
           {view.estimate && (
             <div className="mt-4 border-t border-[var(--tasa-cream-deep)] pt-3">
-              {view.payment?.saved && <Eyebrow className="mb-2">Your order, as saved at the booth</Eyebrow>}
+              {view.payment?.saved && <Eyebrow className="mb-2">{view.rounds.length > 1 ? `Session ${c.round}: your order, as saved at the booth` : "Your order, as saved at the booth"}</Eyebrow>}
               <OrderLines view={view} />
             </div>
           )}

@@ -3,11 +3,11 @@
 
 import { deriveStatus, liveClaimOf, noticeKind, slotStates } from "./booking";
 import { choiceImageUrl } from "./choices";
-import { earlyBirdOf, type EarlyBird } from "./deposit";
+import { depositPaid, earlyBirdOf, type EarlyBird } from "./deposit";
 import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
 import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, shootMinutesLeft, type Product, type ProductInfo } from "./products";
-import { hasLaterRound, latestByEmail } from "./rounds";
+import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf } from "./stations";
 import type { Snapshot } from "./store";
@@ -58,8 +58,10 @@ export type Booking = {
   hold_until: string;
   reject_reason: string;
   slip_id: string;
-  /** The reference number, e.g. "TS-482715". Empty until the deposit is accepted. */
+  /** The reference number, e.g. "TS-482715". Empty until the booking is confirmed. */
   ref_no: string;
+  /** The deposit is paid. False for a slot staff gave without one: then the whole price is paid at the booth. */
+  deposit_paid: boolean;
   /** How the email about the decision this booking shows went. Empty when there is none. */
   email_status: EmailStatus;
   email_at: string;
@@ -96,6 +98,7 @@ function toBooking(claim: Claim | null, settings: Pick<Settings, "outdoor_open">
     reject_reason: claim.reject_reason,
     slip_id: claim.slip_id,
     ref_no: claim.status === "confirmed" ? claim.ref_no : "",
+    deposit_paid: depositPaid(claim),
     email_status,
     email_at: email_status ? (claim.email_at ?? "") : "",
     reminder_status,
@@ -177,7 +180,13 @@ export type MyView = {
   payment: OrderPayment | null;
   /** Where they are while at the booth (checked in or shooting); null otherwise. */
   booth: BoothNow | null;
+  /** Every round of theirs, first to latest, with its money. One entry for someone who came once. */
+  rounds: RoundSummary[];
+  /** Whether they may start another round now: the latest is done and settled. */
+  can_start_round: boolean;
 };
+
+export type RoundSummary = { round: number; status: Status; due: number; paid: number; owed: number; saved: boolean };
 
 /** Where someone is at the booth, for their own page. */
 export type BoothNow = {
@@ -213,7 +222,7 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
   const start = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings), products: productsOnOffer(snap.settings) };
   const c = findByEmail(snap, email);
-  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null };
+  if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null, rounds: [], can_start_round: false };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const product = claim?.product ?? "studio";
   const base = { ...start, product: productInfo(snap.settings, product) };
@@ -237,10 +246,18 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
     status: deriveStatus(c, claim, nowMs),
     booking: forStudent(toBooking(claim, snap.settings)),
     // Once staff save an order at the booth, that order; before, what they asked for.
-    estimate: computeBalance(pricesFor(snap.settings, product), savedOrder(snap.settings, c, product), claim?.status === "confirmed"),
+    estimate: computeBalance(pricesFor(snap.settings, product), savedOrder(snap.settings, c, product), depositPaid(claim)),
     early_bird: earlyBirdOf(snap.settings, claim, nowMs),
     payment: orderPaymentOf(c),
     booth: boothNow(snap, c, deriveStatus(c, claim, nowMs), product, nowMs),
+    rounds: snap.customers
+      .filter((x) => firstRoundId(x) === firstRoundId(c))
+      .sort((a, b) => a.round - b.round)
+      .map((x) => {
+        const money = orderPaymentOf(x);
+        return { round: x.round, status: deriveStatus(x, liveClaimOf(snap.claims, x.id, nowMs), nowMs), due: money.due, paid: money.paid, owed: money.owed, saved: money.saved };
+      }),
+    can_start_round: Boolean(c.done_at) && !c.cancelled_at && Boolean(c.order_saved_at) && owedOf(c) === 0 && c.pay_status !== "waiting",
   };
 }
 
@@ -313,6 +330,8 @@ export type PassView = {
   order_slip: OrderSlipStatus;
   /** Which visit this pass is for: 1, or 2 and up when they came again. */
   round: number;
+  /** The pass of their latest round, when this one is an earlier round; null otherwise. */
+  newer_pass: string | null;
   /** About how many minutes of their shoot are left, while they are at the camera. */
   minutes_left: number | null;
 };
@@ -347,6 +366,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     owed: owedOf(c),
     order_slip: c.pay_status,
     round: c.round,
+    newer_pass: hasLaterRound(snap.customers, c) ? (latestByEmail(snap.customers, c.email)?.pass_code ?? null) : null,
     minutes_left: status === "shooting" ? shootMinutesLeft(snap.settings, claim?.product ?? "studio", c.started_at, nowMs) : null,
   };
 }
@@ -424,7 +444,7 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     early_bird: earlyBirdOf(snap.settings, claim, nowMs).state === "yes",
     has_next_round: hasLaterRound(snap.customers, c),
     order,
-    balance: computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, claim?.status === "confirmed"),
+    balance: computeBalance(pricesFor(snap.settings, claim?.product ?? "studio"), order, depositPaid(claim)),
   };
 }
 
