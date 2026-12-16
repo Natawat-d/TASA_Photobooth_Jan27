@@ -13,7 +13,7 @@ import { useStaff } from "./StaffData";
 
 const ROWS = [
   ["all_prints", "All prints", "Every printed photo they take home"],
-  ["free_prints", "Free prints", "How many of those are included in the package"],
+  ["free_prints", "Free prints", "How many of those are free: Early Bird only (2)"],
   ["luxury_frames", "Luxury frames", ""],
   ["minimal_frames", "Minimal frames", ""],
   ["extra_time", "Extra time", "Units of extra shooting time"],

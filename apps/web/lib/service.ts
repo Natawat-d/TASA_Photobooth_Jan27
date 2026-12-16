@@ -4,7 +4,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { deriveStatus, isLive, liveClaimOf, noticeKind, sameSlot, winnerFor, type SlotKey } from "./booking";
 import { MAX_BAGS, bagRef, bagStage, bagTotal, isOpenBag } from "./bags";
 import { KIND_LABEL, MAX_CHOICES, MAX_PICKS, parseChoiceImage } from "./choices";
-import { REF_MAX, REF_MIN, depositPaid, newRefNo } from "./deposit";
+import { REF_MAX, REF_MIN, depositPaid, earlyBirdOf, newRefNo } from "./deposit";
 import { owedOf } from "./orderPay";
 import { STOCK_ITEMS, saleTotal, testDaysOf, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
@@ -555,7 +555,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
   if (checksIn && !c.order_saved_at) {
     const claim = liveClaimOf(snap.claims, c.id, Date.now());
     const product = sessionProduct(c, claim);
-    const order = savedOrder(snap.settings, c, product);
+    const order = savedOrder(snap.settings, c, product, earlyBirdOf(snap.settings, claim, Date.now()).state === "yes");
     patch = {
       ...patch,
       order_saved_at: now,
@@ -573,7 +573,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
   // staff already put in, and pressing Done again changes nothing.
   if (action === "done" && !c.done_at && c.started_at) {
     const claim = liveClaimOf(snap.claims, c.id, Date.now());
-    const order = savedOrder(snap.settings, c, product);
+    const order = savedOrder(snap.settings, c, product, earlyBirdOf(snap.settings, claim, Date.now()).state === "yes");
     const units = extraTimeUnits(snap.settings, product, c.started_at, Date.parse(now));
     if (units > order.extra_time) {
       patch = {
@@ -1111,7 +1111,7 @@ export async function addSaleToBill(
   }
   const claim = liveClaimOf(snap.claims, c.id, Date.now());
   const product = sessionProduct(c, claim);
-  const before = savedOrder(snap.settings, c, product);
+  const before = savedOrder(snap.settings, c, product, earlyBirdOf(snap.settings, claim, Date.now()).state === "yes");
   const order = {
     ...before,
     minimal_frames: before.minimal_frames + items.minimal_frames,

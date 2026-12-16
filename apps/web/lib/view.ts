@@ -295,7 +295,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
     status: deriveStatus(c, claim, nowMs),
     booking: forStudent(toBooking(claim, snap.settings)),
     // Once staff save an order at the booth, that order; before, what they asked for.
-    estimate: computeBalance(pricesFor(snap.settings, product), savedOrder(snap.settings, c, product), depositPaid(claim)),
+    estimate: computeBalance(pricesFor(snap.settings, product), savedOrder(snap.settings, c, product, earlyBirdOf(snap.settings, claim, nowMs).state === "yes"), depositPaid(claim)),
     early_bird: earlyBirdOf(snap.settings, claim, nowMs),
     payment: orderPaymentOf(c),
     booth: boothNow(snap, c, deriveStatus(c, claim, nowMs), product, nowMs),
@@ -491,13 +491,17 @@ export type StaffView = {
 /** A bag drop-off on the staff Bags tab. */
 export type StaffBag = Omit<Bag, "row"> & { stage: BagStage; test: boolean };
 
-/** The order before anything is saved at the booth: what they asked for, with the prints their session includes. */
-function startingOrder(settings: Settings, c: Customer, product: Product): Order {
-  return defaultOrder({ included_prints: includedPrintsFor(settings, product) }, c);
+/**
+ * The order before anything is saved at the booth: what they asked for, with the free prints:
+ * an Early Bird's (the `early_bird_prints` setting), or else the prints their session includes.
+ */
+function startingOrder(settings: Settings, c: Customer, product: Product, earlyBird: boolean): Order {
+  const free = earlyBird ? settings.early_bird_prints : includedPrintsFor(settings, product);
+  return defaultOrder({ included_prints: free }, c);
 }
 
-export function savedOrder(settings: Settings, c: Customer, product: Product = "studio"): Order {
-  if (!c.order_saved_at) return startingOrder(settings, c, product);
+export function savedOrder(settings: Settings, c: Customer, product: Product = "studio", earlyBird = false): Order {
+  if (!c.order_saved_at) return startingOrder(settings, c, product, earlyBird);
   return {
     all_prints: c.o_all_prints,
     free_prints: c.o_free_prints,
@@ -510,7 +514,8 @@ export function savedOrder(settings: Settings, c: Customer, product: Product = "
 
 export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: Station[] = liveStations(snap.stations)): StaffCustomer {
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
-  const order = savedOrder(snap.settings, c, sessionProduct(c, claim));
+  const earlyBird = earlyBirdOf(snap.settings, claim, nowMs).state === "yes";
+  const order = savedOrder(snap.settings, c, sessionProduct(c, claim), earlyBird);
   const { row: _row, ...fields } = c;
   const status = deriveStatus(c, claim, nowMs);
   return {
@@ -518,7 +523,7 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     ...boothFacts(snap, c, status, live),
     status,
     booking: toBooking(claim, snap.settings),
-    early_bird: earlyBirdOf(snap.settings, claim, nowMs).state === "yes",
+    early_bird: earlyBird,
     has_next_round: hasLaterRound(snap.customers, c),
     order,
     balance: computeBalance(pricesFor(snap.settings, sessionProduct(c, claim)), order, depositPaid(claim)),

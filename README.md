@@ -74,14 +74,15 @@ before opening registration:
 | `deposit_amount` | Deposit paid when booking a studio slot (100). It counts toward the price. |
 | `outdoor_open` | `yes` or `no` (`no`). `yes` lets students book the outdoor session: the slots whose `product` is `outdoor`. |
 | `outdoor_price`, `outdoor_deposit`, `outdoor_description` | The outdoor session's price (299), its deposit (100) and what it includes. Set them before you open it. |
-| `outdoor_included_prints` | Printed photos the outdoor session includes (0). An order for an outdoor customer starts with this many free prints; `included_prints` (1) is the studio's. |
+| `outdoor_included_prints` | Printed photos the outdoor session includes (0). An order for an outdoor customer starts with this many free prints; `included_prints` (0 since 16 Dec 2026; was 1) is the studio's. An Early Bird gets `early_bird_prints` instead. |
 | `price_minimal_frame`, `price_luxury_frame`, `price_extra_print` | Add-on prices. |
 | `price_extra_time`, `price_external_print` | Booth-day extras. A price is 0 until you set it. |
 | `promptpay_account_name` | The account name students should see after scanning the QR. |
 | `promptpay_qr_image` | Address of the PromptPay QR picture. Blank hides the QR. |
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `early_bird_cutoff` | Deposits sent up to this time get the Early Bird offer, once staff accept the slip. Registering alone does not count. Blank turns it off. |
-| `early_bird_offer` | What Early Bird customers get (`1 free printed photo`). Students see it with the last moment to pay. Blank hides the note. |
+| `early_bird_offer` | What Early Bird customers get, in words (`2 free printed photos`). Students see it with the last moment to pay. Blank hides the note. |
+| `early_bird_prints` | Free 6x4 prints an Early Bird gets (2), put in the order at check-in in place of `included_prints`. |
 | `drive_parent_folder_id` | The Google Drive folder of photos, shared with the service account as **Editor**: at check-in the site makes `[queue number]-[name]` in its day folder for each session. |
 | `reminder_minutes` | A reminder email goes out about this many minutes before a confirmed slot (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | Length of one studio shoot (10) and one outdoor shoot (20) in minutes. **Booth day** counts down from it. |
@@ -240,7 +241,7 @@ Paying brings two things:
   code, which opens `/staff?ref=TS-…`. It is not a secret: check the name as well.
 - **Early Bird**, when the deposit was sent by `early_bird_cutoff`. The site goes by the
   moment the slip arrived (`deposit_at` in **Bookings**), not by when staff checked it. After
-  a rejected slip, the new slip's time counts. Staff add the free print to the order by hand.
+  a rejected slip, the new slip's time counts. At check-in an Early Bird's order starts with `early_bird_prints` (2) free prints; everyone else's with the session's `included_prints` (0 on the real sheet since 16 Dec 2026).
 
 **The rest of the order.** Before the booth, a student's booking page shows an estimate from
 the add-ons they asked for. Once staff press **Save order** in **Order & payment**, the page

@@ -191,7 +191,7 @@ describe("Early Bird", () => {
 
   it("tells people the offer and the last moment to pay", async () => {
     await signUp("Ann");
-    expect((await theySee("Ann")).early_bird).toEqual({ state: "open", until: "10 Jan, 11:59 PM", offer: "1 free printed photo" });
+    expect((await theySee("Ann")).early_bird).toEqual({ state: "open", until: "10 Jan, 11:59 PM", offer: "2 free printed photos" });
   });
 });
 

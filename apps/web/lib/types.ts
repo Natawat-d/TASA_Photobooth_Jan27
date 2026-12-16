@@ -227,6 +227,8 @@ export type Settings = {
   promptpay_qr_image: string;
   early_bird_cutoff: string;
   early_bird_offer: string;
+  /** Free prints an Early Bird gets, in place of the session's included prints. */
+  early_bird_prints: number;
   /** Rehearsal days, comma-separated dates: left out of the Sales tab. */
   test_days: string;
   /** Bag drop-off: whether customers can ask for it, the price of one bag, and the note they agree to. */

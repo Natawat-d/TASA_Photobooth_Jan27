@@ -705,8 +705,9 @@ email, as when you approve a slip.
 
 ### Early Bird
 
-**★ Early Bird** marks the people who get the offer on the poster: 1 free printed photo. The site
-gives the mark by itself when both are true:
+**★ Early Bird** marks the people who get free printed photos: **2 free 6x4 prints** (the
+organiser's rule since 16 December 2026; nobody else gets a free print). The site gives the mark
+by itself when both are true:
 
 - the deposit was sent by the time in `early_bird_cutoff` (at hand-over: the end of 15 December
   2026). What counts is when the student sent the slip, not when you approved it. When staff
@@ -714,8 +715,9 @@ gives the mark by itself when both are true:
 - the deposit is approved.
 
 Someone who only registered does not have it. The site tells students this on the home page, on
-the pay page and on their booking page. The free print is not added by itself: see
-[Take the balance](#take-the-balance).
+the pay page and on their booking page. The free prints go in their order by themselves when they
+check in: **All prints** and **Free prints** start at 2 (plus any extra prints they asked for), so
+those 2 are not charged. The number is the `early_bird_prints` setting.
 
 ### When an email was not sent
 
@@ -1146,11 +1148,9 @@ asked for when registering, less a deposit that was paid. Their phone and their 
    The form starts from the order as it stands.
 2. Correct the numbers with **−** and **+**:
    - **All prints**: every printed photo they take home. For more prints, raise this number.
-   - **Free prints**: how many of those the session includes: 1 for the studio session,
-     0 for the outdoor session. Leave it as it is, except for a free print the team
-     promised: people with the **★ Early Bird** mark, who sent their deposit by the end of
-     15 December, get one free printed photo. For them, add 1 to **All prints** and 1 to
-     **Free prints**, so that print is not charged.
+   - **Free prints**: only people with the **★ Early Bird** mark get free prints: 2. Their
+     order starts with 2 free prints by itself at check-in. Everyone else starts with 0, so
+     every print they take is charged. Leave it as it is.
    - The site charges each print above the free ones as an extra print.
    - **Luxury frames** and **Minimal frames**.
    - **Extra time** (each **+** is one unit of extra shooting time; a shoot that ran over
@@ -1576,7 +1576,8 @@ only the `value` column.
 | `drive_parent_folder_id` | The main photos folder, shared with the site as Editor ([Photos folder](#photos-folder)). Blank: no folders are made at check-in. |
 | `early_bird_cutoff` | Optional: deposits sent up to this time get **★ Early Bird** once they are approved ([Early Bird](#early-bird)). Empty: no Early Bird. |
 | `test_days` | Rehearsal days, like `2026-12-15` (several: a comma between). Everything done on them is left out of the **Sales** tab: orders checked in, quick sales, deposits for their slots, money taken. At hand-over: `2026-12-15`. |
-| `early_bird_offer` | What Early Bird people get, in a few words: `1 free printed photo`. Students see it in the sentence "pay your deposit by … and get …". Empty: the site does not mention the offer. |
+| `early_bird_offer` | What Early Bird people get, in a few words: `2 free printed photos`. Students see it in the sentence "pay your deposit by … and get …". Empty: the site does not mention the offer. |
+| `early_bird_prints` | How many free 6x4 prints an Early Bird gets (2). Their order starts with these at check-in, in place of `included_prints`. |
 | `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
 | `shoot_minutes`, `outdoor_shoot_minutes` | How many minutes one studio shoot (10) and one outdoor shoot (20) last. **Booth day** counts down from it. |
 | `extra_time_minutes` | A shoot that runs over gets 1 **Extra time** for every started block of this many minutes over (5), added at **Done**. 0: never added by itself. |
@@ -1587,7 +1588,9 @@ only the `value` column.
 | `bag_disclaimer` | The note customers tick before they leave bags, shown on their page and on the **Bags** tab: "TASA is not responsible for any damage to or loss of items left at the bag drop-off." |
 
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
-give an unpaid slot), `late_minutes` (10), `included_prints` (1) and the `email_…` texts. In
+give an unpaid slot), `late_minutes` (10), `included_prints` (0 since 16 December 2026: free prints for people
+who are not Early Bird), `early_bird_prints` (2: free prints for an Early Bird) and the
+`email_…` texts. In
 the email texts, keep the words in `{braces}` and `[GG drive link]`: the site fills them in.
 `{product}` becomes "Studio session" or "Outdoor session", and `{ref}` the reference number: keep
 `{ref}` in the confirmation and the reminder. There are four emails: confirmation
@@ -1808,9 +1811,9 @@ The site does not decide these. Agree on them and tell every staff member:
   studio crew. The Slots tab offers both sessions at the same times. If one crew does both,
   delete the outdoor rows or the studio rows that clash.
 - **Early bird:** the poster says "register" on 14 or 15 December; the site gives it for a
-  deposit sent by the end of 15 December, and says so to students. Agree on what the free
-  printed photo means for each session, and that staff add it by hand in **Order & payment**
-  ([Take the balance](#take-the-balance)).
+  deposit sent by the end of 15 December, and says so to students. On 16 December 2026 the
+  organiser set the rule: an Early Bird gets 2 free prints, added by the site at check-in;
+  nobody else gets a free print. The poster still says the package includes 1 printed photo.
 - **Stations:** which stations the booth has, in which order, and who stands at each.
 - **Props and poses:** what you offer, and who brings the props. If you offer none, remove
   the Props & pose station.
@@ -1838,8 +1841,9 @@ The site does not decide these. Agree on them and tell every staff member:
   studio deposit: the poster gives no outdoor deposit, so check it with the team.
   `outdoor_included_prints` is 0.
 - `early_bird_cutoff` is the end of 15 December 2026: the poster's early-bird days are 14
-  and 15 December. `early_bird_offer` is `1 free printed photo`, as on the
-  poster. `price_external_print` is 50, as on the poster. `price_extra_time` is 100 (set by
+  and 15 December. `early_bird_offer` is `2 free printed photos` and `early_bird_prints`
+  is 2; `included_prints` is 0 (the organiser's rule from 16 December: free prints for Early
+  Bird only). `price_external_print` is 50, as on the poster. `price_extra_time` is 100 (set by
   the organiser on 15 December; the poster gives no price).
 - `contact` is empty.
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and
