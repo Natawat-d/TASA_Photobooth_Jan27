@@ -84,12 +84,20 @@ export function amountToBook(
   claim: Pick<Claim, "product" | "date">,
   customer: Pick<Customer, "minimal_frames" | "luxury_frames" | "extra_prints"> | null,
 ): number {
-  const info = productInfo(settings, claim.product);
-  if (!isFullPriceDay(settings, claim.date)) return info.deposit;
+  if (!isFullPriceDay(settings, claim.date)) return productInfo(settings, claim.product).deposit;
+  return wholePrice(settings, claim.product, customer);
+}
+
+/** The session's price plus the add-ons asked for when registering. */
+export function wholePrice(
+  settings: AmountSettings,
+  product: Product,
+  customer: Pick<Customer, "minimal_frames" | "luxury_frames" | "extra_prints"> | null,
+): number {
   const asked = customer
     ? customer.minimal_frames * settings.price_minimal_frame + customer.luxury_frames * settings.price_luxury_frame + customer.extra_prints * settings.price_extra_print
     : 0;
-  return info.price + asked;
+  return productInfo(settings, product).price + asked;
 }
 
 /** What a booking counts as paid once its deposit is in: the amount kept on it, or the deposit setting for one from before. */

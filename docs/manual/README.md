@@ -410,8 +410,18 @@ Do this before the time on the page runs out, or the slot goes back to everyone.
 - While your slot is held and you have not sent a slip, your booking page has **Change slot**
   and **Give up slot**. Picking another slot gives up the first one, also when the new slot
   is in the other session.
-- After you sent a slip, contact TASA to change your slot or your session.
-- After your slot is confirmed you cannot change it yourself. Contact TASA.
+- **Switch between studio and outdoor.** While both sessions are on offer, your booking page
+  has **Switch to the outdoor session** (or **…studio session**), also after you sent a slip
+  or your slot is confirmed, until you are checked in. It keeps your day and time, what you
+  paid, your reference number and Early Bird; press **Yes, switch to …** to confirm. The new
+  session's price counts, and the rest is paid at the booth. If the other session is booked
+  at that time, or you paid more than the other session costs, the page asks you to contact
+  TASA.
+
+  <img src="img/s25-switch-session.png" alt="The switch box: Move your booking to the outdoor session, same day and time, with the buttons Yes, switch to outdoor and Keep studio" width="300">
+
+- After you sent a slip, contact TASA to change your slot (another time).
+- After your slot is confirmed you cannot change its time yourself. Contact TASA.
 - To change your details, press **Edit** next to **Your details**, then **Save my details**.
 
 ### If the site shows a message
@@ -1745,7 +1755,7 @@ In the **Slots** tab, one row is one slot: `date` typed like `2026-12-16`, `time
 - **How long a slot is.** The site does not set a length: a slot is a row, and the next row
   is the next slot. The slots at hand-over are 20 minutes apart, from 08:30 to 11:30 and
   from 13:00 to 17:00: 23 a day for each session. For another length, type other times.
-  On 16 December 2026, 07:30 and 08:00 were added on 17 December for both sessions.
+  On 16 December 2026, 07:30, 08:00, 12:00 and 12:30 were added on 17 December for both sessions.
   Staff see the slots of a day in time order, wherever the row is in the tab.
 - **Two sessions at the same time.** The same day and time can be in the tab twice, once
   with `studio` and once with `outdoor`. These are two slots, so two people can book that
@@ -1802,7 +1812,8 @@ What the two sessions share, and what they do not:
   and give that walk-in the second slot.
 - **Different deposits.** When the two deposits are not the same, the site shows both, and
   each slip card says which amount it should show. A student who has already sent a slip
-  cannot change to the session with the other deposit; staff can move them
+  can still press **Switch to …** on their page (same time): the slip card keeps the amount
+  of their slip, and the rest is paid at the booth. For another time, staff move them
   ([Change or cancel a slot](#change-or-cancel-a-slot)).
 - **Not offering the outdoor session at all:** leave `outdoor_open` at `no`. If you also
   delete the outdoor rows from the Slots tab, the **Outdoor** button on **Schedule** and

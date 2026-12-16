@@ -308,6 +308,12 @@ column `deposit_amount` when the slip is sent or the payment recorded (`bookingA
 `lib/service.ts`), moves with the booking, and is what the balance takes off. Blank
 `deposit_amount` means the session's deposit, so bookings made before the column existed count
 150. Staff see a day's slots in time order (`slots` sorted by date and time).
+**Switch session** (`PATCH /api/book`, `switchSession` in `lib/service.ts`): the customer moves
+their own booking (held, slip sent or confirmed; not after check-in) to the other session at the
+same day and time. It runs `bookSlot` with `keep`, so the booking keeps its status, slip, paid
+amount, reference, hold end and email/reminder marks. Refused (409) when the other session is
+taken then (`taken`), the slot has started or the session is not on offer (`closed`), or what was
+paid is more than the other session's price plus add-ons (`overpaid`). Logged as `session_change`.
 
 **Downloads (CSV).** `GET /api/staff/export/<kind>` (staff only) returns one kind of record as a
 CSV file for Excel: `orders` (one line per Customers row, with prints, `due`, paid and `owed`),

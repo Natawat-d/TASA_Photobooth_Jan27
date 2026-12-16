@@ -17,6 +17,7 @@ import { OrderLines, PaymentDue } from "./OrderMoney";
 import { RefNumber } from "./RefNumber";
 import { Sessions } from "./Sessions";
 import { Steps } from "./Steps";
+import { SwitchSession } from "./SwitchSession";
 
 /** How often the page asks for news while it is on screen: staff actions show within seconds. */
 const POLL_MS = 5_000;
@@ -231,6 +232,10 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
               </Link>
             </Card>
           </>
+        )}
+
+        {b && !view.booth && (status === "slot_held" || status === "slip_submitted" || status === "confirmed") && (
+          <SwitchSession view={view} onChange={setView} />
         )}
 
         {view.booth && (

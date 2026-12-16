@@ -10,7 +10,7 @@ import { STOCK_ITEMS, saleTotal, testDaysOf, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { frameLimits, savedOrder } from "./view";
 import { computeBalance } from "./pricing";
-import { amountToBook, extraTimeUnits, paidAmountOf, pricesFor, productInfo, sessionProduct, type Product } from "./products";
+import { amountToBook, extraTimeUnits, paidAmountOf, pricesFor, productInfo, sessionProduct, wholePrice, type Product } from "./products";
 import { MAX_SLIP_BYTES, parseJpegUpload, parseSlipUpload } from "./slips";
 import { customerFolderName, findCustomerFolder, folderLink, makeCustomerFolder } from "./drive";
 import {
@@ -206,7 +206,9 @@ export async function bookSlot(
   date: string,
   time: string,
   actor: string,
-  opts: { staff?: boolean; confirm?: boolean; product?: Product } = {},
+  /** `keep`: the customer moving their own booking to the other session at the same time
+   *  (`switchSession`): allowed when confirmed, and the booking keeps its hold, emails and reminder. */
+  opts: { staff?: boolean; confirm?: boolean; product?: Product; keep?: boolean } = {},
 ): Promise<BookResult> {
   const nowMs = Date.now();
   const wanted: SlotKey = { product: opts.product ?? "studio", date, time };
@@ -263,11 +265,12 @@ export async function bookSlot(
     }
     return { ok: true, claim: existing };
   }
-  if (existing?.status === "confirmed" && !opts.staff) return { ok: false, reason: "locked" };
+  if (existing?.status === "confirmed" && !opts.staff && !opts.keep) return { ok: false, reason: "locked" };
   // A slip pays one session's deposit. A student who has sent one changes session only when the
   // other session's deposit is the same; otherwise staff move them and settle the difference.
   if (
     !opts.staff &&
+    !opts.keep &&
     existing?.status === "submitted" &&
     existing.product !== wanted.product &&
     productInfo(snap.settings, existing.product).deposit !== productInfo(snap.settings, wanted.product).deposit
@@ -302,17 +305,17 @@ export async function bookSlot(
       time,
       status,
       claimed_at: now,
-      hold_until: status === "held" ? addMinutesIso(now, holdMinutes) : "",
+      hold_until: status === "held" ? (opts.keep && existing?.hold_until ? existing.hold_until : addMinutesIso(now, holdMinutes)) : "",
       slip_id: existing?.slip_id ?? "",
       reject_reason: "",
       decided_by: opts.confirm ? actor : (existing?.decided_by ?? ""),
       decided_at: opts.confirm ? now : (existing?.decided_at ?? ""),
       created_by: actor,
       updated_at: now,
-      email_status: "",
-      email_at: "",
-      reminder_status: "",
-      reminder_at: "",
+      email_status: (opts.keep && existing?.email_status) || "",
+      email_at: (opts.keep && existing?.email_at) || "",
+      reminder_status: (opts.keep && existing?.reminder_status) || "",
+      reminder_at: (opts.keep && existing?.reminder_at) || "",
       ref_no: status === "confirmed" ? refFor(snap, existing) : "",
       // A deposit counts only when it was paid: a held slot's rejected or unsent slip does not.
       deposit_at: opts.confirm ? existing?.deposit_at || now : existing && depositPaid(existing) ? existing.deposit_at : existing?.status === "submitted" ? existing.deposit_at : "",
@@ -341,6 +344,38 @@ export async function bookSlot(
     await patchClaim(old.claim_id, { status: "released" }, after);
   }
   return { ok: true, claim: mine };
+}
+
+export type SwitchResult = BookResult | { ok: false; reason: "no_booking" | "checked_in" | "overpaid" };
+
+/**
+ * The customer moves their own booking to the other session (studio <-> outdoor) at the same day
+ * and time: held, slip sent or confirmed, before check-in. It keeps what was paid, the slip, the
+ * reference number and a held slot's time left. Refused when the other session is taken then,
+ * when the slot has started, or when they paid more than the other session costs (staff refund).
+ */
+export async function switchSession(customerId: string, actor: string): Promise<SwitchResult> {
+  const snap = await loadSnapshot({ fresh: true });
+  const customer = findCustomer(snap, customerId);
+  const existing = liveClaimOf(snap.claims, customerId, Date.now());
+  if (!existing || !["held", "submitted", "confirmed"].includes(existing.status)) return { ok: false, reason: "no_booking" };
+  if (customer.arrived_at || customer.cancelled_at) return { ok: false, reason: "checked_in" };
+  const to: Product = existing.product === "outdoor" ? "studio" : "outdoor";
+  if ((depositPaid(existing) || existing.status === "submitted") && Number(bookingAmount(snap.settings, existing, customer)) > wholePrice(snap.settings, to, customer)) {
+    return { ok: false, reason: "overpaid" };
+  }
+  const result = await bookSlot(customerId, existing.date, existing.time, actor, { product: to, keep: true });
+  if (result.ok) {
+    await appendLog({
+      actor,
+      customer_id: customer.id,
+      name: customer.name,
+      round: customer.round,
+      action: "session_change",
+      before: `${existing.product} -> ${to}, ${existing.date} ${existing.time}, by the customer`,
+    });
+  }
+  return result;
 }
 
 /**
