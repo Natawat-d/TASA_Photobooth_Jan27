@@ -36,8 +36,9 @@ export function StaffNav() {
   return (
     <div className="border-b border-[var(--tasa-cream-deep)] bg-white/80 backdrop-blur">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-2 px-3 min-[430px]:px-4">
-        {/* Rows of three on a phone, so no tab is hidden off the edge; one row from a tablet up. */}
-        <nav aria-label="Staff views" className="grid min-w-0 flex-1 grid-cols-3 sm:flex sm:flex-none sm:gap-1">
+        {/* Rows of three on a phone, so no tab is hidden off the edge; one row from a tablet up,
+            which scrolls sideways on its own when a narrow tablet cannot fit every tab. */}
+        <nav aria-label="Staff views" className="grid min-w-0 flex-1 grid-cols-3 sm:flex sm:gap-1 sm:overflow-x-auto">
           {TABS.map((tab) => {
             const active = tab.href === "/staff" ? path === "/staff" : path.startsWith(tab.href);
             return (

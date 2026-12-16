@@ -503,10 +503,10 @@ Do this often: a student gets the pass only after you approve.
      the site gives.)
 
    (The practice slips in the pictures are made-up copies, so they share one reference, and
-   all show 150 ฿. In the picture, Fah's outdoor slip should show 200 ฿ and does not: a real
+   all show 150 ฿. In the picture, Ploy's outdoor slip should show 200 ฿ and does not: a real
    slip like that is rejected.)
 
-   <img src="img/t02-slips.png" alt="The Slips to check page: the two deposit amounts and the account name at the top, and one card per slip with the slot, the line Payment slip, should show 150 baht or 200 baht, the picture and the Approve and Reject buttons; one card has the Outdoor mark" width="760">
+   <img src="img/t02-slips.png" alt="The Slips to check page: the two deposit amounts and the account name at the top; a slip for a bag drop-off with the Bag drop-off mark, 3 bags, 150 baht; then the deposit slips, two marked Studio (indoor) and one marked Outdoor, each with the slot, the line Deposit slip, should show 150 baht or 200 baht, the picture and the Approve and Reject buttons" width="760">
 
 3. If everything is right, press **✓ Approve**.
 
