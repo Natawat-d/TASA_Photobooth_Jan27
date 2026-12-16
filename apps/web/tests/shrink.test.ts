@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataUrlBytes, fitWithin } from "@/lib/shrink";
+import { dataUrlBytes, fitWithin, smallestJpeg } from "@/lib/shrink";
 import { countdown } from "@/lib/time";
 
 describe("fitWithin", () => {
@@ -22,6 +22,35 @@ describe("dataUrlBytes", () => {
     const bytes = Buffer.alloc(1000, 7);
     expect(dataUrlBytes(`data:image/jpeg;base64,${bytes.toString("base64")}`)).toBe(1000);
     expect(dataUrlBytes(`data:image/jpeg;base64,${Buffer.alloc(1001, 7).toString("base64")}`)).toBe(1001);
+  });
+});
+
+describe("smallestJpeg", () => {
+  const jpeg = (bytes: number) => `data:image/jpeg;base64,${Buffer.alloc(bytes, 7).toString("base64")}`;
+  const SIDES = [800, 640, 480, 360];
+
+  it("keeps the first try that is small enough, lowering the quality before the size", () => {
+    const tried: string[] = [];
+    const out = smallestJpeg((side, q) => (tried.push(`${side}@${q}`), jpeg(q <= 0.5 ? 100_000 : 400_000)), SIDES, 280_000);
+    expect(out).toEqual({ ok: true, dataUrl: jpeg(100_000) });
+    expect(tried).toEqual(["800@0.72", "800@0.6", "800@0.5"]);
+  });
+
+  it("says the phone made no JPEG when the browser returns an empty picture, not that it is too detailed", () => {
+    const tried: number[] = [];
+    expect(smallestJpeg((side) => (tried.push(side), "data:,"), SIDES, 280_000)).toEqual({ ok: false, reason: "no_jpeg" });
+    expect(smallestJpeg(() => null, SIDES, 280_000)).toEqual({ ok: false, reason: "no_jpeg" });
+    expect(smallestJpeg(() => "data:image/png;base64,AAAA", SIDES, 280_000)).toEqual({ ok: false, reason: "no_jpeg" });
+    expect([...new Set(tried)]).toEqual(SIDES); // every size was tried, the smaller ones need less memory
+  });
+
+  it("uses a smaller size when the phone cannot make the bigger one", () => {
+    const out = smallestJpeg((side) => (side > 480 ? "data:," : jpeg(50_000)), SIDES, 280_000);
+    expect(out).toEqual({ ok: true, dataUrl: jpeg(50_000) });
+  });
+
+  it("says too detailed only when real JPEGs stay over the limit at every size", () => {
+    expect(smallestJpeg(() => jpeg(300_000), SIDES, 280_000)).toEqual({ ok: false, reason: "too_big" });
   });
 });
 
