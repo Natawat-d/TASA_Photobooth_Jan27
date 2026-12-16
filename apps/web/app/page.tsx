@@ -7,7 +7,7 @@ import { earlyBirdOf } from "@/lib/deposit";
 import { baht } from "@/lib/labels";
 import { depositWords, productsOnOffer } from "@/lib/products";
 import { getViewer, pageSnapshot } from "@/lib/session";
-import { myView, publicSettings } from "@/lib/view";
+import { myView, onlyFullPriceAhead, publicSettings } from "@/lib/view";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +20,15 @@ export default async function Home() {
   const early = viewer && !viewer.staffLogin ? myView(snap, viewer.email, now).early_bird : earlyBirdOf(settings, null, now);
   const s = publicSettings(settings);
   const products = productsOnOffer(settings);
+  // When every day left costs the full price to book, nothing on this page talks of a deposit.
+  const full = onlyFullPriceAhead(snap, now);
   const steps = [
     ["Sign in and register", "Use your Google account, then tell us where to send your photos."],
     ["Pick a time slot", products.length > 1 ? "Choose the studio or the outdoor session, then any free time on the booth days." : "Choose any free time on the booth days."],
-    [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes. The deposit keeps your time slot.`],
-    ["Get your reference number", "We check your slip, then email you the number. At the booth, tell the staff the number or show your QR code, and pay the rest there."],
+    full
+      ? ["Pay the full price to book", `Pay the session price and the add-ons you asked for by PromptPay, and upload your slip within ${s.hold_minutes} minutes. Paying keeps your time slot.`]
+      : [`Pay the ${depositWords(products)} deposit`, `Scan the PromptPay QR and upload your slip within ${s.hold_minutes} minutes. The deposit keeps your time slot.`],
+    ["Get your reference number", `We check your slip, then email you the number. At the booth, tell the staff the number or show your QR code${full ? "." : ", and pay the rest there."}`],
   ];
   const action = {
     href: viewer?.staffLogin ? "/staff" : viewer ? "/me" : "/signin",
@@ -44,7 +48,7 @@ export default async function Home() {
             Studio
           </h1>
           <p className="mx-auto mt-3 max-w-md text-[15px] text-[var(--tasa-muted)]">
-            Book your slot, pay a small deposit, and walk in at your time. No queueing.
+            {full ? "Book your slot, pay for it, and walk in at your time. No queueing." : "Book your slot, pay a small deposit, and walk in at your time. No queueing."}
           </p>
         </div>
 
@@ -107,7 +111,7 @@ export default async function Home() {
             ))}
           </ol>
           <p className="mt-4 border-t border-[var(--tasa-cream-deep)] pt-3 text-xs text-[var(--tasa-muted)]">
-            The deposit counts toward the package price. If you arrive more than {s.late_minutes} minutes late, your slot may be given to
+            {full ? "At the booth you pay only for anything you add." : "The deposit counts toward the package price."} If you arrive more than {s.late_minutes} minutes late, your slot may be given to
             someone else.
           </p>
         </Card>

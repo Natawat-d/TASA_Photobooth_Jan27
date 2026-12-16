@@ -122,8 +122,11 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
             {s.registration_open ? (
               <>
                 <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-                  Registering does not keep a time slot. Pick one and pay the {depositWords(view.products.length ? view.products : [view.product])} deposit to keep it
-                  {view.full_price_days.length > 0 ? ` (on ${view.full_price_days.join(" or ")}: the full price, the session and your add-ons)` : ""}. Without a
+                  Registering does not keep a time slot.{" "}
+                  {view.only_full_price
+                    ? "Pick one and pay the full price, the session and your add-ons, to keep it"
+                    : `Pick one and pay the ${depositWords(view.products.length ? view.products : [view.product])} deposit to keep it${view.full_price_days.length > 0 ? ` (on ${view.full_price_days.join(" or ")}: the full price, the session and your add-ons)` : ""}`}
+                  . Without a
                   slot you can still come to the booth: staff take you when they are free, and you pay it all there.
                 </p>
                 <EarlyBirdNote early={view.early_bird} className="mt-3" />

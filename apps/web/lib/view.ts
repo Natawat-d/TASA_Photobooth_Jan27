@@ -202,6 +202,8 @@ export type MyView = {
   frames_left: FrameLimits;
   /** The days from today on when booking a slot costs the full price, not the deposit, e.g. ["Thu 17 Dec"]. */
   full_price_days: string[];
+  /** Every day a student can still book is a full-price day: say "pay to book", not "deposit". */
+  only_full_price: boolean;
 };
 
 /** A bag drop-off as its owner sees it. */
@@ -282,6 +284,13 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
   return latestByEmail(snap.customers, email);
 }
 
+/** Whether every day a student can still book (open slots not started, not a test day) is a full-price day, and there is one. */
+export function onlyFullPriceAhead(snap: Snapshot, nowMs: number): boolean {
+  const test = testDaysOf(snap.settings);
+  const days = new Set(snap.slots.filter((x) => x.open && !test.has(x.date) && slotStartMs(x.date, x.time) > nowMs).map((x) => x.date));
+  return days.size > 0 && [...days].every((d) => isFullPriceDay(snap.settings, d));
+}
+
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
   const c = findByEmail(snap, email);
   const start = {
@@ -294,6 +303,7 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
       .filter((d) => d >= todayBangkok(nowMs) && isFullPriceDay(snap.settings, d))
       .sort()
       .map(formatDay),
+    only_full_price: onlyFullPriceAhead(snap, nowMs),
   };
   if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null, rounds: [], can_start_round: false, bag: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);

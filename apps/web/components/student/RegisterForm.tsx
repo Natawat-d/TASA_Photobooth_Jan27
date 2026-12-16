@@ -167,16 +167,16 @@ export function RegisterForm({ view }: { view: MyView }) {
                   <span className="tabular-nums">{baht(p.price + extras)}</span>
                 </p>
                 <p className="mt-1 flex justify-between text-[var(--tasa-muted)]">
-                  <span>Deposit to book a slot</span>
-                  <span className="tabular-nums">{baht(p.deposit)}</span>
+                  <span>{view.only_full_price ? "Paid to book a slot" : "Deposit to book a slot"}</span>
+                  <span className="tabular-nums">{baht(view.only_full_price ? p.price + extras : p.deposit)}</span>
                 </p>
                 <p className="flex justify-between text-[var(--tasa-muted)]">
                   <span>Then at the booth</span>
-                  <span className="tabular-nums">{baht(Math.max(0, p.price + extras - p.deposit))}</span>
+                  <span className="tabular-nums">{baht(view.only_full_price ? 0 : Math.max(0, p.price + extras - p.deposit))}</span>
                 </p>
               </div>
             ))}
-            {view.full_price_days.length > 0 && (
+            {view.full_price_days.length > 0 && !view.only_full_price && (
               <p className="text-xs text-[var(--tasa-muted)]">
                 To book a slot on {view.full_price_days.join(" or ")} you pay the full price, the session and your add-ons, instead of the deposit.
               </p>
@@ -206,7 +206,7 @@ export function RegisterForm({ view }: { view: MyView }) {
         </button>
         {!view.booking && (
           <p className="text-center text-xs text-[var(--tasa-muted)]">
-            Registering does not keep a time slot. Next, pick one and pay the deposit to keep it.
+            Registering does not keep a time slot. Next, pick one and pay {view.only_full_price ? "the full price" : "the deposit"} to keep it.
           </p>
         )}
       </fieldset>

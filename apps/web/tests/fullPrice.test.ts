@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TABS } from "@/lib/schema";
 import { approveClaim, bookSlot, progress, register, staffReserve, submitSlip } from "@/lib/service";
 import { insertClaim, loadSnapshot, setSheetsApi } from "@/lib/store";
-import { myView, staffView } from "@/lib/view";
+import { myView, onlyFullPriceAhead, staffView } from "@/lib/view";
 import { FakeSheets } from "./fakeSheets";
 import { makeClaim } from "./factories";
 
@@ -98,6 +98,29 @@ describe("full-price days", () => {
     const days = staffView(await fresh(), Date.now()).pos.days;
     expect(days[FULL].deposits).toEqual({ count: 1, amount: FULL_PRICE });
     expect(days[NORMAL].deposits).toEqual({ count: 1, amount: 150 });
+  });
+});
+
+describe("when every day left is a full-price day", () => {
+  it("says so only once no deposit day can be booked any more", async () => {
+    expect(onlyFullPriceAhead(await fresh(), Date.now())).toBe(false); // 20 Jan can still be booked
+    vi.setSystemTime(new Date(`${NORMAL}T09:00:00+07:00`)); // 20 Jan's slots have started
+    expect(onlyFullPriceAhead(await fresh(), Date.now())).toBe(true);
+    const ann = await register(mail("Ann"), details("Ann"));
+    expect(myView(await fresh(), mail("Ann"), Date.now()).only_full_price).toBe(true);
+    void ann;
+  });
+
+  it("is false when no day is left at all, or a closed deposit day is all that differs", async () => {
+    vi.setSystemTime(new Date(`${FULL}T09:00:00+07:00`)); // everything has started
+    expect(onlyFullPriceAhead(await fresh(), Date.now())).toBe(false);
+    const sheet = new FakeSheets();
+    sheet.addRow(TABS.settings, ["full_price_days", FULL, ""]);
+    sheet.addRow(TABS.slots, [NORMAL, "10:00", "no", "studio"]); // closed: students cannot book it
+    sheet.addRow(TABS.slots, [FULL, "10:00", "yes", "studio"]);
+    setSheetsApi(sheet);
+    vi.setSystemTime(new Date("2027-01-10T10:00:00+07:00"));
+    expect(onlyFullPriceAhead(await fresh(), Date.now())).toBe(true);
   });
 });
 

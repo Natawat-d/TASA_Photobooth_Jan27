@@ -1830,6 +1830,9 @@ add.
 
 - **What students see:** the day's tab says "· full price", the pay page is called
   **Pay to book** and shows the full amount ([picture](#pay-the-deposit-and-upload-the-slip)).
+  When every day that can still be booked is a full-price day (from the evening of
+  16 December 2026), the home page, the registration form and the booking page say
+  **Pay the full price to book** and no longer mention a deposit.
 - **What a booking paid is kept** in the Bookings tab, column `deposit_amount`, when the slip
   is sent or the payment is recorded. Changing an order later does not change it: the
   difference is paid at the booth.
