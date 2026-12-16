@@ -125,6 +125,22 @@ export function OutdoorBadge({ product }: { product: string | undefined }) {
   );
 }
 
+const SLIP_KINDS = {
+  studio: { look: "bg-[var(--tasa-navy)]", icon: "📷", label: "Studio (indoor)" },
+  outdoor: { look: "bg-sky-700", icon: "☼", label: "Outdoor" },
+  bag: { look: "bg-amber-700", icon: "🧳", label: "Bag drop-off" },
+} as const;
+
+/** What a slip pays for, so staff never mix them up: the studio or outdoor session, or a bag drop-off. */
+export function SlipKindBadge({ kind }: { kind: keyof typeof SLIP_KINDS }) {
+  const k = SLIP_KINDS[kind];
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.15em] text-white shadow-sm ${k.look}`}>
+      <span aria-hidden>{k.icon}</span> {k.label}
+    </span>
+  );
+}
+
 export function DepositedBadge() {
   return (
     <Pill tone="green">

@@ -491,10 +491,10 @@ Do this often: a student gets the pass only after you approve.
 
 1. Open **Slips**. The line under **Slips to check** gives the deposit amount and the account
    name a correct slip shows. When the two sessions have different deposits, it gives both.
-2. Look at each slip. Above the picture, "Payment slip · should show … ฿" gives the deposit
-   for that booking's session. A booking for the outdoor session has a blue **☼ Outdoor**
-   mark beside the time; a studio booking has no mark. Press the picture to open it full
-   size. Check:
+2. Look at each slip. Every slip on this tab has a mark that says what it pays for:
+   **📷 Studio (indoor)**, **☼ Outdoor**, or **🧳 Bag drop-off**. Above the picture,
+   "Deposit slip · should show … ฿" gives the deposit for that booking's session. Press the
+   picture to open it full size. Check:
    - the **amount** is exactly the amount after "should show";
    - the money went **to** that account name;
    - the **date** is recent;
@@ -1189,8 +1189,9 @@ day it was first saved: correcting the order on a later day does not move it to 
 ### Check a slip for the order
 
 A customer who pays the rest of their order by PromptPay sends a slip from their phone. It
-appears in two places: under **Slips for the order** on the **Slips** tab, and on their card
-(the card's head says **Order slip to check**; the booth-day row says **Slip to check**).
+appears in two places: under **Slips for the order** on the **Slips** tab, with the mark of
+their session (**📷 Studio (indoor)** or **☼ Outdoor**), and on their card (the card's head
+says **Order slip to check**; the booth-day row says **Slip to check**).
 
 <img src="img/t27-order-slips.png" alt="The Slips tab with Slips for the order: a card with the customer's name, reference number, the line Slip for the order, should show 229 baht, the slip picture, and the Approve and Reject buttons" width="760">
 
@@ -1223,7 +1224,9 @@ Each drop-off is a card, in four groups, oldest first. **Copy name**, next to th
 copies it.
 
 1. **Slips to check.** Check the slip as you check a deposit slip, against the amount on the
-   card. Press **Approve**: the drop-off gets its number (**BG-001**, **BG-002**, …) and the
+   card. These slips are also on the **Slips** tab, under **Slips for a bag drop-off** with the
+   **🧳 Bag drop-off** mark, and the number beside **Slips** counts them; you can check them
+   on either tab. Press **Approve**: the drop-off gets its number (**BG-001**, **BG-002**, …) and the
    customer's page shows it. If it is wrong, press **Reject…**, choose the reason, and press
    **Reject the slip**: they see the reason and can send a new one.
 2. **Not paid yet.** They have not sent a slip. If they pay cash at the desk, press **Took …

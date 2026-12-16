@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Card, Eyebrow, Notice, Pill, btn, inputClass } from "@/components/ui";
+import { Card, Eyebrow, Notice, Pill, SlipKindBadge, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { bagCount, type BagStage } from "@/lib/bags";
 import { baht } from "@/lib/labels";
@@ -142,7 +142,8 @@ function TakePicture({ id, label, disabled, onPicked, onError }: { id: string; l
   );
 }
 
-function BagCard({ bag: b }: { bag: StaffBag }) {
+/** One drop-off and what can be done with it now. `mark` labels it "Bag drop-off" (on the Slips tab, among the other slips). */
+export function BagCard({ bag: b, mark = false }: { bag: StaffBag; mark?: boolean }) {
   const { refresh } = useStaff();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -181,6 +182,7 @@ function BagCard({ bag: b }: { bag: StaffBag }) {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2">
+            {mark && <SlipKindBadge kind="bag" />}
             {b.ref_no && <span className="text-2xl font-extrabold tabular-nums tracking-wide text-[var(--tasa-navy)]">{b.ref_no}</span>}
             <span className="truncate font-bold text-[var(--tasa-navy)]">{b.name}</span>
             <CopyButton value={b.name} label="Copy name" />

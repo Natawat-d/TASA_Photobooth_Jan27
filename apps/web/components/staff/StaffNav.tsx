@@ -23,8 +23,9 @@ export function StaffNav() {
   const path = usePathname();
   const { data, error, loadedAt, refresh } = useStaff();
   const [spinning, setSpinning] = useState(false);
-  const waiting = data?.slips_waiting ?? 0;
   const bagsWaiting = data?.bags_waiting ?? 0;
+  // The Slips tab lists every slip to check, bag drop-offs included.
+  const waiting = (data?.slips_waiting ?? 0) + bagsWaiting;
 
   const reload = async () => {
     setSpinning(true);

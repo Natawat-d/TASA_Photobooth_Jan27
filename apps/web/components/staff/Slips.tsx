@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { QueueNumber } from "@/components/booth/QueueNumber";
-import { Eyebrow, Notice, OutdoorBadge, TimeslotBadge, btn } from "@/components/ui";
+import { Eyebrow, Notice, SlipKindBadge, TimeslotBadge, btn } from "@/components/ui";
 import { baht } from "@/lib/labels";
-import { PRODUCTS, depositWords, productInfo } from "@/lib/products";
+import { PRODUCTS, depositWords, productInfo, sessionProduct } from "@/lib/products";
 import { paymentOf } from "@/lib/staffList";
 import type { StaffCustomer } from "@/lib/view";
+import { BagCard } from "./Bags";
 import { DECISION_LINE, ORDER_DECISION_LINE, OrderSlipDecision, SlipDecision, SlipImage, mailLine, type DecisionOutcome } from "./SlipDecision";
 import { useStaff } from "./StaffData";
 
@@ -93,6 +94,8 @@ export function Slips() {
 
   // Slips for the rest of the order, oldest first.
   const orders = data.customers.filter((c) => c.pay_status === "waiting").sort((a, b) => a.pay_sent_at.localeCompare(b.pay_sent_at));
+  // Slips for a bag drop-off, oldest first. They can be checked here or on the Bags tab.
+  const bagSlips = data.bags.filter((b) => b.stage === "waiting").reverse();
 
   const keep = (c: StaffCustomer, outcome: DecisionOutcome, line?: string) =>
     setDecided((list) => [
@@ -136,6 +139,7 @@ export function Slips() {
                   <div className="flex flex-wrap items-center gap-2">
                     <QueueNumber no={c.queue_no} size="sm" />
                     <h3 className="text-lg font-bold text-[var(--tasa-navy)]">{c.name}</h3>
+                    <SlipKindBadge kind={sessionProduct(c, c.booking)} />
                   </div>
                   <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.booking?.ref_no, c.program, c.student_id, c.whatsapp].filter(Boolean).join(" • ")}</p>
                   <Eyebrow className="mt-3">Slip for the order · should show {baht(c.pay_amount)}</Eyebrow>
@@ -162,9 +166,21 @@ export function Slips() {
         </section>
       )}
 
-      {orders.length > 0 && waiting.length > 0 && <h2 className="mt-6 text-lg font-bold text-[var(--tasa-navy)]">Deposit slips</h2>}
+      {bagSlips.length > 0 && (
+        <section className="mt-6" aria-label="Slips for a bag drop-off">
+          <h2 className="text-lg font-bold text-[var(--tasa-navy)]">Slips for a bag drop-off</h2>
+          <p className="mt-1 text-sm text-[var(--tasa-muted)]">The same as on the Bags tab. Approving gives the drop-off its number.</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {bagSlips.map((b) => (
+              <BagCard key={b.bag_id} bag={b} mark />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(orders.length > 0 || bagSlips.length > 0) && waiting.length > 0 && <h2 className="mt-6 text-lg font-bold text-[var(--tasa-navy)]">Deposit slips</h2>}
       {waiting.length === 0 ? (
-        orders.length > 0 ? null : (
+        orders.length > 0 || bagSlips.length > 0 ? null : (
         <div className="mt-4 rounded-2xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-10 text-center text-sm text-[var(--tasa-muted)]">
           No slips are waiting. New ones appear here by themselves.
         </div>
@@ -175,11 +191,11 @@ export function Slips() {
             <li key={c.booking!.claim_id} className="rounded-2xl border-2 border-[var(--tasa-cream-deep)] bg-white p-4 shadow-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-[var(--tasa-navy)]">{c.name}</h2>
+                <SlipKindBadge kind={c.booking!.product === "outdoor" ? "outdoor" : "studio"} />
                 <TimeslotBadge day={c.booking!.day_label} slot={c.booking!.time_label} />
-                <OutdoorBadge product={c.booking!.product} />
               </div>
               <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.program, c.student_id, c.whatsapp].filter(Boolean).join(" • ")}</p>
-              <Eyebrow className="mt-3">Payment slip · should show {baht(productInfo(data.settings, c.booking!.product).deposit)}</Eyebrow>
+              <Eyebrow className="mt-3">Deposit slip · should show {baht(productInfo(data.settings, c.booking!.product).deposit)}</Eyebrow>
               <SlipImage slipId={c.booking!.slip_id} className="mt-2 max-h-[28rem]" />
               <div className="mt-3">
                 <SlipDecision claimId={c.booking!.claim_id} onDecided={(outcome) => keep(c, outcome)} />
