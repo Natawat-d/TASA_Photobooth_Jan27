@@ -602,7 +602,9 @@ An open card shows, from top to bottom:
   Under a phone number, **☎** phones it and **WhatsApp** opens a chat with it;
 - **Asked for when registering**: the add-ons, and the student's note. **Prints** is always
   there: every print their order starts with, and how many of them are free (2 for an Early
-  Bird, otherwise 1);
+  Bird, otherwise 1). Once an order is saved at the booth, this box shows that order instead,
+  as **Their order · changed at the booth**, with a small line of what they asked for when
+  registering: hand over the frames it shows;
 - **Expected at the booth** (or **Order saved at the booth**): **Prints: … (… free)**, then what
   they should pay at the booth;
 - five buttons: **Props & pose** (see

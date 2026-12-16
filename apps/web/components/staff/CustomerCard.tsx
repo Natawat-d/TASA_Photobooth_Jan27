@@ -4,6 +4,7 @@ import { useState, type ReactNode } from "react";
 import { PicksLine } from "@/components/booth/ChoicePicker";
 import { QueueNumber } from "@/components/booth/QueueNumber";
 import { DepositedBadge, EarlyBirdBadge, Eyebrow, Notice, OutdoorBadge, Pill, SlotPanel, StatusPill, TimeslotBadge, btn } from "@/components/ui";
+import { orderSummary } from "@/lib/orderSummary";
 import { sessionProduct } from "@/lib/products";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
@@ -42,16 +43,12 @@ function Field({ label, value, copyable, below }: { label: string; value: string
 }
 
 function OrderSummary({ c }: { c: StaffCustomer }) {
-  // Prints always show, with how many of them are free (an Early Bird's); frames when asked for.
-  const rows = [
-    { label: "Prints", qty: c.asked.all_prints, note: `${c.asked.free_prints} free` },
-    { label: "Minimal frames", qty: c.minimal_frames, note: "" },
-    { label: "Luxury frames", qty: c.luxury_frames, note: "" },
-  ].filter((r) => r.label === "Prints" || r.qty > 0);
+  // What they asked for when registering; once an order is saved at the booth, that order.
+  const { title, rows, was } = orderSummary(c);
   return (
     <div className="mt-4 overflow-hidden rounded-xl border-2 border-[var(--tasa-navy)]/15 bg-white">
       <div className="bg-[var(--tasa-navy)] px-4 py-1.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--tasa-gold)]">Asked for when registering</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.28em] text-[var(--tasa-gold)]">{title}</p>
       </div>
       <ul className="divide-y divide-[var(--tasa-cream-deep)] px-4">
         {rows.map((r) => (
@@ -67,6 +64,7 @@ function OrderSummary({ c }: { c: StaffCustomer }) {
           </li>
         ))}
       </ul>
+      {was && <p className="border-t border-[var(--tasa-cream-deep)] px-4 py-1.5 text-xs text-[var(--tasa-muted)]">{was}</p>}
     </div>
   );
 }
