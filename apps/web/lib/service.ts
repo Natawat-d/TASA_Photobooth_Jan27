@@ -1072,6 +1072,84 @@ export async function recordSale(
   return { ...sale, row: 0 };
 }
 
+/** "1 minimal frame, 2 prints": what a quick sale holds, for a note or the Log tab. */
+export function saleWords(x: SaleItems): string {
+  const n = (k: number, one: string) => (k > 0 ? `${k} ${one}${k > 1 ? "s" : ""}` : "");
+  return [n(x.minimal_frames, "minimal frame"), n(x.luxury_frames, "luxury frame"), n(x.extra_prints, "print"), n(x.external_prints, "external print")]
+    .filter(Boolean)
+    .join(", ");
+}
+
+const MAX_ORDER_ITEM = 99; // the order form's own limit
+
+/**
+ * A quick sale put on a customer's bill: the frames and prints join the order of the session
+ * they checked in for, and what they owe goes up by the sale's price. It shows on their phone
+ * with the PromptPay QR, and they pay it with the rest of the order. Stock is counted through
+ * the order, so no row goes in the Sales tab.
+ */
+export async function addSaleToBill(
+  customerId: string,
+  input: SaleItems & { note: string },
+  actor: string,
+): Promise<{ customer: Customer; added: number; owed: number }> {
+  const items = {
+    minimal_frames: wholeCount(input.minimal_frames),
+    luxury_frames: wholeCount(input.luxury_frames),
+    extra_prints: wholeCount(input.extra_prints),
+    external_prints: wholeCount(input.external_prints),
+  };
+  const count = items.minimal_frames + items.luxury_frames + items.extra_prints + items.external_prints;
+  if (count === 0) throw new ServiceError("empty", "Add at least one item to the sale.", 400);
+  if (count > MAX_SALE_ITEMS) throw new ServiceError("invalid", `One sale holds at most ${MAX_SALE_ITEMS} items.`, 400);
+
+  const snap = await loadSnapshot({ fresh: true });
+  const c = findCustomer(snap, customerId);
+  // Only an order of someone at the booth counts for the day's takings and the stock.
+  if (c.cancelled_at || !c.arrived_at) {
+    throw new ServiceError("not_here", `${c.name} has not checked in for this session, so it cannot go on their bill. Take the money now instead.`, 409);
+  }
+  const claim = liveClaimOf(snap.claims, c.id, Date.now());
+  const product = sessionProduct(c, claim);
+  const before = savedOrder(snap.settings, c, product);
+  const order = {
+    ...before,
+    minimal_frames: before.minimal_frames + items.minimal_frames,
+    luxury_frames: before.luxury_frames + items.luxury_frames,
+    all_prints: before.all_prints + items.extra_prints,
+    external_print: before.external_print + items.external_prints,
+  };
+  if ([order.minimal_frames, order.luxury_frames, order.all_prints, order.external_print].some((n) => n > MAX_ORDER_ITEM)) {
+    throw new ServiceError("invalid", `An order holds at most ${MAX_ORDER_ITEM} of each item.`, 400);
+  }
+  const prices = pricesFor(snap.settings, product);
+  const due = computeBalance(prices, order, depositPaid(claim)).due;
+  const owedBefore = owedOf(c);
+  const what = saleWords(items);
+  const note = input.note.trim().slice(0, 300);
+  const line = `Quick sale: ${what}${note ? ` (${note})` : ""}`;
+  const now = nowIso();
+  const customer = await patchCustomer(
+    c.id,
+    {
+      order_saved_at: c.order_saved_at || now,
+      o_all_prints: order.all_prints,
+      o_free_prints: order.free_prints,
+      o_luxury_frames: order.luxury_frames,
+      o_minimal_frames: order.minimal_frames,
+      o_extra_time: order.extra_time,
+      o_external_print: order.external_print,
+      o_note: (c.o_note ? `${c.o_note} · ${line}` : line).slice(0, 1000),
+      balance_due: due,
+    },
+    snap,
+  );
+  const owed = owedOf(customer);
+  const added = Math.max(0, due - (c.order_saved_at ? c.balance_due : computeBalance(prices, before, depositPaid(claim)).due));
+  await appendLog({ actor, customer_id: c.id, name: c.name, round: c.round, action: "bill_sale", before: `${what}, ${added} ฿ on the bill; owed ${owedBefore} ฿ before, ${owed} ฿ after` });
+  return { customer, added, owed };
+}
+
 /** Cancels a quick sale made by mistake: it stops counting, and its stock comes back. The row stays. */
 export async function voidSale(saleId: string, actor: string): Promise<void> {
   const snap = await loadSnapshot({ fresh: true });

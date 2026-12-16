@@ -25,6 +25,15 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
   const { putCustomer, refresh } = useStaff();
   const [order, setOrder] = useState(c.order);
   const [note, setNote] = useState(c.o_note);
+  // The order on the sheet when this form opened. Another screen may change it while the form
+  // is open (a quick sale on their bill, extra time at Done); saving then would undo that.
+  const [openedWith, setOpenedWith] = useState(c.order);
+  const changedElsewhere = JSON.stringify(openedWith) !== JSON.stringify(c.order);
+  const reload = () => {
+    setOrder(c.order);
+    setNote(c.o_note);
+    setOpenedWith(c.order);
+  };
   const [paid, setPaid] = useState(String(c.balance_paid || ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -124,6 +133,15 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
           {c.name || "The customer"} sent a transfer slip for {baht(c.pay_amount)}. Check it on this card or in Slips before you take money, so they do not pay twice.
         </Notice>
       )}
+      {changedElsewhere && (
+        <Notice tone="warn" className="mt-2">
+          This order was changed on another screen (a quick sale on their bill, or extra time) while this form was open.{" "}
+          <button type="button" onClick={reload} className={`${btn.small} ml-1`}>
+            Load the new order
+          </button>{" "}
+          before you save, or that change is lost.
+        </Notice>
+      )}
       {error && (
         <Notice tone="error" className="mt-2">
           {error}
@@ -131,7 +149,7 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
       )}
 
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={() => void save()} disabled={busy} className={`${btn.navy} flex-1`}>
+        <button type="button" onClick={() => void save()} disabled={busy || changedElsewhere} className={`${btn.navy} flex-1`}>
           {busy ? "Saving…" : "Save order"}
         </button>
         <button type="button" onClick={onClose} disabled={busy} className={btn.ghost}>

@@ -160,6 +160,11 @@ export const saleInput = z.object({
   note: text(300),
 });
 
+/** A quick sale put on a checked-in customer's bill instead of paid at once. */
+export const billInput = saleInput.omit({ method: true }).extend({
+  customer_id: z.string().trim().min(1, "Choose the customer.").max(64),
+});
+
 /** Stock received (positive) or a correction (either way). */
 export const stockInput = z.object({
   item: z.enum(["minimal_frame", "luxury_frame", "paper"]),

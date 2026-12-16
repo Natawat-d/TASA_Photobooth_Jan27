@@ -1169,6 +1169,11 @@ asked for when registering, less a deposit that was paid. Their phone and their 
    warning says so.
 5. Press **Save order**.
 
+If the order changes on another screen while the form is open (a [quick sale put on their
+bill](#sales-and-stock), or extra time added at **Done**), the form says so in yellow and
+**Save order** waits. Press **Load the new order**, check the numbers, then save; otherwise
+the other change would be lost.
+
 The card now shows **Order saved at the booth** and "Paid at the booth: …", green when paid in
 full and red when less.
 
@@ -1359,10 +1364,22 @@ The **Sales** tab of the staff console is the point of sale.
   Every frame and print on the order of someone who has checked in, and every quick sale, takes
   stock off; each print uses one sheet, the free ones too. To add stock, choose the item, type how many (a minus number,
   like -2, takes some off after a count), add a note, and press **Add to stock**.
-- **Quick sale:** for frames or prints sold on their own, not for a session (those go on the
-  customer's order). Press **+** for each item, choose **Cash** or **PromptPay** (the QR shows on
-  the screen for the customer to scan), and press **Record sale**. A sale made by mistake:
-  **Void…**, then **Yes, void it**. It stops counting and its stock comes back.
+- **Quick sale:** for frames or prints sold on their own. Press **+** for each item, then choose
+  how it is paid:
+  - **Cash** or **PromptPay** (the QR shows on the screen for the customer to scan), and press
+    **Record sale**. A sale made by mistake: **Void…**, then **Yes, void it**. It stops counting
+    and its stock comes back.
+  - **On their bill**, for someone checked in today who will pay later with the rest of their
+    order. Choose them under **Whose bill?** (by queue number and name) and press **Put on
+    bill**. The items join the order of the session they checked in for, and what they owe goes
+    up by the sale's price. Their phone shows the new **Still to pay** with the PromptPay QR, and
+    they pay it all together, in cash at the **Payment** station or by slip. The order's note
+    says "Quick sale: …" and the **Log** tab has a `bill_sale` line. It is not in the quick
+    sales list: the money counts when the order is paid, and the stock through the order. To
+    take it off again, open their **Order & payment** and lower the numbers. Someone who has
+    not checked in cannot be chosen: take the money now instead.
+
+  <img src="img/t36-bill-sale.png" alt="The Quick sale form with a luxury frame and a 6x4 print (120 baht), On their bill chosen, Whose bill showing #01 Mali Srisuk, Studio, the line saying 120 baht goes on their order so they will owe 539 baht, and the Put on bill button" width="560">
 
 The sheet keeps them in the **Sales** and **Stock** tabs. A rehearsal day named in the
 `test_days` setting (15 December 2026 at hand-over) has no day button and is left out of

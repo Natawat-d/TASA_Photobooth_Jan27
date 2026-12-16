@@ -286,7 +286,10 @@ checked-in customers and by quick sales; each print uses a sheet, free ones too)
 (`sale_id`, `at`, `by`, the four item counts, `total`, `method` cash/promptpay, `note`,
 `void_at`, `void_by`; a void keeps the row). Withdrawn customers and test accounts are left out, and so is everything done on a day named in the
 `test_days` setting (the rehearsal day, `2026-12-15`). Orders count from check-in; a deposit counts
-on its slot's day.
+on its slot's day. A quick sale can instead go **on the bill** of someone checked in today
+(`POST /api/staff/pos/bill`, `addSaleToBill`): the items are added to that session's order
+(`o_*` columns, `balance_due` recomputed, a "Quick sale: …" line in `o_note`, a `bill_sale` Log
+line), so it is paid with the order and counted once, with no Sales row.
 
 **Test accounts.** `test` = `yes` on every Customers row of a person (staff **Tests** tab or the
 card) leaves them out of sales, stock and takings; a new session copies it.

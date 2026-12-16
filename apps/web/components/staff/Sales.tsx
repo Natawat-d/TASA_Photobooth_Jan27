@@ -6,12 +6,17 @@ import { Card, Eyebrow, Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
 import { baht } from "@/lib/labels";
 import { STOCK_ITEMS, saleTotal, type SaleItems } from "@/lib/pos";
+import { owedOf } from "@/lib/orderPay";
+import { sessionProduct } from "@/lib/products";
+import { formatQueueNo } from "@/lib/stations";
 import { formatDateTime, formatDay, todayBangkok } from "@/lib/time";
 import type { StockItem } from "@/lib/types";
 import { DayTabs } from "./DayTabs";
 import { useStaff } from "./StaffData";
 
 const EMPTY: SaleItems = { minimal_frames: 0, luxury_frames: 0, extra_prints: 0, external_prints: 0 };
+type Method = "cash" | "promptpay" | "bill";
+const METHOD_LABEL: Record<Method, string> = { cash: "Cash", promptpay: "PromptPay", bill: "On their bill" };
 
 /** The POS: the day's sales, stock left, quick sales and stock received. */
 export function Sales() {
@@ -162,9 +167,10 @@ function Stock() {
 }
 
 function QuickSale() {
-  const { data, refresh } = useStaff();
+  const { data, now, refresh } = useStaff();
   const [items, setItems] = useState<SaleItems>(EMPTY);
-  const [method, setMethod] = useState<"cash" | "promptpay">("cash");
+  const [method, setMethod] = useState<Method>("cash");
+  const [who, setWho] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -178,14 +184,26 @@ function QuickSale() {
     { key: "extra_prints", label: "6x4 print", price: s.price_extra_print },
     { key: "external_prints", label: "External print", price: s.price_external_print },
   ];
+  // Whose bill: the sessions checked in today, in queue order.
+  const today = todayBangkok(now);
+  const here = data.customers
+    .filter((c) => c.arrived_at.slice(0, 10) === today && !c.cancelled_at)
+    .sort((a, b) => (a.queue_no ?? 999) - (b.queue_no ?? 999) || a.arrived_at.localeCompare(b.arrived_at));
+  const chosen = here.find((c) => c.id === who);
 
   const record = async () => {
     setBusy(true);
     setError("");
     setDone("");
     try {
-      await api("/api/staff/pos/sales", { method: "POST", body: { ...items, method, note } });
-      setDone(`Sale recorded: ${baht(total)} ${method === "cash" ? "in cash" : "by PromptPay"}.`);
+      if (method === "bill") {
+        const r = await api<{ added: number; owed: number; name: string }>("/api/staff/pos/bill", { method: "POST", body: { ...items, customer_id: who, note } });
+        setDone(`Added ${baht(r.added)} to ${r.name}'s bill. They now owe ${baht(r.owed)}: it shows on their phone, and they pay it with their order.`);
+        setWho("");
+      } else {
+        await api("/api/staff/pos/sales", { method: "POST", body: { ...items, method, note } });
+        setDone(`Sale recorded: ${baht(total)} ${method === "cash" ? "in cash" : "by PromptPay"}.`);
+      }
       setItems(EMPTY);
       setNote("");
       setMethod("cash");
@@ -200,7 +218,9 @@ function QuickSale() {
   return (
     <Card>
       <Eyebrow>Quick sale</Eyebrow>
-      <p className="mt-1 text-sm text-[var(--tasa-muted)]">For frames or prints sold on their own. Things for a session go on that customer&rsquo;s order instead.</p>
+      <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+        For frames or prints sold on their own: paid now, or put on the bill of someone checked in today, to pay with the rest of their order.
+      </p>
       <ul className="mt-2 space-y-2">
         {rows.map((r) => (
           <li key={r.key} className="flex items-center justify-between gap-3">
@@ -216,9 +236,9 @@ function QuickSale() {
         <span className="text-2xl tabular-nums text-[var(--tasa-red)]">{baht(total)}</span>
       </p>
       <div className="mt-2 flex gap-2" role="radiogroup" aria-label="Paid by">
-        {(["cash", "promptpay"] as const).map((m) => (
-          <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} className={`${method === m ? btn.navy : btn.ghost} flex-1`}>
-            {m === "cash" ? "Cash" : "PromptPay"}
+        {(["cash", "promptpay", "bill"] as const).map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)} className={`${method === m ? btn.navy : btn.ghost} flex-1 px-2`}>
+            {METHOD_LABEL[m]}
           </button>
         ))}
       </div>
@@ -235,9 +255,34 @@ function QuickSale() {
           </p>
         </div>
       )}
+      {method === "bill" && (
+        <div className="mt-3">
+          <label htmlFor="sale-who" className="text-sm font-semibold text-[var(--tasa-navy)]">
+            Whose bill?
+          </label>
+          {here.length === 0 ? (
+            <p className="mt-1 text-sm text-[var(--tasa-muted)]">Nobody has checked in today yet. Take the money now instead.</p>
+          ) : (
+            <select id="sale-who" value={who} onChange={(e) => setWho(e.target.value)} className={`${inputClass} mt-1`}>
+              <option value="">Choose the customer…</option>
+              {here.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {`#${formatQueueNo(c.queue_no)} ${c.name} · ${sessionProduct(c, c.booking) === "outdoor" ? "Outdoor" : "Studio"}${c.round > 1 ? ` (session ${c.round})` : ""}`}
+                </option>
+              ))}
+            </select>
+          )}
+          {chosen && total > 0 && (
+            <p className="mt-1 text-sm text-[var(--tasa-muted)]">
+              {baht(total)} goes on {chosen.name}&rsquo;s order{chosen.order_saved_at ? `, so they will owe ${baht(owedOf(chosen) + total)}` : ""}. They see it on their phone and pay with the rest of
+              their order, in cash here or by PromptPay slip.
+            </p>
+          )}
+        </div>
+      )}
       <input aria-label="Note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className={`${inputClass} mt-3`} />
-      <button type="button" onClick={() => void record()} disabled={busy || total <= 0} className={`${btn.primary} mt-3 w-full`}>
-        {busy ? "Saving…" : `Record sale · ${baht(total)}`}
+      <button type="button" onClick={() => void record()} disabled={busy || total <= 0 || (method === "bill" && !chosen)} className={`${btn.primary} mt-3 w-full`}>
+        {busy ? "Saving…" : method === "bill" ? `Put on bill · ${baht(total)}` : `Record sale · ${baht(total)}`}
       </button>
       {done && <p className="mt-2 text-sm text-emerald-700">{done}</p>}
       {error && <p className="mt-2 text-sm font-semibold text-[var(--tasa-red)]">{error}</p>}
