@@ -69,4 +69,15 @@ describe("free prints at check-in", () => {
     await progress(ann.id, "arrive", STAFF);
     expect((await customer(ann.id)).o_free_prints).toBe(1);
   });
+
+  it("the staff card has what they asked for with the prints: all of them and how many free", async () => {
+    const ann = await register(mail("Ann"), details("Ann", 1));
+    await staffReserve(ann.id, DAY, "08:30", STAFF, true);
+    const bo = await register(mail("Bo"), details("Bo", 0));
+    await staffReserve(bo.id, DAY, "08:50", STAFF, false);
+    const cards = staffView(await loadSnapshot({ fresh: true }), Date.now()).customers;
+    const asked = (id: string) => cards.find((c) => c.id === id)!.asked;
+    expect([asked(ann.id).all_prints, asked(ann.id).free_prints]).toEqual([3, 2]); // 1 asked for + 2 free
+    expect([asked(bo.id).all_prints, asked(bo.id).free_prints]).toEqual([0, 0]);
+  });
 });

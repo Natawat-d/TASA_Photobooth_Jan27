@@ -42,14 +42,12 @@ function Field({ label, value, copyable, below }: { label: string; value: string
 }
 
 function OrderSummary({ c }: { c: StaffCustomer }) {
+  // Prints always show, with how many of them are free (an Early Bird's); frames when asked for.
   const rows = [
-    { label: "Minimal frames", qty: c.minimal_frames },
-    { label: "Luxury frames", qty: c.luxury_frames },
-    { label: "Extra prints", qty: c.extra_prints },
-  ].filter((r) => r.qty > 0);
-  if (rows.length === 0) {
-    return <div className="mt-4 rounded-xl border-2 border-dashed border-[var(--tasa-cream-deep)] bg-white px-4 py-3 text-center text-sm text-[var(--tasa-muted)]">No add-on items asked for.</div>;
-  }
+    { label: "Prints", qty: c.asked.all_prints, note: `${c.asked.free_prints} free` },
+    { label: "Minimal frames", qty: c.minimal_frames, note: "" },
+    { label: "Luxury frames", qty: c.luxury_frames, note: "" },
+  ].filter((r) => r.label === "Prints" || r.qty > 0);
   return (
     <div className="mt-4 overflow-hidden rounded-xl border-2 border-[var(--tasa-navy)]/15 bg-white">
       <div className="bg-[var(--tasa-navy)] px-4 py-1.5">
@@ -58,7 +56,10 @@ function OrderSummary({ c }: { c: StaffCustomer }) {
       <ul className="divide-y divide-[var(--tasa-cream-deep)] px-4">
         {rows.map((r) => (
           <li key={r.label} className="flex items-center justify-between py-2.5">
-            <span className="text-sm font-medium">{r.label}</span>
+            <span className="text-sm font-medium">
+              {r.label}
+              {r.note && <span className="ml-2 text-xs font-normal text-[var(--tasa-muted)]">({r.note})</span>}
+            </span>
             <span className="flex items-baseline gap-0.5 font-bold tabular-nums text-[var(--tasa-red)]">
               <span className="text-sm text-[var(--tasa-muted)]">×</span>
               <span className="text-2xl">{r.qty}</span>
@@ -327,6 +328,9 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
               <Eyebrow>{c.order_saved_at ? "Order saved at the booth" : "Expected at the booth"}</Eyebrow>
               <span className="text-xl font-bold tabular-nums text-[var(--tasa-red)]">{baht(c.balance.due)}</span>
             </div>
+            <p className="mt-1 text-sm font-semibold text-[var(--tasa-navy)]">
+              Prints: {c.order.all_prints} ({c.order.free_prints} free)
+            </p>
             <p className="mt-1 text-xs text-[var(--tasa-muted)]">
               {c.balance.lines.map((l) => `${l.label}${l.qty > 1 ? ` × ${l.qty}` : ""} ${baht(l.amount)}`).join(" + ")}
               {c.balance.deposit > 0 ? ` − deposit ${baht(c.balance.deposit)}` : ""}

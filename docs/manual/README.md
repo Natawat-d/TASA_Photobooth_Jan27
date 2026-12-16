@@ -578,8 +578,11 @@ An open card shows, from top to bottom:
 - **Payment slip**: the picture (it can take a moment to appear);
 - the Google account, the email for photos, WhatsApp and student ID (**Copy** copies one).
   Under a phone number, **☎** phones it and **WhatsApp** opens a chat with it;
-- **Asked for when registering**: the add-ons, and the student's note;
-- **Expected at the booth**: what they should pay at the booth;
+- **Asked for when registering**: the add-ons, and the student's note. **Prints** is always
+  there: every print their order starts with, and how many of them are free (2 for an Early
+  Bird, otherwise 0);
+- **Expected at the booth** (or **Order saved at the booth**): **Prints: … (… free)**, then what
+  they should pay at the booth;
 - five buttons: **Props & pose** (see
   [Choose props and pose at the booth](#choose-props-and-pose-at-the-booth)), **Order &
   payment**, **Change slot** (or **Give a slot**), **Photo email** (it reads **Photos sent ✓**

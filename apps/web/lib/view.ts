@@ -449,6 +449,8 @@ export type StaffCustomer = Omit<Customer, "row"> &
     /** Their deposit was sent by the Early Bird cut-off and has been accepted. */
     early_bird: boolean;
     order: Order;
+    /** What their order starts with: the add-ons they asked for when registering, and the free prints (Early Bird's). */
+    asked: Order;
     balance: Balance;
     /** A later round of this person exists, so this one cannot start another. */
     has_next_round: boolean;
@@ -516,6 +518,7 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const earlyBird = earlyBirdOf(snap.settings, claim, nowMs).state === "yes";
   const order = savedOrder(snap.settings, c, sessionProduct(c, claim), earlyBird);
+  const asked = startingOrder(snap.settings, c, sessionProduct(c, claim), earlyBird);
   const { row: _row, ...fields } = c;
   const status = deriveStatus(c, claim, nowMs);
   return {
@@ -526,6 +529,7 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     early_bird: earlyBird,
     has_next_round: hasLaterRound(snap.customers, c),
     order,
+    asked,
     balance: computeBalance(pricesFor(snap.settings, sessionProduct(c, claim)), order, depositPaid(claim)),
   };
 }
