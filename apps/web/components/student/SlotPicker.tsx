@@ -95,7 +95,10 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
       <Steps current={2} />
       <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">Pick your time slot</h1>
       <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-        The slot is held for {s.hold_minutes} minutes while you pay the {baht(product.deposit)} deposit. If you do not pay, it goes back to everyone.
+        {current?.full_price
+          ? `On ${current.label} a slot is booked with the full price: the session and the add-ons you asked for, paid by slip. The slot is held for ${s.hold_minutes} minutes while you pay.`
+          : `The slot is held for ${s.hold_minutes} minutes while you pay the ${baht(product.deposit)} deposit.`}{" "}
+        If you do not pay, it goes back to everyone.
       </p>
 
       {slots.products.length > 1 && (
@@ -117,7 +120,7 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
                 </span>
                 {p.description && <span className="mt-0.5 block text-xs text-[var(--tasa-muted)]">{p.description}</span>}
                 <span className={`mt-1 block text-[10px] font-bold uppercase tracking-wider ${active ? "text-[var(--tasa-red)]" : "text-[var(--tasa-muted)]"}`}>
-                  {active ? "✓ Chosen" : "Choose"} · deposit {baht(p.deposit)}
+                  {active ? "✓ Chosen" : "Choose"} · {current?.full_price ? "full price to book" : `deposit ${baht(p.deposit)}`}
                 </span>
               </button>
             );
@@ -163,7 +166,10 @@ export function SlotPicker({ initial, view }: { initial: SlotsView; view: MyView
               className={`shrink-0 rounded-xl border-2 px-4 py-2 text-left transition ${active ? "border-[var(--tasa-navy)] bg-[var(--tasa-navy)] text-white" : "border-[var(--tasa-cream-deep)] bg-white text-[var(--tasa-navy)] hover:border-[var(--tasa-navy)]/40"}`}
             >
               <span className="block text-sm font-bold">{d.label}</span>
-              <span className={`text-[11px] ${active ? "text-[var(--tasa-gold)]" : "text-[var(--tasa-muted)]"}`}>{free === 0 ? "Full" : `${free} free`}</span>
+              <span className={`text-[11px] ${active ? "text-[var(--tasa-gold)]" : "text-[var(--tasa-muted)]"}`}>
+                {free === 0 ? "Full" : `${free} free`}
+                {d.full_price ? " · full price" : ""}
+              </span>
             </button>
           );
         })}

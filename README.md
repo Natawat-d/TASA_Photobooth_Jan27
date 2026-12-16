@@ -81,6 +81,7 @@ before opening registration:
 | `promptpay_qr_image` | Address of the PromptPay QR picture. Blank hides the QR. |
 | `contact` | How students reach TASA (WhatsApp, LINE). Shown on the site. |
 | `early_bird_cutoff` | Deposits sent up to this time get the Early Bird offer, once staff accept the slip. Registering alone does not count. Blank turns it off. |
+| `full_price_days` | Days on which booking a slot costs the full price (session + add-ons asked for) instead of the deposit, e.g. `2026-12-17` (several: comma between). Blank: none. |
 | `early_bird_offer` | What Early Bird customers get, in words (`2 free printed photos`). Students see it with the last moment to pay. Blank hides the note. |
 | `early_bird_prints` | Free 6x4 prints an Early Bird gets (2), put in the order at check-in in place of `included_prints`. |
 | `drive_parent_folder_id` | The Google Drive folder of photos, shared with the service account as **Editor**: at check-in the site makes `[queue number]-[name]` in its day folder for each session. |
@@ -300,6 +301,13 @@ lists every Stock row, newest first (`pos.moves` in `/api/staff/data`). **Reserv
 customer may ask for at most what they already count for plus that stock left (409
 `frames_out`); keeping or lowering is always allowed, staff paths are not limited, and a frame
 with no Stock row at all is not limited. `/api/me` sends `frames_left` for the form.
+**Full-price days** (`full_price_days`; `amountToBook`, `paidAmountOf` in `lib/products.ts`): on
+those days the amount to book a slot is the session price plus the add-ons in the registration
+(frames, extra prints), shown as **Pay to book**. What a booking paid is frozen in the Bookings
+column `deposit_amount` when the slip is sent or the payment recorded (`bookingAmount` in
+`lib/service.ts`), moves with the booking, and is what the balance takes off. Blank
+`deposit_amount` means the session's deposit, so bookings made before the column existed count
+150. Staff see a day's slots in time order (`slots` sorted by date and time).
 
 **Downloads (CSV).** `GET /api/staff/export/<kind>` (staff only) returns one kind of record as a
 CSV file for Excel: `orders` (one line per Customers row, with prints, `due`, paid and `owed`),

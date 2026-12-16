@@ -241,6 +241,14 @@ out, the page says "Your hold on … has run out." and the slot goes back to eve
 already paid, press **Pick a slot again**, choose a slot, and upload the same slip. Once the
 slip is sent, the time limit stops: the slot stays yours while TASA checks it.
 
+**Full-price days.** On some days a slot is booked with the full price, not the deposit
+(17 December 2026 is one). On those days the page is called **Pay to book**, and the amount
+is the session price plus the add-ons you asked for when you registered (frames, extra
+prints). At the booth you pay only for anything you add. The day's tab on **Pick a time
+slot** says "· full price".
+
+<img src="img/t41-pay-full-price.png" alt="The Pay to book page on a full-price day: the held slot, the full amount of 399 baht, the PromptPay QR code and the line saying the slot is booked with the full price" width="300">
+
 ### Wait for the check
 
 After you send the slip, your booking page says **Slip received — being checked**. A TASA
@@ -496,8 +504,9 @@ Do this often: a student gets the pass only after you approve.
    name a correct slip shows. When the two sessions have different deposits, it gives both.
 2. Look at each slip. Every slip on this tab has a mark that says what it pays for:
    **📷 Studio (indoor)**, **☼ Outdoor**, or **🧳 Bag drop-off**. Above the picture,
-   "Deposit slip · should show … ฿" gives the deposit for that booking's session. Press the
-   picture to open it full size. Check:
+   "Deposit slip · should show … ฿" gives the deposit for that booking's session. On a
+   [full-price day](#full-price-days) it says "Full-price slip · should show … ฿" with the
+   full amount for that booking. Press the picture to open it full size. Check:
    - the **amount** is exactly the amount after "should show";
    - the money went **to** that account name;
    - the **date** is recent;
@@ -1626,6 +1635,7 @@ only the `value` column.
 | `drive_parent_folder_id` | The main photos folder, shared with the site as Editor ([Photos folder](#photos-folder)). Blank: no folders are made at check-in. |
 | `early_bird_cutoff` | Optional: deposits sent up to this time get **★ Early Bird** once they are approved ([Early Bird](#early-bird)). Empty: no Early Bird. |
 | `test_days` | Rehearsal days, like `2026-12-15` (several: a comma between). Everything done on them is left out of the **Sales** tab: orders checked in, quick sales, deposits for their slots, money taken. At hand-over: `2026-12-15`. |
+| `full_price_days` | Days on which booking a slot costs the full price instead of the deposit, like `2026-12-17` (several: a comma between). Blank: none ([Full-price days](#full-price-days)). |
 | `early_bird_offer` | What Early Bird people get, in a few words: `2 free printed photos`. Students see it in the sentence "pay your deposit by … and get …". Empty: the site does not mention the offer. |
 | `early_bird_prints` | How many free 6x4 prints an Early Bird gets (2). Their order starts with these at check-in, in place of `included_prints`. |
 | `reminder_minutes` | How many minutes before a slot the [reminder email](#the-reminder-email) goes out (30). `0` sends none. |
@@ -1735,6 +1745,8 @@ In the **Slots** tab, one row is one slot: `date` typed like `2026-12-16`, `time
 - **How long a slot is.** The site does not set a length: a slot is a row, and the next row
   is the next slot. The slots at hand-over are 20 minutes apart, from 08:30 to 11:30 and
   from 13:00 to 17:00: 23 a day for each session. For another length, type other times.
+  On 16 December 2026, 07:30 and 08:00 were added on 17 December for both sessions.
+  Staff see the slots of a day in time order, wherever the row is in the tab.
 - **Two sessions at the same time.** The same day and time can be in the tab twice, once
   with `studio` and once with `outdoor`. These are two slots, so two people can book that
   time, one in each session. If one crew does both sessions, give the two sessions
@@ -1795,6 +1807,27 @@ What the two sessions share, and what they do not:
 - **Not offering the outdoor session at all:** leave `outdoor_open` at `no`. If you also
   delete the outdoor rows from the Slots tab, the **Outdoor** button on **Schedule** and
   the **Session** box on the cards go away.
+
+### Full-price days
+
+On a day listed in `full_price_days` (Settings tab), a slot is booked with the full price,
+not the deposit: the session price plus the add-ons the student asked for when registering
+(frames, extra prints). 17 December 2026 is one. At the booth they pay only for anything they
+add.
+
+- **What students see:** the day's tab says "· full price", the pay page is called
+  **Pay to book** and shows the full amount ([picture](#pay-the-deposit-and-upload-the-slip)).
+- **What a booking paid is kept** in the Bookings tab, column `deposit_amount`, when the slip
+  is sent or the payment is recorded. Changing an order later does not change it: the
+  difference is paid at the booth.
+- **Bookings made before the day was listed** keep what they paid or sent a slip for (the
+  150 ฿ deposit) and pay the rest at the booth. A slot that is held but not paid yet asks for
+  the full price.
+- **Staff:** the slip card says "Full-price slip · should show … ฿". The box
+  [**The deposit is paid…**](#confirm-a-held-slot-whose-deposit-came-another-way) records the
+  full amount on that day, so take the full amount before you tick it. The customer card says
+  **Paid to book**.
+- **The emails** still say the deposit was received.
 
 ### Rules for editing the sheet safely
 

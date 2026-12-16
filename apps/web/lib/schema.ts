@@ -125,6 +125,7 @@ export const CLAIM_COLS = [
   "product",
   "ref_no",
   "deposit_at",
+  "deposit_amount",
 ] as const;
 
 export const CLAIM_STATUSES = ["held", "submitted", "confirmed", "lost", "released", "cancelled"] as const;

@@ -28,6 +28,7 @@ export function makeClaim(over: Partial<Claim> = {}): Claim {
     reminder_at: "",
     ref_no: "",
     deposit_at: paid ? (over.claimed_at ?? "2027-01-10T09:55:00+07:00") : "",
+    deposit_amount: "",
     ...over,
   };
 }

@@ -95,7 +95,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   const slotLine = b ? `${b.day_label} · ${b.time_label}` : "";
   /** "Outdoor session. " in front of a slot's note, when the team offers two kinds of session. */
   const session = b?.product_note ? <strong className="mr-1">{b.product_note}.</strong> : null;
-  const deposit = baht(view.product.deposit);
+  const deposit = baht(b?.pay_amount ?? view.product.deposit);
 
   return (
     <>
@@ -121,7 +121,8 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
             {s.registration_open ? (
               <>
                 <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-                  Registering does not keep a time slot. Pick one and pay the {depositWords(view.products.length ? view.products : [view.product])} deposit to keep it. Without a
+                  Registering does not keep a time slot. Pick one and pay the {depositWords(view.products.length ? view.products : [view.product])} deposit to keep it
+                  {view.full_price_days.length > 0 ? ` (on ${view.full_price_days.join(" or ")}: the full price, the session and your add-ons)` : ""}. Without a
                   slot you can still come to the booth: staff take you when they are free, and you pay it all there.
                 </p>
                 <EarlyBirdNote early={view.early_bird} className="mt-3" />
@@ -141,11 +142,12 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
           <>
             <SlotPanel eyebrow="Held for you — not confirmed yet" time={slotLine} right={<span className="text-right text-2xl font-bold tabular-nums text-[var(--tasa-gold)]">{left.label}</span>}>
               {session}
-              Pay the {deposit} deposit and upload your slip before the time runs out, or the slot goes back to everyone.
+              {b.full_price ? `Pay the full price, ${deposit} (the session and your add-ons),` : `Pay the ${deposit} deposit`} and upload your slip before the time runs out, or the slot goes
+              back to everyone.
             </SlotPanel>
             <EarlyBirdNote early={view.early_bird} />
             <Link href="/pay" className={`${btn.primary} w-full`}>
-              Pay the deposit
+              {b.full_price ? "Pay to book" : "Pay the deposit"}
             </Link>
             {asking ? (
               <Notice tone="warn">

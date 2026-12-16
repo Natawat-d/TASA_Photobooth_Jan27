@@ -108,7 +108,7 @@ export function Slips() {
       <h1 className="text-xl font-bold text-[var(--tasa-navy)]">Slips to check</h1>
       {(waiting.length > 0 || orders.length === 0) && (
       <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-        Check that each deposit slip shows a transfer of <strong>{depositWords(products)}</strong>
+        Check that each deposit slip shows a transfer of <strong>{depositWords(products)}</strong> (a slot on a full-price day: the full price on its card)
         {data.settings.promptpay_account_name ? (
           <>
             {" "}
@@ -195,7 +195,9 @@ export function Slips() {
                 <TimeslotBadge day={c.booking!.day_label} slot={c.booking!.time_label} />
               </div>
               <p className="mt-0.5 truncate text-sm text-[var(--tasa-muted)]">{[c.program, c.student_id, c.whatsapp].filter(Boolean).join(" • ")}</p>
-              <Eyebrow className="mt-3">Deposit slip · should show {baht(productInfo(data.settings, c.booking!.product).deposit)}</Eyebrow>
+              <Eyebrow className="mt-3">
+                {c.booking!.full_price ? "Full-price slip" : "Deposit slip"} · should show {baht(c.booking!.pay_amount)}
+              </Eyebrow>
               <SlipImage slipId={c.booking!.slip_id} className="mt-2 max-h-[28rem]" />
               <div className="mt-3">
                 <SlipDecision claimId={c.booking!.claim_id} onDecided={(outcome) => keep(c, outcome)} />

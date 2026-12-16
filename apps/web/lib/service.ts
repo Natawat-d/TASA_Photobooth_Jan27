@@ -10,7 +10,7 @@ import { STOCK_ITEMS, saleTotal, testDaysOf, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { frameLimits, savedOrder } from "./view";
 import { computeBalance } from "./pricing";
-import { extraTimeUnits, pricesFor, productInfo, sessionProduct, type Product } from "./products";
+import { amountToBook, extraTimeUnits, paidAmountOf, pricesFor, productInfo, sessionProduct, type Product } from "./products";
 import { MAX_SLIP_BYTES, parseJpegUpload, parseSlipUpload } from "./slips";
 import { customerFolderName, findCustomerFolder, folderLink, makeCustomerFolder } from "./drive";
 import {
@@ -43,7 +43,7 @@ import { appendBag, patchBag, appendLog,
   recentSnapshot,
   type Snapshot, appendSale, markSaleVoid, appendStock } from "./store";
 import { addMinutesIso, nowIso, slotStartMs, todayBangkok } from "./time";
-import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, Order, Place, QuickSale, Station, StockItem, StockMove } from "./types";
+import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, Order, Place, QuickSale, Settings, Station, StockItem, StockMove } from "./types";
 
 export class ServiceError extends Error {
   constructor(
@@ -236,7 +236,7 @@ export async function bookSlot(
     if (opts.staff && !opts.confirm && existing.status === "held") {
       const confirmed = await patchClaim(
         existing.claim_id,
-        { status: "confirmed", decided_by: actor, decided_at: nowIso(), hold_until: "", reject_reason: "", email_status: "", email_at: "", ref_no: refFor(snap, existing), deposit_at: "" },
+        { status: "confirmed", decided_by: actor, decided_at: nowIso(), hold_until: "", reject_reason: "", email_status: "", email_at: "", ref_no: refFor(snap, existing), deposit_at: "", deposit_amount: "" },
         snap,
       );
       return { ok: true, claim: confirmed };
@@ -255,6 +255,7 @@ export async function bookSlot(
           email_at: "",
           ref_no: refFor(snap, existing),
           deposit_at: existing.deposit_at || now,
+          deposit_amount: bookingAmount(snap.settings, existing, customer),
         },
         snap,
       );
@@ -288,6 +289,8 @@ export async function bookSlot(
   const holdMinutes = opts.staff ? snap.settings.reject_hold_hours * 60 : snap.settings.hold_minutes;
   const now = nowIso();
   const claimId = newId("B");
+  // What was paid moves with the booking; a slot staff give as paid keeps what it costs now.
+  const carried = existing && (depositPaid(existing) || existing.status === "submitted") ? bookingAmount(snap.settings, existing, customer) : "";
   await insertClaim(
     {
       claim_id: claimId,
@@ -313,6 +316,7 @@ export async function bookSlot(
       ref_no: status === "confirmed" ? refFor(snap, existing) : "",
       // A deposit counts only when it was paid: a held slot's rejected or unsent slip does not.
       deposit_at: opts.confirm ? existing?.deposit_at || now : existing && depositPaid(existing) ? existing.deposit_at : existing?.status === "submitted" ? existing.deposit_at : "",
+      deposit_amount: carried || (opts.confirm ? String(amountToBook(snap.settings, { product: wanted.product, date }, customer)) : ""),
     },
     snap,
   );
@@ -337,6 +341,16 @@ export async function bookSlot(
     await patchClaim(old.claim_id, { status: "released" }, after);
   }
   return { ok: true, claim: mine };
+}
+
+/**
+ * What a booking keeps as paid: what it kept already; the deposit setting for a slip sent before
+ * amounts were kept; or, for one being paid now, what it costs now (`amountToBook`).
+ */
+function bookingAmount(settings: Settings, claim: Claim, customer: Customer): string {
+  if (claim.deposit_amount) return claim.deposit_amount;
+  if (claim.deposit_at) return String(paidAmountOf(settings, claim));
+  return String(amountToBook(settings, claim, customer));
 }
 
 /** Staff place or move a booking, optionally as already paid. Closed slots are allowed. */
@@ -390,6 +404,8 @@ export async function submitSlip(customerId: string, upload: string): Promise<Cl
       email_at: "",
       // A clearer picture in place of one still waiting does not make the deposit later.
       deposit_at: still.deposit_at || sentAt,
+      // What this slip pays, fixed now: changing the add-ons afterwards does not change it.
+      deposit_amount: bookingAmount(after.settings, still, customer),
     },
     after,
   );
@@ -426,6 +442,7 @@ export async function approveClaim(claimId: string, actor: string): Promise<Clai
       email_at: "",
       ref_no: refFor(snap, claim),
       deposit_at: claim.deposit_at || now,
+      deposit_amount: bookingAmount(snap.settings, claim, customer),
     },
     snap,
   );
@@ -452,6 +469,7 @@ export async function rejectClaim(claimId: string, reason: string, actor: string
       email_status: "",
       email_at: "",
       deposit_at: "", // that was not a deposit: the next slip is the one that counts
+      deposit_amount: "",
     },
     snap,
   );
@@ -587,7 +605,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
       o_minimal_frames: order.minimal_frames,
       o_extra_time: order.extra_time,
       o_external_print: order.external_print,
-      balance_due: computeBalance(pricesFor(snap.settings, product), order, depositPaid(claim)).due,
+      balance_due: computeBalance(pricesFor(snap.settings, product, claim), order, depositPaid(claim)).due,
     };
   }
   // A shoot that ran over its length: Done adds a unit of extra time for each started block
@@ -602,7 +620,7 @@ export async function progress(customerId: string, action: ProgressAction, actor
         ...patch,
         order_saved_at: c.order_saved_at || now,
         o_extra_time: units,
-        balance_due: computeBalance(pricesFor(snap.settings, product), { ...order, extra_time: units }, depositPaid(claim)).due,
+        balance_due: computeBalance(pricesFor(snap.settings, product, claim), { ...order, extra_time: units }, depositPaid(claim)).due,
       };
     }
   }
@@ -861,7 +879,7 @@ export async function saveOrder(
   const snap = await loadSnapshot({ fresh: true });
   const current = findCustomer(snap, customerId);
   const claim = liveClaimOf(snap.claims, customerId, Date.now());
-  const balance = computeBalance(pricesFor(snap.settings, sessionProduct(current, claim)), order, depositPaid(claim));
+  const balance = computeBalance(pricesFor(snap.settings, sessionProduct(current, claim), claim), order, depositPaid(claim));
   const now = nowIso();
   return patchCustomer(
     customerId,
@@ -1144,7 +1162,7 @@ export async function addSaleToBill(
   if ([order.minimal_frames, order.luxury_frames, order.all_prints, order.external_print].some((n) => n > MAX_ORDER_ITEM)) {
     throw new ServiceError("invalid", `An order holds at most ${MAX_ORDER_ITEM} of each item.`, 400);
   }
-  const prices = pricesFor(snap.settings, product);
+  const prices = pricesFor(snap.settings, product, claim);
   const due = computeBalance(prices, order, depositPaid(claim)).due;
   const owedBefore = owedOf(c);
   const what = saleWords(items);

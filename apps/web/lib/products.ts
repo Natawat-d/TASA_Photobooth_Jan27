@@ -1,8 +1,8 @@
 // The two things a customer can book: a session in the studio, or one outdoors. Each has its
 // own slots (the `product` column of the Slots tab), its own price and its own deposit.
 
-import { parseIsoMs } from "./time";
-import type { Settings } from "./types";
+import { normalizeDate, parseIsoMs } from "./time";
+import type { Claim, Customer, Settings } from "./types";
 
 export const PRODUCTS = ["studio", "outdoor"] as const;
 export type Product = (typeof PRODUCTS)[number];
@@ -65,13 +65,52 @@ export function productsOnOffer(settings: ProductSettings): ProductInfo[] {
   return PRODUCTS.map((p) => productInfo(settings, p)).filter((p) => p.open);
 }
 
+/** Whether booking a slot on this day costs the full price instead of the deposit (the `full_price_days` setting). */
+export function isFullPriceDay(settings: Pick<Settings, "full_price_days">, date: string): boolean {
+  return (settings.full_price_days ?? "")
+    .split(/[,\s]+/)
+    .some((d) => d.trim() && normalizeDate(d.trim()) === date);
+}
+
+type AmountSettings = ProductSettings & Pick<Settings, "full_price_days" | "price_minimal_frame" | "price_luxury_frame" | "price_extra_print">;
+
+/**
+ * What a held slot asks to be paid to book it, now: the deposit, or on a full-price day the
+ * whole price, the session and the add-ons asked for (every extra print asked for is charged:
+ * the free ones come on top).
+ */
+export function amountToBook(
+  settings: AmountSettings,
+  claim: Pick<Claim, "product" | "date">,
+  customer: Pick<Customer, "minimal_frames" | "luxury_frames" | "extra_prints"> | null,
+): number {
+  const info = productInfo(settings, claim.product);
+  if (!isFullPriceDay(settings, claim.date)) return info.deposit;
+  const asked = customer
+    ? customer.minimal_frames * settings.price_minimal_frame + customer.luxury_frames * settings.price_luxury_frame + customer.extra_prints * settings.price_extra_print
+    : 0;
+  return info.price + asked;
+}
+
+/** What a booking counts as paid once its deposit is in: the amount kept on it, or the deposit setting for one from before. */
+export function paidAmountOf(settings: ProductSettings, claim: Pick<Claim, "product" | "deposit_amount">): number {
+  const kept = Number(claim.deposit_amount);
+  return Number.isFinite(kept) && kept > 0 ? kept : productInfo(settings, claim.product).deposit;
+}
+
 /**
  * The prices a balance is worked out from, for one product: the same extras, with that
- * product's package price and deposit.
+ * product's package price, and what the booking paid to book (the product's deposit when no
+ * booking is given).
  */
-export function pricesFor<S extends ProductSettings>(settings: S, product: Product): S & { package_label: string } {
+export function pricesFor<S extends ProductSettings>(
+  settings: S,
+  product: Product,
+  claim?: Pick<Claim, "product" | "deposit_amount"> | null,
+): S & { package_label: string } {
   const info = productInfo(settings, product);
-  return { ...settings, package_price: info.price, deposit_amount: info.deposit, package_label: product === "studio" ? "Package" : `${info.short} package` };
+  const deposit = claim ? paidAmountOf(settings, claim) : info.deposit;
+  return { ...settings, package_price: info.price, deposit_amount: deposit, package_label: product === "studio" ? "Package" : `${info.short} package` };
 }
 
 /** "150 ฿", or "150 ฿ (studio) or 200 ฿ (outdoor)" when the products ask for different deposits. */

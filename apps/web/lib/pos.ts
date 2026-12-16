@@ -2,7 +2,7 @@
 
 import { liveClaimOf } from "./booking";
 import { depositPaid } from "./deposit";
-import { productInfo } from "./products";
+import { paidAmountOf } from "./products";
 import { normalizeDate, parseIsoMs, todayBangkok } from "./time";
 import type { Bag, Claim, Customer, QuickSale, Settings, StockItem, StockMove } from "./types";
 
@@ -121,7 +121,7 @@ export function salesOf(
     // A deposit counts on the booth day of the slot it pays for.
     if (claim && depositPaid(claim) && (day ? claim.date === day : !testDays.has(claim.date))) {
       out.deposits.count++;
-      out.deposits.amount += productInfo(settings, claim.product).deposit;
+      out.deposits.amount += paidAmountOf(settings, claim);
     }
     if (on(c.paid_at)) {
       out.booth_cash += c.balance_paid;

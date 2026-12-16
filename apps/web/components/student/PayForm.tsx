@@ -62,7 +62,7 @@ export function PayForm({ view }: { view: MyView }) {
   return (
     <>
       <Steps current={3} />
-      <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">Pay the deposit</h1>
+      <h1 className="text-2xl font-bold text-[var(--tasa-navy)]">{b.full_price ? "Pay to book" : "Pay the deposit"}</h1>
 
       <div className="mt-4 space-y-3">
         <SlotPanel
@@ -82,8 +82,12 @@ export function PayForm({ view }: { view: MyView }) {
           </Notice>
         )}
 
-        <PromptPayCard amount={product.deposit} settings={s} alt="PromptPay QR code for the deposit">
-          <p className="mt-2 text-xs text-[var(--tasa-muted)]">The deposit counts toward the {baht(product.price)} {product.id === "studio" ? "package" : product.name.toLowerCase()}.</p>
+        <PromptPayCard amount={b.pay_amount} settings={s} alt={b.full_price ? "PromptPay QR code for the full price" : "PromptPay QR code for the deposit"}>
+          <p className="mt-2 text-xs text-[var(--tasa-muted)]">
+            {b.full_price
+              ? `On ${b.day_label} a slot is booked with the full price: the ${baht(product.price)} ${product.id === "studio" ? "package" : product.name.toLowerCase()} and the add-ons you asked for. At the booth you pay only for anything you add.`
+              : `The deposit counts toward the ${baht(product.price)} ${product.id === "studio" ? "package" : product.name.toLowerCase()}.`}
+          </p>
         </PromptPayCard>
 
         <SlipUploadCard busy={busy} error={error} onSend={(image) => void upload(image)} />

@@ -58,6 +58,11 @@ export type Claim = {
   ref_no: string;
   /** When the deposit that stands was sent in. Early Bird goes by this. Empty while there is none. */
   deposit_at: string;
+  /**
+   * What was paid to book, in baht, kept from when the slip was sent or staff marked it paid: the
+   * deposit, or the full price on a full-price day. Blank on bookings from before: the deposit setting.
+   */
+  deposit_amount: string;
 };
 
 /** One row of the Customers tab. */
@@ -231,6 +236,7 @@ export type Settings = {
   early_bird_prints: number;
   /** Rehearsal days, comma-separated dates: left out of the Sales tab. */
   test_days: string;
+  full_price_days: string;
   /** Bag drop-off: whether customers can ask for it, the price of one bag, and the note they agree to. */
   bag_open: boolean;
   bag_price: number;

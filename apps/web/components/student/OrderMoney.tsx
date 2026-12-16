@@ -17,7 +17,7 @@ export function OrderLines({ view }: { view: MyView }) {
   const pay = view.payment;
   if (!e) return null;
   const saved = Boolean(pay?.saved);
-  const off = view.status ? depositOff({ status: view.status, estimateDeposit: e.deposit, productDeposit: view.product.deposit, saved }) : null;
+  const off = view.status ? depositOff({ status: view.status, estimateDeposit: e.deposit, productDeposit: view.booking?.pay_amount ?? view.product.deposit, saved }) : null;
   // Someone who can still book is told what a deposit would do; nothing is taken off until they pay it.
   const canBook = !saved && !off && (view.status === "registered" || view.status === "slot_held" || view.status === "slip_rejected");
   return (
@@ -35,7 +35,9 @@ export function OrderLines({ view }: { view: MyView }) {
         {/* Only a deposit that was sent is taken off: without one, everything is paid at the booth. */}
         {off && (
           <li className={`flex justify-between ${off.state === "paid" ? "text-emerald-700" : "text-[var(--tasa-muted)]"}`}>
-            <span>Deposit {off.state === "paid" ? "paid" : "(being checked)"}</span>
+            <span>
+              {view.booking?.full_price ? "Paid to book" : "Deposit"} {off.state === "paid" ? (view.booking?.full_price ? "" : "paid") : "(being checked)"}
+            </span>
             <span className="tabular-nums">− {baht(off.amount)}</span>
           </li>
         )}

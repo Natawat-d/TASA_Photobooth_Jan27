@@ -39,7 +39,9 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
   const [error, setError] = useState("");
 
   const deposited = Boolean(c.booking?.deposit_paid);
-  const balance = computeBalance(pricesFor(settings, sessionProduct(c, c.booking)), order, deposited);
+  // What their booking paid: the deposit, or the full price on a full-price day.
+  const paidToBook = c.booking ? { product: c.booking.product, deposit_amount: String(c.booking.pay_amount) } : null;
+  const balance = computeBalance(pricesFor(settings, sessionProduct(c, c.booking), paidToBook), order, deposited);
   // Approved transfer slips are already paid; the box below is for money taken at the booth.
   const toCollect = Math.max(0, balance.due - c.paid_transfer);
   const paidNumber = Number(paid) || 0;
@@ -87,7 +89,7 @@ export function OrderForm({ customer: c, settings, onClose }: { customer: StaffC
             </li>
           ))}
           <li className={`flex justify-between ${deposited ? "text-emerald-700" : "text-[var(--tasa-red)]"}`}>
-            <span>{deposited ? "Deposit paid" : "No deposit paid"}</span>
+            <span>{deposited ? (c.booking?.full_price ? "Paid to book" : "Deposit paid") : "No deposit paid"}</span>
             <span className="tabular-nums">− {baht(balance.deposit)}</span>
           </li>
           {c.paid_transfer > 0 && (

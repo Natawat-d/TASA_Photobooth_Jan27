@@ -176,6 +176,11 @@ export function RegisterForm({ view }: { view: MyView }) {
                 </p>
               </div>
             ))}
+            {view.full_price_days.length > 0 && (
+              <p className="text-xs text-[var(--tasa-muted)]">
+                To book a slot on {view.full_price_days.join(" or ")} you pay the full price, the session and your add-ons, instead of the deposit.
+              </p>
+            )}
           </div>
         </Card>
 

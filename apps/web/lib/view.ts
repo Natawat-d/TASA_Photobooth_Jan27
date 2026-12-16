@@ -8,7 +8,7 @@ import { depositPaid, earlyBirdOf, type EarlyBird } from "./deposit";
 import { orderPaymentOf, owedOf, type OrderPayment } from "./orderPay";
 import { salesOf, stockLevels, testDaysOf, type DaySales, type StockLevel } from "./pos";
 import { computeBalance, defaultOrder, type Balance } from "./pricing";
-import { PRODUCT_NAME, includedPrintsFor, pricesFor, productInfo, productsOnOffer, sessionProduct, shootMinutesLeft, type Product, type ProductInfo } from "./products";
+import { PRODUCT_NAME, amountToBook, includedPrintsFor, isFullPriceDay, paidAmountOf, pricesFor, productInfo, productsOnOffer, sessionProduct, shootMinutesLeft, type Product, type ProductInfo } from "./products";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
 import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf, routeFor } from "./stations";
@@ -64,6 +64,13 @@ export type Booking = {
   ref_no: string;
   /** The deposit is paid. False for a slot staff gave without one: then the whole price is paid at the booth. */
   deposit_paid: boolean;
+  /**
+   * What booking this slot costs, in baht: what was paid once a slip is in or it is paid; while
+   * it is only held, what to pay now (the deposit, or the full price on a full-price day).
+   */
+  pay_amount: number;
+  /** The slot is on a full-price day: booking it costs the session and the add-ons asked for, not the deposit. */
+  full_price: boolean;
   /** How the email about the decision this booking shows went. Empty when there is none. */
   email_status: EmailStatus;
   email_at: string;
@@ -80,8 +87,9 @@ function emailStatusOf(raw: string | undefined): EmailStatus {
   return EMAIL_STATUSES.includes(value) ? (value as EmailStatus) : "";
 }
 
-function toBooking(claim: Claim | null, settings: Pick<Settings, "outdoor_open">): Booking | null {
+function toBooking(claim: Claim | null, settings: Settings, customer: Customer | null): Booking | null {
   if (!claim) return null;
+  const paidOrSent = depositPaid(claim) || claim.status === "submitted";
   // The outcome belongs to the decision the booking still shows. Once a new slip is waiting
   // there is no email to speak of, so what happened to an earlier one is not passed on.
   const email_status = noticeKind(claim) ? emailStatusOf(claim.email_status) : "";
@@ -101,6 +109,8 @@ function toBooking(claim: Claim | null, settings: Pick<Settings, "outdoor_open">
     slip_id: claim.slip_id,
     ref_no: claim.status === "confirmed" ? claim.ref_no : "",
     deposit_paid: depositPaid(claim),
+    pay_amount: paidOrSent ? paidAmountOf(settings, claim) : amountToBook(settings, claim, customer),
+    full_price: isFullPriceDay(settings, claim.date),
     email_status,
     email_at: email_status ? (claim.email_at ?? "") : "",
     reminder_status,
@@ -190,6 +200,8 @@ export type MyView = {
   bag: MyBags | null;
   /** The most of each frame they may ask for: their own plus what is still free in stock. null: no limit. */
   frames_left: FrameLimits;
+  /** The days from today on when booking a slot costs the full price, not the deposit, e.g. ["Thu 17 Dec"]. */
+  full_price_days: string[];
 };
 
 /** A bag drop-off as its owner sees it. */
@@ -278,6 +290,10 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
     settings: publicSettings(snap.settings),
     products: productsOnOffer(snap.settings),
     frames_left: frameLimits(snap, c ?? null, nowMs),
+    full_price_days: [...new Set(snap.slots.map((x) => x.date))]
+      .filter((d) => d >= todayBangkok(nowMs) && isFullPriceDay(snap.settings, d))
+      .sort()
+      .map(formatDay),
   };
   if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null, rounds: [], can_start_round: false, bag: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
@@ -301,9 +317,9 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
       round: c.round,
     },
     status: deriveStatus(c, claim, nowMs),
-    booking: forStudent(toBooking(claim, snap.settings)),
+    booking: forStudent(toBooking(claim, snap.settings, c)),
     // Once staff save an order at the booth, that order; before, what they asked for.
-    estimate: computeBalance(pricesFor(snap.settings, product), savedOrder(snap.settings, c, product, earlyBirdOf(snap.settings, claim, nowMs).state === "yes"), depositPaid(claim)),
+    estimate: computeBalance(pricesFor(snap.settings, product, claim), savedOrder(snap.settings, c, product, earlyBirdOf(snap.settings, claim, nowMs).state === "yes"), depositPaid(claim)),
     early_bird: earlyBirdOf(snap.settings, claim, nowMs),
     payment: orderPaymentOf(c),
     booth: boothNow(snap, c, deriveStatus(c, claim, nowMs), product, nowMs),
@@ -320,7 +336,8 @@ export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
 }
 
 export type SlotChoice = { time: string; label: string; state: "free" | "taken" | "mine" | "closed" };
-export type SlotDay = { date: string; label: string; slots: SlotChoice[] };
+/** `full_price`: booking a slot on this day costs the full price (session and add-ons), not the deposit. */
+export type SlotDay = { date: string; label: string; slots: SlotChoice[]; full_price: boolean };
 /** One product a student can book, with what it costs and its own days and times. */
 export type SlotProduct = ProductInfo & { days: SlotDay[] };
 export type SlotsView = { products: SlotProduct[] };
@@ -354,7 +371,7 @@ export function slotsView(snap: Snapshot, customerId: string | null, nowMs: numb
       ...info,
       days: [...days.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([date, slots]) => ({ date, label: formatDay(date), slots: slots.sort((a, b) => a.time.localeCompare(b.time)) })),
+        .map(([date, slots]) => ({ date, label: formatDay(date), slots: slots.sort((a, b) => a.time.localeCompare(b.time)), full_price: isFullPriceDay(snap.settings, date) })),
     });
   }
   return { products };
@@ -413,7 +430,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
   const c = snap.customers.find((x) => x.pass_code === code);
   if (!c) return null;
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
-  const b = toBooking(claim, snap.settings);
+  const b = toBooking(claim, snap.settings, c);
   const status = deriveStatus(c, claim, nowMs);
   // Their own path: an outdoor session walks to its own camera.
   const live = routeFor(liveStations(snap.stations), sessionProduct(c, claim));
@@ -443,7 +460,7 @@ export function passView(snap: Snapshot, code: string, nowMs: number): PassView 
     promptpay: { promptpay_qr_image: snap.settings.promptpay_qr_image, promptpay_account_name: snap.settings.promptpay_account_name, contact: snap.settings.contact },
     slip_amount: c.pay_status ? c.pay_amount : 0,
     slip_reason: c.pay_status === "rejected" ? c.pay_reason : "",
-    deposit_due: claim?.status === "held" ? productInfo(snap.settings, claim.product).deposit : 0,
+    deposit_due: claim?.status === "held" ? amountToBook(snap.settings, claim, c) : 0,
     deposit_reason: claim?.status === "held" ? claim.reject_reason : "",
   };
 }
@@ -538,12 +555,12 @@ export function staffCustomer(snap: Snapshot, c: Customer, nowMs: number, live: 
     ...fields,
     ...boothFacts(snap, c, status, live),
     status,
-    booking: toBooking(claim, snap.settings),
+    booking: toBooking(claim, snap.settings, c),
     early_bird: earlyBird,
     has_next_round: hasLaterRound(snap.customers, c),
     order,
     asked,
-    balance: computeBalance(pricesFor(snap.settings, sessionProduct(c, claim)), order, depositPaid(claim)),
+    balance: computeBalance(pricesFor(snap.settings, sessionProduct(c, claim), claim), order, depositPaid(claim)),
   };
 }
 
@@ -561,7 +578,9 @@ export function staffView(snap: Snapshot, nowMs: number): StaffView {
     customer_id: s.claim?.customer_id ?? "",
     customer_name: s.claim?.customer_name ?? "",
     hold_until: s.claim?.hold_until ?? "",
-  }));
+  }))
+    // In time order whatever the order of the Slots tab rows (a slot added later goes at the bottom).
+    .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   const live = liveStations(snap.stations);
   const inUse = new Set(live.map((s) => s.id));
   return {

@@ -333,7 +333,7 @@ export function CustomerCard({ customer: c, settings, expanded, onToggle }: { cu
             </p>
             <p className="mt-1 text-xs text-[var(--tasa-muted)]">
               {c.balance.lines.map((l) => `${l.label}${l.qty > 1 ? ` × ${l.qty}` : ""} ${baht(l.amount)}`).join(" + ")}
-              {c.balance.deposit > 0 ? ` − deposit ${baht(c.balance.deposit)}` : ""}
+              {c.balance.deposit > 0 ? ` − ${c.booking?.full_price ? "paid to book" : "deposit"} ${baht(c.balance.deposit)}` : ""}
             </p>
             {c.order_saved_at && (
               <p className={`mt-1 text-xs font-semibold ${paymentOf(c).state === "paid" ? "text-emerald-700" : "text-[var(--tasa-red)]"}`}>
