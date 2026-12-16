@@ -8,7 +8,7 @@ import { REF_MAX, REF_MIN, depositPaid, earlyBirdOf, newRefNo } from "./deposit"
 import { owedOf } from "./orderPay";
 import { STOCK_ITEMS, saleTotal, testDaysOf, type SaleItems } from "./pos";
 import { firstRoundId, hasLaterRound, latestByEmail } from "./rounds";
-import { savedOrder } from "./view";
+import { frameLimits, savedOrder } from "./view";
 import { computeBalance } from "./pricing";
 import { extraTimeUnits, pricesFor, productInfo, sessionProduct, type Product } from "./products";
 import { MAX_SLIP_BYTES, parseJpegUpload, parseSlipUpload } from "./slips";
@@ -124,6 +124,7 @@ export async function register(signInEmail: string, details: Details): Promise<C
   const snap = await loadSnapshot({ fresh: true });
   // Someone who came more than once changes their latest round.
   const existing = latestByEmail(snap.customers, email);
+  refuseFramesOut(snap, existing ?? null, details);
   if (existing) return patchCustomer(existing.id, details, snap);
   if (closed(snap)) throw new ServiceError("closed", "Registration is closed.", 403);
   const now = nowIso();
@@ -136,6 +137,27 @@ export async function register(signInEmail: string, details: Details): Promise<C
   // read of the sheet (unless the snapshot had to be dropped).
   const after = await loadSnapshot();
   return latestByEmail(after.customers, email)!;
+}
+
+/**
+ * A frame that has run out cannot be asked for: more than someone already has is refused once
+ * the stock left after everyone still to come is used up. Keeping or lowering is always fine.
+ */
+function refuseFramesOut(snap: Snapshot, c: Customer | null, details: Pick<Details, "minimal_frames" | "luxury_frames">): void {
+  const limits = frameLimits(snap, c, Date.now());
+  for (const [key, label] of [["minimal_frames", "minimal frame"], ["luxury_frames", "luxury frame"]] as const) {
+    const max = limits[key];
+    const had = c?.[key] ?? 0;
+    if (max === null || details[key] <= had || details[key] <= max) continue;
+    const allowed = Math.max(max, had);
+    throw new ServiceError(
+      "frames_out",
+      allowed === 0
+        ? `Sorry, ${label}s are sold out. Please choose 0.`
+        : `Only ${allowed} ${label}${allowed === 1 ? " is" : "s are"} left to reserve. Please choose ${allowed} or fewer.`,
+      409,
+    );
+  }
 }
 
 /** Staff add someone who did not register on the site. */

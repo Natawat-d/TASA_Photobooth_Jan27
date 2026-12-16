@@ -188,6 +188,8 @@ export type MyView = {
   can_start_round: boolean;
   /** Bag drop-off for this person; null before they register. */
   bag: MyBags | null;
+  /** The most of each frame they may ask for: their own plus what is still free in stock. null: no limit. */
+  frames_left: FrameLimits;
 };
 
 /** A bag drop-off as its owner sees it. */
@@ -269,8 +271,14 @@ export function findByEmail(snap: Snapshot, email: string): Customer | null {
 }
 
 export function myView(snap: Snapshot, email: string, nowMs: number): MyView {
-  const start = { now: nowIso(nowMs), signed_in_as: email.trim().toLowerCase(), settings: publicSettings(snap.settings), products: productsOnOffer(snap.settings) };
   const c = findByEmail(snap, email);
+  const start = {
+    now: nowIso(nowMs),
+    signed_in_as: email.trim().toLowerCase(),
+    settings: publicSettings(snap.settings),
+    products: productsOnOffer(snap.settings),
+    frames_left: frameLimits(snap, c ?? null, nowMs),
+  };
   if (!c) return { ...start, product: productInfo(snap.settings, "studio"), customer: null, status: null, booking: null, estimate: null, early_bird: earlyBirdOf(snap.settings, null, nowMs), payment: null, booth: null, rounds: [], can_start_round: false, bag: null };
   const claim = liveClaimOf(snap.claims, c.id, nowMs);
   const product = sessionProduct(c, claim);
@@ -489,7 +497,7 @@ export type StaffView = {
     stock: StockLevel[];
     moves: Omit<StockMove, "row">[];
     /** What the people booked from today on, not checked in yet, will take; and the stock left after them. */
-    reserved: { days: ReservedDay[]; total: ReservedDay; after: { item: StockItem; label: string; left: number }[] }; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
+    reserved: { days: ReservedDay[]; no_slot: ReservedDay; total: ReservedDay; after: { item: StockItem; label: string; left: number }[] }; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
   /** Bag drop-offs, newest first, and how many have a slip waiting to be checked. */
   bags: StaffBag[];
   bags_waiting: number;
@@ -582,25 +590,41 @@ function bagsView(snap: Snapshot): StaffBag[] {
 export type ReservedDay = { date: string; sessions: number; prints: number; free_prints: number; minimal_frames: number; luxury_frames: number };
 
 /**
- * For each booth day from today on: the people booked that day (confirmed, or their deposit slip
- * waiting) who have not checked in yet, by the order they would start with at check-in: the one
- * saved before they come, or what they asked for plus their free prints. Once they check in,
- * their order is stock used instead. Withdrawn customers, test accounts and rehearsal days are
- * left out; so is anyone without a slot, who has no day.
+ * Whether someone still counts toward the stock, and with what: the order they would start with
+ * at check-in (the one saved before they come, or what they asked for plus their free prints),
+ * and the day booked ("" when they have no slot yet: they can still come without one). null for
+ * someone checked in (their order is stock used), withdrawn, a test account, or booked on a day
+ * gone by (whoever did not come is not coming) or on a rehearsal day.
+ */
+function reservedOrderOf(snap: Snapshot, c: Customer, nowMs: number, today: string, testDays: Set<string>): { date: string; order: Order } | null {
+  if (!c.id || c.arrived_at || c.cancelled_at || c.test === "yes") return null;
+  const claim = liveClaimOf(snap.claims, c.id, nowMs);
+  const booked = claim && (claim.status === "confirmed" || claim.status === "submitted") ? claim : null;
+  if (booked && (booked.date < today || testDays.has(booked.date))) return null;
+  const order = savedOrder(snap.settings, c, sessionProduct(c, claim), earlyBirdOf(snap.settings, claim, nowMs).state === "yes");
+  return { date: booked?.date ?? "", order };
+}
+
+/**
+ * What everyone still to come will take: each booth day from today on (people booked that day,
+ * confirmed or their deposit slip waiting), and the people with no slot yet; and the stock left
+ * after all of them.
  */
 function reservedView(snap: Snapshot, nowMs: number, testDays: Set<string>, stock: StockLevel[]): StaffView["pos"]["reserved"] {
   const today = todayBangkok(nowMs);
   const empty = (date: string): ReservedDay => ({ date, sessions: 0, prints: 0, free_prints: 0, minimal_frames: 0, luxury_frames: 0 });
   const byDay = new Map<string, ReservedDay>();
+  const noSlot = empty("");
   const total = empty("");
   for (const c of snap.customers) {
-    if (!c.id || c.arrived_at || c.cancelled_at || c.test === "yes") continue;
-    const claim = liveClaimOf(snap.claims, c.id, nowMs);
-    if (!claim || (claim.status !== "confirmed" && claim.status !== "submitted")) continue;
-    if (claim.date < today || testDays.has(claim.date)) continue;
-    const o = savedOrder(snap.settings, c, sessionProduct(c, claim), earlyBirdOf(snap.settings, claim, nowMs).state === "yes");
-    const day = byDay.get(claim.date) ?? empty(claim.date);
-    byDay.set(claim.date, day);
+    const counted = reservedOrderOf(snap, c, nowMs, today, testDays);
+    if (!counted) continue;
+    const o = counted.order;
+    let day = noSlot;
+    if (counted.date) {
+      day = byDay.get(counted.date) ?? empty(counted.date);
+      byDay.set(counted.date, day);
+    }
     for (const r of [day, total]) {
       r.sessions++;
       r.prints += o.all_prints + o.external_print;
@@ -612,9 +636,32 @@ function reservedView(snap: Snapshot, nowMs: number, testDays: Set<string>, stoc
   const need: Record<StockItem, number> = { minimal_frame: total.minimal_frames, luxury_frame: total.luxury_frames, paper: total.prints };
   return {
     days: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    no_slot: noSlot,
     total,
     after: stock.map((s) => ({ item: s.item, label: s.label, left: s.left - need[s.item] })),
   };
+}
+
+/** The most of each frame a customer may ask for on the site. null: no limit. */
+export type FrameLimits = { minimal_frames: number | null; luxury_frames: number | null };
+
+/**
+ * A frame closes when it runs out: what is left in stock after everyone still to come. A customer
+ * may keep what they already count for and take what is still free. A frame nobody ever entered
+ * in the Stock tab is not limited, and neither is someone whose order was saved by staff (what
+ * they ask for then changes nothing).
+ */
+export function frameLimits(snap: Snapshot, c: Customer | null, nowMs: number): FrameLimits {
+  if (c?.order_saved_at) return { minimal_frames: null, luxury_frames: null };
+  const testDays = testDaysOf(snap.settings);
+  const stock = stockLevels(snap.customers, snap.sales ?? [], snap.stockMoves ?? [], testDays);
+  const { after } = reservedView(snap, nowMs, testDays, stock);
+  const own = c ? reservedOrderOf(snap, c, nowMs, todayBangkok(nowMs), testDays)?.order : undefined;
+  const limit = (item: StockItem, mine: number) => {
+    if (!(snap.stockMoves ?? []).some((m) => m.item === item)) return null;
+    return Math.max(0, mine + (after.find((a) => a.item === item)?.left ?? 0));
+  };
+  return { minimal_frames: limit("minimal_frame", own?.minimal_frames ?? 0), luxury_frames: limit("luxury_frame", own?.luxury_frames ?? 0) };
 }
 
 /** The POS for staff: quick sales newest first, stock left, and the sales of each day that matters. */

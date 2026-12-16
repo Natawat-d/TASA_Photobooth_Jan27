@@ -40,7 +40,7 @@ beforeEach(async () => {
   const cy = await register(mail("Cy"), details("Cy"));
   await staffReserve(cy.id, DAY2, "08:30", STAFF, false);
   await saveOrder(cy.id, { all_prints: 3, free_prints: 1, luxury_frames: 2, minimal_frames: 0, extra_time: 0, external_print: 1, note: "", balance_paid: 0 }, STAFF);
-  // Dee: registered, no slot: no day to count them on.
+  // Dee: registered, no slot yet: counted apart, as they can still come.
   const dee = await register(mail("Dee"), details("Dee", { luxury_frames: 3 }));
   ids = { ann: ann.id, bo: bo.id, cy: cy.id, dee: dee.id };
 
@@ -53,12 +53,14 @@ describe("reserved for each day", () => {
   it("adds up each day's bookings: prints (free ones too, external prints use paper) and frames", async () => {
     const r = await reserved();
     expect(r.days).toEqual([line(DAY1, 2, 5, 3, 1, 1), line(DAY2, 1, 4, 1, 0, 2)]);
-    expect(r.total).toEqual(line("", 3, 9, 4, 1, 3));
+    // Dee has no slot but can still come without one: their 3 luxury frames and free print count.
+    expect(r.no_slot).toEqual(line("", 1, 1, 1, 0, 3));
+    expect(r.total).toEqual(line("", 4, 10, 5, 1, 6));
   });
 
   it("says what stock would be left after all of them", async () => {
     const after = Object.fromEntries((await reserved()).after.map((a) => [a.item, a.left]));
-    expect(after).toEqual({ minimal_frame: -1, luxury_frame: 2, paper: 11 });
+    expect(after).toEqual({ minimal_frame: -1, luxury_frame: -1, paper: 10 });
   });
 
   it("someone who checks in leaves the reservation: their order is now stock used", async () => {
@@ -66,7 +68,7 @@ describe("reserved for each day", () => {
     await progress(ids.bo, "arrive", STAFF);
     const r = await reserved();
     expect(r.days).toEqual([line(DAY1, 1, 4, 2, 0, 1), line(DAY2, 1, 4, 1, 0, 2)]);
-    expect(Object.fromEntries(r.after.map((a) => [a.item, a.left]))).toEqual({ minimal_frame: -1, luxury_frame: 2, paper: 11 });
+    expect(Object.fromEntries(r.after.map((a) => [a.item, a.left]))).toEqual({ minimal_frame: -1, luxury_frame: -1, paper: 10 });
   });
 
   it("a day gone by is left out: whoever did not come is not coming", async () => {
@@ -77,6 +79,9 @@ describe("reserved for each day", () => {
   it("leaves out withdrawn customers and test accounts", async () => {
     await setCancelled(ids.ann, true, STAFF);
     await setTestAccount(ids.cy, true, STAFF);
-    expect((await reserved()).days).toEqual([line(DAY1, 1, 1, 1, 1, 0)]);
+    await setTestAccount(ids.dee, true, STAFF);
+    const r = await reserved();
+    expect(r.days).toEqual([line(DAY1, 1, 1, 1, 1, 0)]);
+    expect(r.no_slot.sessions).toBe(0);
   });
 });

@@ -188,7 +188,10 @@ student needs a Google account and a phone or a computer.
    - **Add-ons (optional)**: press **+** once for each frame or extra print you want. The box
      below shows, for each session, the total, the **Deposit to book a slot** and what you pay
      **Then at the booth**. You choose the session on the next page. You can still change your
-     add-ons at the booth.
+     add-ons at the booth. A frame that has run out says **Sold out** and its **+** does not
+     work; one with 5 or fewer left says how many.
+
+     <img src="img/t40-frames-sold-out.png" alt="The add-ons on a phone: Minimal frame 60 baht each, Luxury frame 80 baht each with Sold out in red and its plus button greyed out, and Extra 6x4 print 40 baht each" width="320">
    - Your booking page shows the same sum. It takes the deposit off only once you have sent
      it (**Deposit paid**, or **Deposit (being checked)** while staff check the slip). If you
      come without a deposit, you pay the whole total at the booth.
@@ -1366,13 +1369,20 @@ The **Sales** tab of the staff console is the point of sale.
   Every frame and print on the order of someone who has checked in, and every quick sale, takes
   stock off; each print uses one sheet, the free ones too. To add stock, choose the item, type how many (a minus number,
   like -2, takes some off after a count), add a note, and press **Add to stock**.
-- **Reserved for each day:** for each booth day from today on, the people booked that day
-  (confirmed, or their deposit slip waiting) who have not checked in yet: how many sessions,
-  prints (with how many are free) and minimal and luxury frames. Each person counts with the
-  order saved for them, or else what they asked for when registering plus their free prints.
-  Prints mean sheets of paper, so free and external prints count too. **Stock left after all of
-  them** takes the lot off what is left now (red below 0: bring more). Once someone checks in,
-  their order moves to **Used** in the Stock table. People without a slot are not counted.
+- **Reserved for each day:** everyone still to come, who has not checked in yet: a row for each
+  booth day from today on (the people booked that day, confirmed or with their deposit slip
+  waiting), and **No slot yet** for people registered without a slot, who can still come. Each
+  row shows how many sessions, prints (with how many are free) and minimal and luxury frames.
+  Each person counts with the order saved for them, or else what they asked for when
+  registering plus their free prints. Prints mean sheets of paper, so free and external prints
+  count too. **Stock left after all of them** takes the lot off what is left now (red below 0:
+  bring more). Once someone checks in, their order moves to **Used** in the Stock table.
+- **Frames close by themselves when they run out.** When a frame's **Stock left after all of
+  them** is 0, customers can no longer ask for it on the site: their form says **Sold out**
+  ([Sign in and register](#sign-in-and-register)). They keep what they already asked for and can lower it. When you
+  add stock, or someone lowers theirs or withdraws, it opens again. Staff are not held back:
+  the order form, a walk-in and Quick sale still take any number. A frame with no line ever
+  typed in under **Stock** is not limited, so enter what you received.
 
   <img src="img/t39-reserved.png" alt="The Reserved for each day card: a row for Wed 20 Jan with 3 sessions, 3 prints, 2 of them free, 0 minimal frames and 1 luxury frame, and the line Stock left after all of them with the numbers below 0 in red" width="640">
 - **Stock log:** every line typed in under **Stock**, newest first: when, which item, the note,

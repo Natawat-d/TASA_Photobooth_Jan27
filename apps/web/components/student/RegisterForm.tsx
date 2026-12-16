@@ -59,10 +59,11 @@ export function RegisterForm({ view }: { view: MyView }) {
     }
   };
 
-  const addOns: [string, string, number, number, (n: number) => void][] = [
-    ["minimal", "Minimal frame", s.price_minimal_frame, minimal, setMinimal],
-    ["luxury", "Luxury frame", s.price_luxury_frame, luxury, setLuxury],
-    ["prints", "Extra 6×4 print", s.price_extra_print, prints, setPrints],
+  // A frame that has run out closes: the most they may choose is what they have plus what is still free.
+  const addOns: [string, string, number, number, (n: number) => void, number | null][] = [
+    ["minimal", "Minimal frame", s.price_minimal_frame, minimal, setMinimal, view.frames_left.minimal_frames],
+    ["luxury", "Luxury frame", s.price_luxury_frame, luxury, setLuxury, view.frames_left.luxury_frames],
+    ["prints", "Extra 6×4 print", s.price_extra_print, prints, setPrints, null],
   ];
 
   return (
@@ -141,13 +142,20 @@ export function RegisterForm({ view }: { view: MyView }) {
           )}
           <Eyebrow className="mt-5">Add-ons (optional)</Eyebrow>
           <ul className="mt-1 divide-y divide-[var(--tasa-cream-deep)]">
-            {addOns.map(([id, label, price, value, set]) => (
+            {addOns.map(([id, label, price, value, set, limit]) => (
               <li key={id} className="flex items-center justify-between gap-3 py-3">
                 <label htmlFor={id} className="cursor-default">
                   <span className="block text-sm font-medium">{label}</span>
-                  <span className="text-xs text-[var(--tasa-muted)]">{baht(price)} each</span>
+                  <span className="text-xs text-[var(--tasa-muted)]">
+                    {baht(price)} each
+                    {limit === 0 ? (
+                      <strong className="text-[var(--tasa-red)]"> · Sold out</strong>
+                    ) : limit !== null && limit <= 5 ? (
+                      <strong className="text-[var(--tasa-red)]"> · {limit} left</strong>
+                    ) : null}
+                  </span>
                 </label>
-                <Stepper id={id} value={value} onChange={set} />
+                <Stepper id={id} value={value} onChange={set} max={limit === null ? 20 : Math.min(20, Math.max(limit, value))} />
               </li>
             ))}
           </ul>

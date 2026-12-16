@@ -294,8 +294,12 @@ on its slot's day. A quick sale can instead go **on the bill** of someone checke
 line), so it is paid with the order and counted once, with no Sales row. The **Stock log** card
 lists every Stock row, newest first (`pos.moves` in `/api/staff/data`). **Reserved for each day**
 (`pos.reserved`, `reservedView` in `lib/view.ts`) adds up, for each day from today on, the
-`savedOrder` of everyone booked that day (confirmed or submitted) who has not checked in, and the
-stock left after them.
+`savedOrder` of everyone booked that day (confirmed or submitted) who has not checked in, plus a
+**No slot yet** row (registered, not checked in, no booked slot), and the stock left after them.
+**Frames close when they run out** (`frameLimits` in `lib/view.ts`, checked in `register`): a
+customer may ask for at most what they already count for plus that stock left (409
+`frames_out`); keeping or lowering is always allowed, staff paths are not limited, and a frame
+with no Stock row at all is not limited. `/api/me` sends `frames_left` for the form.
 
 **Downloads (CSV).** `GET /api/staff/export/<kind>` (staff only) returns one kind of record as a
 CSV file for Excel: `orders` (one line per Customers row, with prints, `due`, paid and `owed`),

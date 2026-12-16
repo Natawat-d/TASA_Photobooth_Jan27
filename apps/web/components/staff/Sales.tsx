@@ -173,15 +173,16 @@ function Stock() {
 function Reserved() {
   const { data, now } = useStaff();
   if (!data) return null;
-  const { days, total, after } = data.pos.reserved;
+  const { days, no_slot, total, after } = data.pos.reserved;
+  const rows = days.length + (no_slot.sessions > 0 ? 1 : 0);
   const today = todayBangkok(now);
   const cells = (r: (typeof days)[number]) => [r.sessions, r.prints, r.free_prints, r.minimal_frames, r.luxury_frames];
 
   return (
     <Card>
       <Eyebrow>Reserved for each day</Eyebrow>
-      {days.length === 0 ? (
-        <p className="mt-2 text-sm text-[var(--tasa-muted)]">Nobody booked from today on is still to come.</p>
+      {rows === 0 ? (
+        <p className="mt-2 text-sm text-[var(--tasa-muted)]">Nobody is still to come.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="mt-2 w-full text-sm">
@@ -209,7 +210,17 @@ function Reserved() {
                   ))}
                 </tr>
               ))}
-              {days.length > 1 && (
+              {no_slot.sessions > 0 && (
+                <tr className="border-t border-[var(--tasa-cream-deep)]">
+                  <td className="py-1.5">No slot yet</td>
+                  {cells(no_slot).map((n, i) => (
+                    <td key={i} className="py-1.5 text-right tabular-nums">
+                      {n}
+                    </td>
+                  ))}
+                </tr>
+              )}
+              {rows > 1 && (
                 <tr className="border-t border-[var(--tasa-cream-deep)] font-bold text-[var(--tasa-navy)]">
                   <td className="py-1.5">All</td>
                   {cells(total).map((n, i) => (
@@ -233,9 +244,10 @@ function Reserved() {
         ))}
       </p>
       <p className="mt-2 text-xs text-[var(--tasa-muted)]">
-        People booked on each day (confirmed, or their deposit slip waiting) who have not checked in yet: the order saved for them, or what they
-        asked for when registering plus their free prints. Prints are sheets of paper: free and external prints too. Once someone checks in, their
-        order moves to Used in the Stock table. People without a slot are not counted.
+        Everyone still to come: people booked on each day (confirmed, or their deposit slip waiting), and people registered with no slot yet, who
+        can still come without one. Each counts with the order saved for them, or what they asked for when registering plus their free prints.
+        Prints are sheets of paper: free and external prints too. Once someone checks in, their order moves to Used in the Stock table. When a
+        frame has 0 left here, customers can no longer ask for it on the site (staff still can add it).
       </p>
     </Card>
   );
