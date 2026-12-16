@@ -837,6 +837,12 @@ export async function appendLog(line: { actor: string; customer_id: string; name
   await sheets().append(tabTitle("log"), [[nowIso(), line.actor, line.customer_id, line.name, String(line.round), line.action, line.before]]);
 }
 
+/** The whole Log tab, header first, for the download. The site never reads it otherwise. */
+export async function readLog(): Promise<string[][]> {
+  const [rows] = await sheets().batchGet([tabRange(tabTitle("log"))]);
+  return rows ?? [];
+}
+
 export async function appendQueue(day: string, customerId: string): Promise<void> {
   await written(
     () => sheets().append(tabTitle("queue"), [[day, customerId, nowIso()]]),

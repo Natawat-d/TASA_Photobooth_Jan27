@@ -74,7 +74,7 @@ before opening registration:
 | `deposit_amount` | Deposit paid when booking a studio slot (100). It counts toward the price. |
 | `outdoor_open` | `yes` or `no` (`no`). `yes` lets students book the outdoor session: the slots whose `product` is `outdoor`. |
 | `outdoor_price`, `outdoor_deposit`, `outdoor_description` | The outdoor session's price (299), its deposit (100) and what it includes. Set them before you open it. |
-| `outdoor_included_prints` | Printed photos the outdoor session includes (0). An order for an outdoor customer starts with this many free prints; `included_prints` (0 since 16 Dec 2026; was 1) is the studio's. An Early Bird gets `early_bird_prints` instead. |
+| `outdoor_included_prints` | Free printed photos the outdoor session includes (1 since 16 Dec 2026). An order for an outdoor customer starts with this many free prints; `included_prints` (1) is the studio's. An Early Bird gets `early_bird_prints` (2) instead. |
 | `price_minimal_frame`, `price_luxury_frame`, `price_extra_print` | Add-on prices. |
 | `price_extra_time`, `price_external_print` | Booth-day extras. A price is 0 until you set it. |
 | `promptpay_account_name` | The account name students should see after scanning the QR. |
@@ -223,7 +223,8 @@ deployments after changing the password.
 - **Props** — the props and poses customers can choose, each with a picture.
 - **Bags** — the bag drop-off desk: check slips (or take cash), note when bags are left and
   given back. Each drop-off gets its number (BG-001) when it is paid.
-- **Sales** — the day's money, what was sold, stock left, quick sales. **Tests** — test
+- **Sales** — the day's money, what was sold, stock left and the stock log, quick sales, and
+  downloads of every record as CSV files for Excel. **Tests** — test
   accounts and the rehearsal day's own sales.
 
 **The deposit.** The deposit keeps a time slot; it is not needed to come. Anyone can be
@@ -241,7 +242,7 @@ Paying brings two things:
   code, which opens `/staff?ref=TS-…`. It is not a secret: check the name as well.
 - **Early Bird**, when the deposit was sent by `early_bird_cutoff`. The site goes by the
   moment the slip arrived (`deposit_at` in **Bookings**), not by when staff checked it. After
-  a rejected slip, the new slip's time counts. At check-in an Early Bird's order starts with `early_bird_prints` (2) free prints; everyone else's with the session's `included_prints` (0 on the real sheet since 16 Dec 2026).
+  a rejected slip, the new slip's time counts. At check-in an Early Bird's order starts with `early_bird_prints` (2) free prints; everyone else's with the session's `included_prints` (1 for both sessions on the real sheet since 16 Dec 2026).
 
 **The rest of the order.** Before the booth, a student's booking page shows an estimate from
 the add-ons they asked for. Once staff press **Save order** in **Order & payment**, the page
@@ -290,7 +291,16 @@ checked-in customers and by quick sales; each print uses a sheet, free ones too)
 on its slot's day. A quick sale can instead go **on the bill** of someone checked in today
 (`POST /api/staff/pos/bill`, `addSaleToBill`): the items are added to that session's order
 (`o_*` columns, `balance_due` recomputed, a "Quick sale: …" line in `o_note`, a `bill_sale` Log
-line), so it is paid with the order and counted once, with no Sales row.
+line), so it is paid with the order and counted once, with no Sales row. The **Stock log** card
+lists every Stock row, newest first (`pos.moves` in `/api/staff/data`).
+
+**Downloads (CSV).** `GET /api/staff/export/<kind>` (staff only) returns one kind of record as a
+CSV file for Excel: `orders` (one line per Customers row, with prints, `due`, paid and `owed`),
+`bookings`, `quick_sales`, `stock`, `bags` and `log` (the Log tab as it is, read only for this).
+Built in `lib/export.ts` from a fresh read of the sheet. The file starts with a byte-order mark
+so Excel reads Thai and ฿; rows with a blank id are left out; text starting with `=`, `+`, `-`
+or `@` gets a leading `'` so it cannot run as a formula. The buttons are at the bottom of the
+**Sales** tab.
 
 **Test accounts.** `test` = `yes` on every Customers row of a person (staff **Tests** tab or the
 card) leaves them out of sales, stock and takings; a new session copies it.

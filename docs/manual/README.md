@@ -465,7 +465,7 @@ staff username and password.
 | **Stations** | The booth's day as a board: one column for each station and one card for each customer. Also where you [set up the stations](#set-up-the-stations). |
 | **Props** | The [props and poses](#add-props-and-poses) customers can choose, each with a picture. |
 | **Bags** | The [bag drop-off](#bag-drop-off) desk: slips to check, bags to take in, bags held. The red number on the tab is how many slips wait. |
-| **Sales** | [Sales and stock](#sales-and-stock): the day's money, what was sold, stock left, quick sales. |
+| **Sales** | [Sales and stock](#sales-and-stock): the day's money, what was sold, stock left and the stock log, quick sales; [Download records](#download-records) as CSV files for Excel. |
 | **Tests** | [Test accounts](#test-accounts) and the rehearsal day's own sales. |
 
 On a phone the tabs stand in rows of three.
@@ -580,7 +580,7 @@ An open card shows, from top to bottom:
   Under a phone number, **☎** phones it and **WhatsApp** opens a chat with it;
 - **Asked for when registering**: the add-ons, and the student's note. **Prints** is always
   there: every print their order starts with, and how many of them are free (2 for an Early
-  Bird, otherwise 0);
+  Bird, otherwise 1);
 - **Expected at the booth** (or **Order saved at the booth**): **Prints: … (… free)**, then what
   they should pay at the booth;
 - five buttons: **Props & pose** (see
@@ -708,9 +708,9 @@ email, as when you approve a slip.
 
 ### Early Bird
 
-**★ Early Bird** marks the people who get free printed photos: **2 free 6x4 prints** (the
-organiser's rule since 16 December 2026; nobody else gets a free print). The site gives the mark
-by itself when both are true:
+**★ Early Bird** marks the people who get **2 free 6x4 prints** instead of the 1 free print
+everyone else gets (the organiser's rule from 16 December 2026). The site gives the mark by
+itself when both are true:
 
 - the deposit was sent by the time in `early_bird_cutoff` (at hand-over: the end of 15 December
   2026). What counts is when the student sent the slip, not when you approved it. When staff
@@ -1151,9 +1151,8 @@ asked for when registering, less a deposit that was paid. Their phone and their 
    The form starts from the order as it stands.
 2. Correct the numbers with **−** and **+**:
    - **All prints**: every printed photo they take home. For more prints, raise this number.
-   - **Free prints**: only people with the **★ Early Bird** mark get free prints: 2. Their
-     order starts with 2 free prints by itself at check-in. Everyone else starts with 0, so
-     every print they take is charged. Leave it as it is.
+   - **Free prints**: everyone gets 1 free print, and people with the **★ Early Bird** mark
+     get 2. The order starts with them by itself at check-in. Leave it as it is.
    - The site charges each print above the free ones as an extra print.
    - **Luxury frames** and **Minimal frames**.
    - **Extra time** (each **+** is one unit of extra shooting time; a shoot that ran over
@@ -1367,6 +1366,13 @@ The **Sales** tab of the staff console is the point of sale.
   Every frame and print on the order of someone who has checked in, and every quick sale, takes
   stock off; each print uses one sheet, the free ones too. To add stock, choose the item, type how many (a minus number,
   like -2, takes some off after a count), add a note, and press **Add to stock**.
+- **Stock log:** every line typed in under **Stock**, newest first: when, which item, the note,
+  who typed it, and how many (green for added, red for taken off). The first 15 show; **Show
+  all** shows the rest. Frames and prints used by orders and quick sales are not listed here;
+  they are counted in the Stock table. A line typed by mistake cannot be removed: type the
+  opposite number with a note that says why (for example +1, "Cancels the -1 at 12:44").
+
+  <img src="img/t37-stock-log.png" alt="The Stock log card: three lines of 6x4 photo paper, newest first, each with the time, the note, who typed it, and +2 in green or -1 in red" width="640">
 - **Quick sale:** for frames or prints sold on their own. Press **+** for each item, then choose
   how it is paid:
   - **Cash** or **PromptPay** (the QR shows on the screen for the customer to scan), and press
@@ -1387,6 +1393,28 @@ The **Sales** tab of the staff console is the point of sale.
 The sheet keeps them in the **Sales** and **Stock** tabs. A rehearsal day named in the
 `test_days` setting (15 December 2026 at hand-over) has no day button and is left out of
 **All days** and of the stock.
+
+### Download records
+
+At the bottom of the **Sales** tab, **Download records** saves each kind of record as a CSV
+file that opens in Excel or Google Sheets. Each file is read from the sheet at that moment and
+named with the day, for example `tasa-orders-2026-12-17.csv`. Download them all at the end of
+each booth day to keep a copy.
+
+<img src="img/t38-downloads.png" alt="The Download records card with six buttons: Orders, Bookings and deposits, Quick sales, Stock log, Bag drop-offs and Change log" width="640">
+
+| File | One line for each | What is in it |
+|---|---|---|
+| **Orders** | session (a person with two sessions has two lines) | day and queue number, name, student ID, emails, WhatsApp, studio or outdoor, status, Early Bird, deposit, reference number, slot; prints (all and free), frames, extra time, external prints; the order's price (`due`), paid at the booth, paid by slip, still `owed`, the order note; when they registered, arrived, started, were done, got their photos; `test` says `yes` for a test account |
+| **Bookings & deposits** | booking, the cancelled ones too | reference number, name, session, slot, status, when the deposit slip came and who decided it |
+| **Quick sales** | quick sale | items, total, cash or PromptPay, note, and who voided it if it was voided |
+| **Stock log** | line in the **Stock** tab | when, who, item, how many (minus for taken off), note |
+| **Bag drop-offs** | bag drop-off | reference number, name, bags, total, status, payment, when the bags were dropped off and returned |
+| **Change log** | line in the **Log** tab | each staff change the site records (resets, withdrawals, new sessions, sales on a bill, test accounts…) with what it was before |
+
+The buttons work for signed-in staff only. A record removed from the sheet (its ID blanked) is
+left out. A name or note that starts with `=`, `+`, `-` or `@` gets a `'` in front, so Excel
+shows it as text and does not run it as a formula.
 
 ### Test accounts
 
@@ -1571,7 +1599,7 @@ only the `value` column.
 | `deposit_amount` | The deposit paid when booking a studio slot. |
 | `outdoor_open` | `yes`: students can book the outdoor session. `no`: they see the studio session only ([The outdoor session](#the-outdoor-session)). |
 | `outdoor_price`, `outdoor_deposit`, `outdoor_description` | The price of the outdoor session, its deposit, and what it includes. |
-| `outdoor_included_prints` | How many printed photos the outdoor session includes (0). An order for an outdoor customer starts with this many free prints. |
+| `outdoor_included_prints` | How many free printed photos the outdoor session includes (1 since 16 December 2026). An order for an outdoor customer starts with this many free prints (an Early Bird gets `early_bird_prints` instead). |
 | `price_minimal_frame`, `price_luxury_frame`, `price_extra_print` | Add-on prices. |
 | `price_extra_time`, `price_external_print` | Booth-day extras. A price is 0 until you set it. |
 | `promptpay_account_name`, `promptpay_qr_image` | The account name students should see, and where the QR picture is ([PromptPay QR](#promptpay-qr)). |
@@ -1591,8 +1619,8 @@ only the `value` column.
 | `bag_disclaimer` | The note customers tick before they leave bags, shown on their page and on the **Bags** tab: "TASA is not responsible for any damage to or loss of items left at the bag drop-off." |
 
 You may also change `hold_minutes` (15), `reject_hold_hours` (24; also the hold when staff
-give an unpaid slot), `late_minutes` (10), `included_prints` (0 since 16 December 2026: free prints for people
-who are not Early Bird), `early_bird_prints` (2: free prints for an Early Bird) and the
+give an unpaid slot), `late_minutes` (10), `included_prints` (1: the free print everyone gets),
+`early_bird_prints` (2: free prints for an Early Bird, in place of the 1) and the
 `email_…` texts. In
 the email texts, keep the words in `{braces}` and `[GG drive link]`: the site fills them in.
 `{product}` becomes "Studio session" or "Outdoor session", and `{ref}` the reference number: keep
@@ -1815,8 +1843,8 @@ The site does not decide these. Agree on them and tell every staff member:
   delete the outdoor rows or the studio rows that clash.
 - **Early bird:** the poster says "register" on 14 or 15 December; the site gives it for a
   deposit sent by the end of 15 December, and says so to students. On 16 December 2026 the
-  organiser set the rule: an Early Bird gets 2 free prints, added by the site at check-in;
-  nobody else gets a free print. The poster still says the package includes 1 printed photo.
+  organiser set the rule: everyone gets 1 free print, an Early Bird gets 2, added by the site at
+  check-in, for both sessions.
 - **Stations:** which stations the booth has, in which order, and who stands at each.
 - **Props and poses:** what you offer, and who brings the props. If you offer none, remove
   the Props & pose station.
@@ -1842,11 +1870,11 @@ The site does not decide these. Agree on them and tell every staff member:
 - The outdoor session is **open**: `outdoor_open` is `yes`. `outdoor_price` is 599 and
   `outdoor_description` says what the poster says. `outdoor_deposit` is 150, the same as the
   studio deposit: the poster gives no outdoor deposit, so check it with the team.
-  `outdoor_included_prints` is 0.
+  `outdoor_included_prints` is 1 (since 16 December 2026).
 - `early_bird_cutoff` is the end of 15 December 2026: the poster's early-bird days are 14
   and 15 December. `early_bird_offer` is `2 free printed photos` and `early_bird_prints`
-  is 2; `included_prints` is 0 (the organiser's rule from 16 December: free prints for Early
-  Bird only). `price_external_print` is 50, as on the poster. `price_extra_time` is 100 (set by
+  is 2; `included_prints` and `outdoor_included_prints` are 1 (the organiser's rule from
+  16 December: 1 free print for everyone, 2 for an Early Bird). `price_external_print` is 50, as on the poster. `price_extra_time` is 100 (set by
   the organiser on 15 December; the poster gives no price).
 - `contact` is empty.
 - Reminder emails are on: `reminder_minutes` is 30. `shoot_minutes` is 10 and

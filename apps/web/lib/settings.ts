@@ -24,7 +24,7 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
     description: "What the outdoor session includes. Shown to students.",
   },
   { key: "included_prints", value: "1", description: "Printed photos included in the base package." },
-  { key: "outdoor_included_prints", value: "0", description: "Printed photos included in the outdoor session. 0 means none: every print is an extra print." },
+  { key: "outdoor_included_prints", value: "0", description: "Free printed photos included in the outdoor session. 0 means none: every print is an extra print." },
   { key: "price_minimal_frame", value: "60", description: "Price of one minimal frame in baht." },
   { key: "price_luxury_frame", value: "80", description: "Price of one luxury frame in baht." },
   { key: "price_extra_print", value: "40", description: "Price of one extra 6×4 print in baht." },
@@ -44,7 +44,7 @@ export const SETTING_DEFS: { key: keyof Settings; value: string; description: st
   { key: "early_bird_cutoff", value: "", description: "Deposits sent up to this Bangkok time get the Early Bird offer once staff accept the slip, e.g. 2027-01-10T23:59:59+07:00. Registering alone does not count. Blank turns it off." },
   { key: "test_days", value: "", description: "Rehearsal days, e.g. 2026-12-15 (several: comma between). Everything done on them is left out of the staff Sales tab: orders checked in, quick sales, deposits for their slots and money taken. Blank: none." },
   { key: "early_bird_offer", value: "2 free printed photos", description: "What Early Bird customers get, in words. Shown to students with the last moment to pay. Blank hides the note. The free prints themselves come from early_bird_prints." },
-  { key: "early_bird_prints", value: "2", description: "Free 6x4 prints an Early Bird gets, put in their order at check-in in place of included_prints. Everyone else gets included_prints (0: no free print)." },
+  { key: "early_bird_prints", value: "2", description: "Free 6x4 prints an Early Bird gets, put in their order at check-in in place of included_prints. Everyone else gets included_prints (1)." },
   { key: "bag_open", value: "yes", description: "yes or no. Bag drop-off: registered customers can ask to leave bags at the booth, pay by PromptPay and get a number (BG-001). Set to no to stop new requests." },
   { key: "bag_price", value: "50", description: "Bag drop-off: price of one bag in baht, whatever its size." },
   {

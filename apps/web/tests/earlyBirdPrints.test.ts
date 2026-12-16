@@ -1,6 +1,6 @@
 // Early Bird customers get free prints (2, the `early_bird_prints` setting) put in their order
-// at check-in. Everyone else gets the session's `included_prints` (0 on the real sheet since
-// 16 Dec 2026: no free print unless Early Bird).
+// at check-in. Everyone else gets the session's `included_prints` (1 on the real sheet; these
+// tests use 0 to tell the two apart).
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TABS } from "@/lib/schema";

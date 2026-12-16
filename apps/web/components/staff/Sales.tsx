@@ -39,8 +39,10 @@ export function Sales() {
       )}
       <DaySummary sales={sales} />
       <Stock />
+      <StockLog />
       <QuickSale />
       <RecentSales />
+      <Downloads />
       <button type="button" onClick={() => void refresh(true)} className={`${btn.ghost} w-full`}>
         Refresh
       </button>
@@ -162,6 +164,80 @@ function Stock() {
       <p className="mt-1 text-xs text-[var(--tasa-muted)]">Type a number to add what you received, or a minus number (-2) to take some off after a count.</p>
       {done && <p className="mt-1 text-sm text-emerald-700">{done}</p>}
       {error && <p className="mt-1 text-sm font-semibold text-[var(--tasa-red)]">{error}</p>}
+    </Card>
+  );
+}
+
+/** Every line typed into the Stock tab, newest first: who added or took off what, and why. */
+function StockLog() {
+  const { data } = useStaff();
+  const [all, setAll] = useState(false);
+  if (!data) return null;
+  const moves = data.pos.moves;
+  const shown = all ? moves : moves.slice(0, 15);
+  const label = (item: StockItem) => STOCK_ITEMS.find((s) => s.item === item)?.label ?? item;
+
+  return (
+    <Card>
+      <Eyebrow>Stock log</Eyebrow>
+      {moves.length === 0 ? (
+        <p className="mt-2 text-sm text-[var(--tasa-muted)]">No stock added or taken off yet.</p>
+      ) : (
+        <ul className="mt-2 divide-y divide-[var(--tasa-cream-deep)] text-sm">
+          {shown.map((m, i) => (
+            <li key={`${m.at}-${i}`} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2">
+              <span>
+                <span className="text-[var(--tasa-muted)]">{formatDateTime(m.at)}</span> · {label(m.item)}
+                {m.note ? ` · ${m.note}` : ""}
+              </span>
+              <span className="flex items-baseline gap-2">
+                <span className="text-xs text-[var(--tasa-muted)]">{m.by}</span>
+                <span className={`font-bold tabular-nums ${m.qty < 0 ? "text-[var(--tasa-red)]" : "text-emerald-700"}`}>
+                  {m.qty > 0 ? `+${m.qty}` : `−${Math.abs(m.qty)}`}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {moves.length > 15 && (
+        <button type="button" onClick={() => setAll(!all)} className={`${btn.small} mt-2`}>
+          {all ? "Show fewer" : `Show all ${moves.length}`}
+        </button>
+      )}
+      <p className="mt-2 text-xs text-[var(--tasa-muted)]">
+        Only what staff typed in under Stock. Frames and prints used by orders and quick sales are counted in the table above, not listed here.
+      </p>
+    </Card>
+  );
+}
+
+const DOWNLOADS: { kind: string; label: string }[] = [
+  { kind: "orders", label: "Orders" },
+  { kind: "bookings", label: "Bookings & deposits" },
+  { kind: "quick_sales", label: "Quick sales" },
+  { kind: "stock", label: "Stock log" },
+  { kind: "bags", label: "Bag drop-offs" },
+  { kind: "log", label: "Change log" },
+];
+
+/** Every record as a CSV file, read fresh from the sheet, to keep or to open in Excel. */
+function Downloads() {
+  return (
+    <Card>
+      <Eyebrow>Download records</Eyebrow>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {DOWNLOADS.map((d) => (
+          <a key={d.kind} href={`/api/staff/export/${d.kind}`} download className={btn.small}>
+            {d.label}
+          </a>
+        ))}
+      </div>
+      <p className="mt-2 text-xs text-[var(--tasa-muted)]">
+        Each file is a CSV that opens in Excel or Google Sheets, with every record up to now: orders (one line per session, with prints, money and
+        what is still owed), bookings and deposits, quick sales, stock lines, bag drop-offs, and the change log. In Orders, test accounts say{" "}
+        <code>yes</code> in the <code>test</code> column.
+      </p>
     </Card>
   );
 }

@@ -14,7 +14,7 @@ import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf, routeFor } from "./stations";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, slotStartMs, todayBangkok } from "./time";
-import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status } from "./types";
+import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status, StockMove } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -484,7 +484,7 @@ export type StaffView = {
   /** Stations the team removed, which can be brought back. */
   stations_removed: StationView[];
   /** The POS: quick sales (newest first), stock left, and the sales of each booth day, today and all days (""). */
-  pos: { sales: QuickSale[]; stock: StockLevel[]; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
+  pos: { sales: QuickSale[]; stock: StockLevel[]; moves: Omit<StockMove, "row">[]; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
   /** Bag drop-offs, newest first, and how many have a slip waiting to be checked. */
   bags: StaffBag[];
   bags_waiting: number;
@@ -582,6 +582,8 @@ function posView(snap: Snapshot, nowMs: number): StaffView["pos"] {
   return {
     sales: [...sales].reverse().slice(0, 200),
     stock: stockLevels(snap.customers, sales, snap.stockMoves ?? [], testDays),
+    // Every line typed into the Stock tab, newest first: what came in, what was taken off, and why.
+    moves: [...(snap.stockMoves ?? [])].reverse().map(({ row: _row, ...m }) => m),
     test_days: [...testDays].sort(),
     // Each test day on its own, test accounts included: what the rehearsal sold, for the Tests page.
     test_sales: Object.fromEntries([...testDays].map((d) => [d, salesOf(d, snap.customers, snap.claims, sales, snap.settings, nowMs, { includeTests: true, bags: snap.bags })])),
