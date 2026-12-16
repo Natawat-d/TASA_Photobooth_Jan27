@@ -223,9 +223,9 @@ deployments after changing the password.
 - **Props** — the props and poses customers can choose, each with a picture.
 - **Bags** — the bag drop-off desk: check slips (or take cash), note when bags are left and
   given back. Each drop-off gets its number (BG-001) when it is paid.
-- **Sales** — the day's money, what was sold, stock left and the stock log, quick sales, and
-  downloads of every record as CSV files for Excel. **Tests** — test
-  accounts and the rehearsal day's own sales.
+- **Sales** — the day's money, what was sold, stock left, what each day has reserved, the
+  stock log, quick sales, and downloads of every record as CSV files for Excel. **Tests** —
+  test accounts and the rehearsal day's own sales.
 
 **The deposit.** The deposit keeps a time slot; it is not needed to come. Anyone can be
 checked in, paid or not: someone without an approved deposit has no fixed time and pays
@@ -292,7 +292,10 @@ on its slot's day. A quick sale can instead go **on the bill** of someone checke
 (`POST /api/staff/pos/bill`, `addSaleToBill`): the items are added to that session's order
 (`o_*` columns, `balance_due` recomputed, a "Quick sale: …" line in `o_note`, a `bill_sale` Log
 line), so it is paid with the order and counted once, with no Sales row. The **Stock log** card
-lists every Stock row, newest first (`pos.moves` in `/api/staff/data`).
+lists every Stock row, newest first (`pos.moves` in `/api/staff/data`). **Reserved for each day**
+(`pos.reserved`, `reservedView` in `lib/view.ts`) adds up, for each day from today on, the
+`savedOrder` of everyone booked that day (confirmed or submitted) who has not checked in, and the
+stock left after them.
 
 **Downloads (CSV).** `GET /api/staff/export/<kind>` (staff only) returns one kind of record as a
 CSV file for Excel: `orders` (one line per Customers row, with prints, `due`, paid and `owed`),

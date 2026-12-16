@@ -39,6 +39,7 @@ export function Sales() {
       )}
       <DaySummary sales={sales} />
       <Stock />
+      <Reserved />
       <StockLog />
       <QuickSale />
       <RecentSales />
@@ -164,6 +165,78 @@ function Stock() {
       <p className="mt-1 text-xs text-[var(--tasa-muted)]">Type a number to add what you received, or a minus number (-2) to take some off after a count.</p>
       {done && <p className="mt-1 text-sm text-emerald-700">{done}</p>}
       {error && <p className="mt-1 text-sm font-semibold text-[var(--tasa-red)]">{error}</p>}
+    </Card>
+  );
+}
+
+/** For each booth day from today on: the prints and frames of the people booked who have not checked in yet. */
+function Reserved() {
+  const { data, now } = useStaff();
+  if (!data) return null;
+  const { days, total, after } = data.pos.reserved;
+  const today = todayBangkok(now);
+  const cells = (r: (typeof days)[number]) => [r.sessions, r.prints, r.free_prints, r.minimal_frames, r.luxury_frames];
+
+  return (
+    <Card>
+      <Eyebrow>Reserved for each day</Eyebrow>
+      {days.length === 0 ? (
+        <p className="mt-2 text-sm text-[var(--tasa-muted)]">Nobody booked from today on is still to come.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="mt-2 w-full text-sm">
+            <thead>
+              <tr className="text-left text-[10px] uppercase tracking-wider text-[var(--tasa-muted)]">
+                <th className="py-1 font-semibold">Day</th>
+                <th className="py-1 text-right font-semibold">Sessions</th>
+                <th className="py-1 text-right font-semibold">Prints</th>
+                <th className="py-1 text-right font-semibold">of them free</th>
+                <th className="py-1 text-right font-semibold">Minimal frames</th>
+                <th className="py-1 text-right font-semibold">Luxury frames</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((r) => (
+                <tr key={r.date} className="border-t border-[var(--tasa-cream-deep)]">
+                  <td className="py-1.5">
+                    {formatDay(r.date)}
+                    {r.date === today ? " · today" : ""}
+                  </td>
+                  {cells(r).map((n, i) => (
+                    <td key={i} className="py-1.5 text-right tabular-nums">
+                      {n}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              {days.length > 1 && (
+                <tr className="border-t border-[var(--tasa-cream-deep)] font-bold text-[var(--tasa-navy)]">
+                  <td className="py-1.5">All</td>
+                  {cells(total).map((n, i) => (
+                    <td key={i} className="py-1.5 text-right tabular-nums">
+                      {n}
+                    </td>
+                  ))}
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="mt-3 text-sm">
+        <span className="font-semibold text-[var(--tasa-navy)]">Stock left after all of them: </span>
+        {after.map((a, i) => (
+          <span key={a.item}>
+            {i > 0 ? " · " : ""}
+            {a.label} <span className={`font-bold tabular-nums ${a.left < 0 ? "text-[var(--tasa-red)]" : "text-[var(--tasa-navy)]"}`}>{a.left}</span>
+          </span>
+        ))}
+      </p>
+      <p className="mt-2 text-xs text-[var(--tasa-muted)]">
+        People booked on each day (confirmed, or their deposit slip waiting) who have not checked in yet: the order saved for them, or what they
+        asked for when registering plus their free prints. Prints are sheets of paper: free and external prints too. Once someone checks in, their
+        order moves to Used in the Stock table. People without a slot are not counted.
+      </p>
     </Card>
   );
 }

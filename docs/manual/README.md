@@ -465,7 +465,7 @@ staff username and password.
 | **Stations** | The booth's day as a board: one column for each station and one card for each customer. Also where you [set up the stations](#set-up-the-stations). |
 | **Props** | The [props and poses](#add-props-and-poses) customers can choose, each with a picture. |
 | **Bags** | The [bag drop-off](#bag-drop-off) desk: slips to check, bags to take in, bags held. The red number on the tab is how many slips wait. |
-| **Sales** | [Sales and stock](#sales-and-stock): the day's money, what was sold, stock left and the stock log, quick sales; [Download records](#download-records) as CSV files for Excel. |
+| **Sales** | [Sales and stock](#sales-and-stock): the day's money, what was sold, stock left, what each day has reserved, the stock log, quick sales; [Download records](#download-records) as CSV files for Excel. |
 | **Tests** | [Test accounts](#test-accounts) and the rehearsal day's own sales. |
 
 On a phone the tabs stand in rows of three.
@@ -1366,6 +1366,15 @@ The **Sales** tab of the staff console is the point of sale.
   Every frame and print on the order of someone who has checked in, and every quick sale, takes
   stock off; each print uses one sheet, the free ones too. To add stock, choose the item, type how many (a minus number,
   like -2, takes some off after a count), add a note, and press **Add to stock**.
+- **Reserved for each day:** for each booth day from today on, the people booked that day
+  (confirmed, or their deposit slip waiting) who have not checked in yet: how many sessions,
+  prints (with how many are free) and minimal and luxury frames. Each person counts with the
+  order saved for them, or else what they asked for when registering plus their free prints.
+  Prints mean sheets of paper, so free and external prints count too. **Stock left after all of
+  them** takes the lot off what is left now (red below 0: bring more). Once someone checks in,
+  their order moves to **Used** in the Stock table. People without a slot are not counted.
+
+  <img src="img/t39-reserved.png" alt="The Reserved for each day card: a row for Wed 20 Jan with 3 sessions, 3 prints, 2 of them free, 0 minimal frames and 1 luxury frame, and the line Stock left after all of them with the numbers below 0 in red" width="640">
 - **Stock log:** every line typed in under **Stock**, newest first: when, which item, the note,
   who typed it, and how many (green for added, red for taken off). The first 15 show; **Show
   all** shows the rest. Frames and prints used by orders and quick sales are not listed here;

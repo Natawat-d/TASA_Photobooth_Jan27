@@ -14,7 +14,7 @@ import { reminderStatusOf } from "./reminders";
 import { FINISHED, liveStations, parsePicks, placeOf, queueNoOf, routeFor } from "./stations";
 import type { Snapshot } from "./store";
 import { formatDay, formatTime, nowIso, slotStartMs, todayBangkok } from "./time";
-import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status, StockMove } from "./types";
+import type { Bag, Choice, ChoiceKind, Claim, ClaimStatus, Customer, EmailStatus, Order, OrderSlipStatus, Place, QuickSale, ReminderStatus, Settings, Station, StationKind, Status, StockItem, StockMove } from "./types";
 
 const PUBLIC_KEYS = [
   "event_name",
@@ -484,7 +484,12 @@ export type StaffView = {
   /** Stations the team removed, which can be brought back. */
   stations_removed: StationView[];
   /** The POS: quick sales (newest first), stock left, and the sales of each booth day, today and all days (""). */
-  pos: { sales: QuickSale[]; stock: StockLevel[]; moves: Omit<StockMove, "row">[]; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
+  pos: {
+    sales: QuickSale[];
+    stock: StockLevel[];
+    moves: Omit<StockMove, "row">[];
+    /** What the people booked from today on, not checked in yet, will take; and the stock left after them. */
+    reserved: { days: ReservedDay[]; total: ReservedDay; after: { item: StockItem; label: string; left: number }[] }; days: Record<string, DaySales>; test_days: string[]; test_sales: Record<string, DaySales> };
   /** Bag drop-offs, newest first, and how many have a slip waiting to be checked. */
   bags: StaffBag[];
   bags_waiting: number;
@@ -573,15 +578,56 @@ function bagsView(snap: Snapshot): StaffBag[] {
   return [...(snap.bags ?? [])].reverse().map(({ row: _row, ...b }) => ({ ...b, stage: bagStage(b), test: testers.has(b.customer_id) }));
 }
 
+/** One booth day's reservations: sessions, sheets of paper (all prints, external ones too), free prints and frames. */
+export type ReservedDay = { date: string; sessions: number; prints: number; free_prints: number; minimal_frames: number; luxury_frames: number };
+
+/**
+ * For each booth day from today on: the people booked that day (confirmed, or their deposit slip
+ * waiting) who have not checked in yet, by the order they would start with at check-in: the one
+ * saved before they come, or what they asked for plus their free prints. Once they check in,
+ * their order is stock used instead. Withdrawn customers, test accounts and rehearsal days are
+ * left out; so is anyone without a slot, who has no day.
+ */
+function reservedView(snap: Snapshot, nowMs: number, testDays: Set<string>, stock: StockLevel[]): StaffView["pos"]["reserved"] {
+  const today = todayBangkok(nowMs);
+  const empty = (date: string): ReservedDay => ({ date, sessions: 0, prints: 0, free_prints: 0, minimal_frames: 0, luxury_frames: 0 });
+  const byDay = new Map<string, ReservedDay>();
+  const total = empty("");
+  for (const c of snap.customers) {
+    if (!c.id || c.arrived_at || c.cancelled_at || c.test === "yes") continue;
+    const claim = liveClaimOf(snap.claims, c.id, nowMs);
+    if (!claim || (claim.status !== "confirmed" && claim.status !== "submitted")) continue;
+    if (claim.date < today || testDays.has(claim.date)) continue;
+    const o = savedOrder(snap.settings, c, sessionProduct(c, claim), earlyBirdOf(snap.settings, claim, nowMs).state === "yes");
+    const day = byDay.get(claim.date) ?? empty(claim.date);
+    byDay.set(claim.date, day);
+    for (const r of [day, total]) {
+      r.sessions++;
+      r.prints += o.all_prints + o.external_print;
+      r.free_prints += o.free_prints;
+      r.minimal_frames += o.minimal_frames;
+      r.luxury_frames += o.luxury_frames;
+    }
+  }
+  const need: Record<StockItem, number> = { minimal_frame: total.minimal_frames, luxury_frame: total.luxury_frames, paper: total.prints };
+  return {
+    days: [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date)),
+    total,
+    after: stock.map((s) => ({ item: s.item, label: s.label, left: s.left - need[s.item] })),
+  };
+}
+
 /** The POS for staff: quick sales newest first, stock left, and the sales of each day that matters. */
 function posView(snap: Snapshot, nowMs: number): StaffView["pos"] {
   const sales = snap.sales ?? [];
   const testDays = testDaysOf(snap.settings);
+  const stock = stockLevels(snap.customers, sales, snap.stockMoves ?? [], testDays);
   // Rehearsal days are not sales days: they get no tab.
   const days = new Set([...snap.slots.map((s) => s.date), todayBangkok(nowMs), ""].filter((d) => !testDays.has(d)));
   return {
     sales: [...sales].reverse().slice(0, 200),
-    stock: stockLevels(snap.customers, sales, snap.stockMoves ?? [], testDays),
+    stock,
+    reserved: reservedView(snap, nowMs, testDays, stock),
     // Every line typed into the Stock tab, newest first: what came in, what was taken off, and why.
     moves: [...(snap.stockMoves ?? [])].reverse().map(({ row: _row, ...m }) => m),
     test_days: [...testDays].sort(),
