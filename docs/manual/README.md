@@ -197,8 +197,13 @@ student needs a Google account and a phone or a computer.
      come without a deposit, you pay the whole total at the booth.
    - **Anything we should know? (optional)**, for example a group you are shooting with.
 5. Tick the box to agree that TASA keeps your details and your payment slip.
-6. Press **Register and pick a slot**. Registering does not book a slot: your slot is booked
-   when TASA has approved your deposit.
+6. Press **Register** (the older picture below says **Register and pick a slot**). Registering
+   does not book a slot: your slot is booked when TASA has approved your payment.
+7. Your booking page asks **What would you like to do?**: **📷 Book a photo session** takes you
+   to the time slots; **🧳 Bag drop-off** opens the bag form
+   ([Leave your bags](#leave-your-bags-bag-drop-off)). You can do both, one after the other.
+
+   <img src="img/s26-choose.png" alt="The next-step box: What would you like to do?, with the Book a photo session button, a line about paying to keep a slot, and the Bag drop-off button with 50 baht a bag, any size" width="300">
 
    <img src="img/s03-register.png" alt="The filled-in Register form with the two kinds of session, one luxury frame and one extra print, the total with each session, and the Register and pick a slot button" width="300">
 
@@ -348,8 +353,10 @@ You can leave bags with TASA while you take photos: **50 ฿ a bag, any size**. 
 responsible for any damage to or loss of items left at the bag
 drop-off.**
 
-1. Register and sign in. Your booking page has a **Bag drop-off** box: press **Leave bags with
-   us**.
+1. Sign in and register. Right after registering, press **🧳 Bag drop-off** under **What would
+   you like to do?** (you do not need a photo session). Someone who already has a booking
+   finds the **Bag drop-off** box on their booking page: press **Leave bags with us**. The home
+   page also says "Only leaving bags? Sign in and register, then choose Bag drop-off".
 2. Under **How many bags?**, press **+** or **−** to say how many. Check the **Telephone** number (staff call it about
    your bags; it starts as the WhatsApp number you registered with). Tick the box that says
    TASA is not responsible for damage or loss, then press **Next: pay**.

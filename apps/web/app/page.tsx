@@ -114,6 +114,12 @@ export default async function Home() {
             {full ? "At the booth you pay only for anything you add." : "The deposit counts toward the package price."} If you arrive more than {s.late_minutes} minutes late, your slot may be given to
             someone else.
           </p>
+          {settings.bag_open && (
+            <p className="mt-2 text-xs text-[var(--tasa-muted)]">
+              <strong className="text-[var(--tasa-navy)]">Only leaving bags?</strong> Sign in and register, then choose <strong>Bag drop-off</strong>:{" "}
+              {baht(settings.bag_price)} a bag, any size.
+            </p>
+          )}
         </Card>
 
         <p className="mt-6 text-center text-xs text-[var(--tasa-muted)]">

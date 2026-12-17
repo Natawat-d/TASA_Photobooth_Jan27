@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Label, Stepper } from "@/components/form";
 import { Card, Eyebrow, Notice, btn, inputClass } from "@/components/ui";
 import { api, messageOf } from "@/lib/api";
@@ -15,7 +15,7 @@ import { PromptPayCard, SlipUploadCard } from "./PromptPay";
  * send the slip, then show the number staff give once it is paid. The note that TASA takes no
  * responsibility for damage or loss is ticked before asking, and shown with the number.
  */
-export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: MyView) => void }) {
+export function BagDropOff({ view, onChange, open = 0 }: { view: MyView; onChange: (next: MyView) => void; open?: number }) {
   const bag = view.bag;
   const [count, setCount] = useState(1);
   const [phone, setPhone] = useState(bag?.phone ?? "");
@@ -25,6 +25,13 @@ export function BagDropOff({ view, onChange }: { view: MyView; onChange: (next: 
   const [asking, setAsking] = useState(false);
   const [again, setAgain] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const here = useRef<HTMLDivElement>(null);
+  // "Bag drop-off" on the choice card: open the form and bring it into view.
+  useEffect(() => {
+    if (!open) return;
+    setAsking(true);
+    here.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [open]);
   if (!bag) return null;
   const current = bag.current;
 

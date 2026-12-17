@@ -29,6 +29,7 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
+  const [bagOpen, setBagOpen] = useState(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -118,26 +119,33 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
         {status === "registered" && (
           <Card>
             <Eyebrow>Next step</Eyebrow>
-            <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">Pick your time slot</p>
+            <p className="mt-1 text-lg font-bold text-[var(--tasa-navy)]">What would you like to do?</p>
             {s.registration_open ? (
               <>
-                <p className="mt-1 text-sm text-[var(--tasa-muted)]">
-                  Registering does not keep a time slot.{" "}
+                <Link href="/book" className={`${btn.primary} mt-3 w-full`}>
+                  📷 Book a photo session
+                </Link>
+                <p className="mt-1.5 text-xs text-[var(--tasa-muted)]">
+                  Pick a time slot and{" "}
                   {view.only_full_price
-                    ? "Pick one and pay the full price, the session and your add-ons, to keep it"
-                    : `Pick one and pay the ${depositWords(view.products.length ? view.products : [view.product])} deposit to keep it${view.full_price_days.length > 0 ? ` (on ${view.full_price_days.join(" or ")}: the full price, the session and your add-ons)` : ""}`}
-                  . Without a
-                  slot you can still come to the booth: staff take you when they are free, and you pay it all there.
+                    ? "pay the full price, the session and your add-ons, to keep it"
+                    : `pay the ${depositWords(view.products.length ? view.products : [view.product])} deposit to keep it${view.full_price_days.length > 0 ? ` (on ${view.full_price_days.join(" or ")}: the full price, the session and your add-ons)` : ""}`}
+                  . Without a slot you can still come to the booth: staff take you when they are free, and you pay it all there.
                 </p>
                 <EarlyBirdNote early={view.early_bird} className="mt-3" />
-                <Link href="/book" className={`${btn.primary} mt-4 w-full`}>
-                  Pick a slot
-                </Link>
               </>
             ) : (
               <Notice tone="warn" className="mt-3">
-                Booking is closed right now.{s.contact ? ` Please contact TASA: ${s.contact}` : " Please contact the TASA team."}
+                Booking a photo session is closed right now.{s.contact ? ` Please contact TASA: ${s.contact}` : " Please contact the TASA team."}
               </Notice>
+            )}
+            {view.bag?.can_request && (
+              <>
+                <button type="button" onClick={() => setBagOpen((n) => n + 1)} className={`${btn.navy} mt-4 w-full`}>
+                  🧳 Bag drop-off
+                </button>
+                <p className="mt-1.5 text-xs text-[var(--tasa-muted)]">Leave your bags with TASA: {baht(view.bag.price)} a bag, any size.</p>
+              </>
             )}
           </Card>
         )}
@@ -280,9 +288,11 @@ export function MyStatus({ initial, qr }: { initial: MyView; qr: string }) {
           </Notice>
         )}
 
-        <Sessions view={view} onChange={setView} />
+        <div id="bag-drop-off" className="scroll-mt-4">
+          <BagDropOff view={view} onChange={setView} open={bagOpen} />
+        </div>
 
-        <BagDropOff view={view} onChange={setView} />
+        <Sessions view={view} onChange={setView} />
 
         <Card>
           <div className="flex items-center justify-between">

@@ -51,7 +51,8 @@ export function RegisterForm({ view }: { view: MyView }) {
           consent,
         },
       });
-      router.push(saved.booking || !s.registration_open ? "/me" : "/book");
+      // Next they choose on their page: a photo session or a bag drop-off.
+      router.push("/me");
       router.refresh();
     } catch (e) {
       setError(messageOf(e));
@@ -202,11 +203,11 @@ export function RegisterForm({ view }: { view: MyView }) {
         {error && <Notice tone="error">{error}</Notice>}
 
         <button type="submit" className={`${btn.primary} w-full`}>
-          {busy ? "Saving…" : c ? "Save my details" : "Register and pick a slot"}
+          {busy ? "Saving…" : c ? "Save my details" : "Register"}
         </button>
         {!view.booking && (
           <p className="text-center text-xs text-[var(--tasa-muted)]">
-            Registering does not keep a time slot. Next, pick one and pay {view.only_full_price ? "the full price" : "the deposit"} to keep it.
+            Next you choose: book a photo session (a time slot) or leave bags at the bag drop-off.
           </p>
         )}
       </fieldset>
