@@ -623,6 +623,20 @@ An open card shows, from top to bottom:
 
 To correct someone's details, use **Edit details**, not the sheet.
 
+### Open or close a slot
+
+On **Schedule**, each slot that has not started has a button under it: **Close 9:30 AM**
+stops students booking that slot, and **Open 9:30 AM** lets them book it again. Pick the
+session (**Studio** or **Outdoor**) and the day first. A closed slot says **Closed** (or, when
+someone has it, for example **Confirmed · closed**).
+
+- Closing does not touch a booking already in the slot: that person keeps it.
+- Staff can still give a closed slot with **Change slot** or **Give a slot**.
+- The button writes `yes` or `no` in that slot's `open` cell in the Slots tab of the sheet, and a
+  line in the Log (`slot_closed` or `slot_opened`).
+
+<img src="img/t42-schedule-close.png" alt="The Schedule for the studio session: the 8:30 AM slot greyed out as Closed with an Open 8:30 AM button under it, and the other slots with Close buttons under them" width="760">
+
 ### Change or cancel a slot
 
 Use this when a student asks to move (they cannot change a confirmed slot themselves) or no
@@ -1771,7 +1785,8 @@ In the **Slots** tab, one row is one slot: `date` typed like `2026-12-16`, `time
   time, one in each session. If one crew does both sessions, give the two sessions
   different times.
 - Add a row to add a slot.
-- Set `open` to `no` to hide a slot from students. Staff can still put someone in it. A day
+- Set `open` to `no` to hide a slot from students (staff can also do this on **Schedule**:
+  [Open or close a slot](#open-or-close-a-slot)). Staff can still put someone in it. A day
   whose slots are all `no` is not shown to students at all: use this for a rehearsal day
   (15 December 2026 was one, for the staff to try the whole booth).
 - Before you change or delete a row, look at that slot on **Schedule**. If it shows a name,

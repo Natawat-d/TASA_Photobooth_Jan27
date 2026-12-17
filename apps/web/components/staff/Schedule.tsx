@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { Notice } from "@/components/ui";
+import { api, messageOf } from "@/lib/api";
 import { PRODUCTS, PRODUCT_SHORT, type Product } from "@/lib/products";
 import { defaultDay } from "@/lib/staffList";
 import { todayBangkok } from "@/lib/time";
@@ -17,8 +19,10 @@ const LOOK = {
 
 /** Every slot on a day and who has it. */
 export function Schedule() {
-  const { data, now } = useStaff();
+  const { data, now, refresh } = useStaff();
   const [picked, setPicked] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
   const [wanted, setWanted] = useState<Product>("studio");
 
   // The products that have slots at all. With one there is nothing to switch between.
@@ -48,6 +52,20 @@ export function Schedule() {
 
   const day = days.some((d) => d.date === picked) ? picked : defaultDay(days.map((d) => d.date), todayBangkok(now));
   const slots = data.slots.filter((s) => s.date === day && s.product === product);
+
+  // Open or close one slot for students. A booking already in it stays.
+  const toggle = async (time: string, open: boolean) => {
+    setBusy(time);
+    setError("");
+    try {
+      await api("/api/staff/slots", { method: "POST", body: { product, date: day, time, open } });
+      await refresh(true);
+    } catch (e) {
+      setError(messageOf(e));
+    } finally {
+      setBusy("");
+    }
+  };
 
   return (
     <>
@@ -84,6 +102,14 @@ export function Schedule() {
           </li>
         ))}
       </ul>
+      <p className="mt-2 text-xs text-[var(--tasa-muted)]">
+        <strong>Close</strong> stops students booking a slot; <strong>Open</strong> lets them book it again. A booking already in it stays, and staff can still give a closed slot.
+      </p>
+      {error && (
+        <Notice tone="error" className="mt-2">
+          {error}
+        </Notice>
+      )}
       <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
         {slots.map((s) => {
           const look = LOOK[s.state];
@@ -91,7 +117,7 @@ export function Schedule() {
             <>
               <span className="flex items-baseline justify-between gap-2">
                 <span className="text-sm font-bold tabular-nums text-[var(--tasa-navy)]">{s.time_label}</span>
-                <span className={`text-[10px] font-bold uppercase tracking-wider ${look.tag}`}>{s.state === "free" && !s.open ? "Closed" : look.label}</span>
+                <span className={`text-[10px] font-bold uppercase tracking-wider ${look.tag}`}>{s.state === "free" && !s.open ? "Closed" : !s.open ? `${look.label} · closed` : look.label}</span>
               </span>
               <span className="mt-0.5 block truncate text-sm">{s.customer_name || (s.state === "free" ? "—" : "(no name)")}</span>
             </>
@@ -105,6 +131,18 @@ export function Schedule() {
                 </Link>
               ) : (
                 <div className={box}>{inner}</div>
+              )}
+              {!s.past && (
+                <button
+                  type="button"
+                  onClick={() => void toggle(s.time, !s.open)}
+                  disabled={busy !== ""}
+                  className={`mt-1 w-full rounded-md border px-2 py-0.5 text-xs font-semibold transition disabled:opacity-50 ${
+                    s.open ? "border-[var(--tasa-cream-deep)] text-[var(--tasa-muted)] hover:bg-[var(--tasa-cream)]" : "border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+                  }`}
+                >
+                  {busy === s.time ? "Saving…" : s.open ? `Close ${s.time_label}` : `Open ${s.time_label}`}
+                </button>
               )}
             </li>
           );

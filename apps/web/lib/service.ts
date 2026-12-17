@@ -28,7 +28,7 @@ import {
   checkInStation,
   stationAfterShoot,
 } from "./stations";
-import { appendBag, patchBag, appendLog,
+import { appendBag, patchBag, appendLog, writeSlotOpen,
   appendQueue,
   insertChoice,
   insertClaim,
@@ -386,6 +386,15 @@ function bookingAmount(settings: Settings, claim: Claim, customer: Customer): st
   if (claim.deposit_amount) return claim.deposit_amount;
   if (claim.deposit_at) return String(paidAmountOf(settings, claim));
   return String(amountToBook(settings, claim, customer));
+}
+
+/**
+ * Staff open or close one slot (the `open` cell of its row in the Slots tab). A closed slot
+ * cannot be booked by students; a booking already in it stays, and staff can still give it.
+ */
+export async function setSlotOpen(key: SlotKey, open: boolean, actor: string): Promise<void> {
+  if (!(await writeSlotOpen(key, open))) throw new ServiceError("not_found", "That slot is not in the Slots tab. Please refresh the page.", 404);
+  await appendLog({ actor, customer_id: "", name: "", round: 0, action: open ? "slot_opened" : "slot_closed", before: `${key.product} ${key.date} ${key.time}` });
 }
 
 /** Staff place or move a booking, optionally as already paid. Closed slots are allowed. */

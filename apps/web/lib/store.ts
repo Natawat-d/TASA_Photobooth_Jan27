@@ -837,6 +837,31 @@ export async function appendLog(line: { actor: string; customer_id: string; name
   await sheets().append(tabTitle("log"), [[nowIso(), line.actor, line.customer_id, line.name, String(line.round), line.action, line.before]]);
 }
 
+/**
+ * Writes `yes` or `no` in the `open` cell of one slot's row in the Slots tab: the first row that
+ * reads as that session, day and time (the one the site uses). Returns false when there is none.
+ */
+export async function writeSlotOpen(key: Pick<Slot, "product" | "date" | "time">, open: boolean): Promise<boolean> {
+  const [rows = []] = await sheets().batchGet([tabRange(tabTitle("slots"))]);
+  const cols = headerIndex("slots", rows[0]);
+  const at = rows.findIndex(
+    (r, i) =>
+      i > 0 &&
+      normalizeDate(r[cols.get("date")!] ?? "") === key.date &&
+      normalizeTime(r[cols.get("time")!] ?? "") === key.time &&
+      readProduct(r[cols.get("product")!]) === key.product,
+  );
+  if (at < 1) return false;
+  await written(
+    () => sheets().updateCells(tabTitle("slots"), at + 1, [{ col: cols.get("open")!, value: open ? "yes" : "no" }]),
+    (cached) => ({
+      ...cached,
+      slots: cached.slots.map((x) => (x.product === key.product && x.date === key.date && x.time === key.time ? { ...x, open } : x)),
+    }),
+  );
+  return true;
+}
+
 /** The whole Log tab, header first, for the download. The site never reads it otherwise. */
 export async function readLog(): Promise<string[][]> {
   const [rows] = await sheets().batchGet([tabRange(tabTitle("log"))]);

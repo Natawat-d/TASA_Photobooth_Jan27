@@ -92,6 +92,7 @@ export const orderSlipInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("reject"), slip_id: z.string().min(1), reason: text(300).min(1, "Please say why the slip is rejected.") }),
 ]);
 
+export const slotOpenInput = slotInput.and(z.object({ open: z.boolean() }));
 export const reserveInput = slotInput.and(z.object({ customer_id: z.string().min(1), confirm: z.boolean() }));
 
 /** One address or several, returned as a tidy comma-separated list. */

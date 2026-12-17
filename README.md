@@ -308,6 +308,11 @@ column `deposit_amount` when the slip is sent or the payment recorded (`bookingA
 `lib/service.ts`), moves with the booking, and is what the balance takes off. Blank
 `deposit_amount` means the session's deposit, so bookings made before the column existed count
 150. Staff see a day's slots in time order (`slots` sorted by date and time).
+**Open or close a slot** (`POST /api/staff/slots`, `setSlotOpen` in `lib/service.ts`,
+`writeSlotOpen` in `lib/store.ts`): staff write `yes`/`no` in the `open` cell of the first Slots
+row for that session, day and time (found by header name), from the buttons on **Schedule**.
+Bookings in the slot are untouched. Logged as `slot_closed`/`slot_opened`.
+
 **Switch session** (`PATCH /api/book`, `switchSession` in `lib/service.ts`): the customer moves
 their own booking (held, slip sent or confirmed; not after check-in) to the other session at the
 same day and time. It runs `bookSlot` with `keep`, so the booking keeps its status, slip, paid
